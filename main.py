@@ -38,6 +38,7 @@ from fpsl_weso.painel.routers import fechamento_router as painel_fechamento_rout
 from fpsl_weso.painel.routers import conferencia_fechamento_router as painel_conferencia_fechamento_router
 from fpsl_weso.painel.routers import contratos_router as painel_contratos_router
 from fpsl_weso.painel.routers import car_router as painel_car_router
+from fpsl_weso.painel.routers import receita_router as painel_receita_router
 from fpsl_weso import storage
 
 log = logging.getLogger("fpsl")
@@ -254,6 +255,11 @@ app.include_router(painel_conferencia_fechamento_router.router)
 app.include_router(painel_fechamento_router.router)
 app.include_router(painel_contratos_router.router)
 app.include_router(painel_car_router.router)
+# 🆕 02/12: as duas abas novas do dinheiro. DOIS routers, permissoes
+# diferentes (`receita` e `cobranca`): ver a receita e mexer na
+# inadimplencia sao poderes diferentes.
+app.include_router(painel_receita_router.router)
+app.include_router(painel_receita_router.router_cobranca)
 
 app.mount("/painel/static", StaticFiles(directory="frontend"), name="painel_static")
 
@@ -357,3 +363,23 @@ async def painel_contas_receber_page():
 @app.get("/painel/contas-receber/gerar")
 async def painel_contas_receber_gerar_page():
     return FileResponse("frontend/contas_receber_gerar.html")
+
+
+# -- Financeiro, a RECEITA (REC_1.1, 02/12) -----------------------------------
+# A pagina e publica como todas as do painel; o que ela MOSTRA vem de
+# `/painel/api/receita`, atras de `requer_aba("receita")`.
+# 🚨 O TITULO e "Financeiro" e nao renomeia nada: as duas telas de despesa se
+# chamam "Conferencia de Fechamento" e "Fechamento Tecnicos" no menu, e so
+# USAM a permissao `financeiro`. Medido antes de escolher o nome.
+@app.get("/painel/financeiro")
+async def painel_financeiro_page():
+    return FileResponse("frontend/financeiro.html")
+
+
+# -- Cobranca (COB_1.1, 02/12) ------------------------------------------------
+# 🚨 QUEM COBRA E O HARMONIT (decisao dele, 02/12). Esta tela compara e aponta;
+# ela nao emite nem lanca. A rotina de inadimplencia aparece aqui DESLIGADA, e
+# a rota que a liga ainda nao existe -- de proposito.
+@app.get("/painel/cobranca")
+async def painel_cobranca_page():
+    return FileResponse("frontend/cobranca.html")

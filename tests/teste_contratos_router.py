@@ -99,7 +99,11 @@ print(f"\n[0] import de verdade (modulo auth real: {AUTH_REAL})")
 # que a carga não conseguiu encaixar -- fila invisível é fila que ninguém resolve.
 # 🆕 18 desde a D4 (14/10): `/cliente/{cnpj}/aderencia`, que diz placa por
 # placa o que esta em uso na WESO.
-checar("o router subiu com as 18 rotas", 18, len(contratos_router.router.routes))
+# 🆕 20 desde 02/12: `/carteira` (as contagens e a lista do executado) e
+# `/cliente/{cnpj}/carteira` (a ficha: placas, movimentação e a série por
+# competência). ⚠️ Esta contagem se MEDE e se atualiza à mão de propósito:
+# é ela que impede rota nascer sem ninguém notar.
+checar("o router subiu com as 20 rotas", 20, len(contratos_router.router.routes))
 
 # 🚨 TODA ROTA NOVA ENTRA SOB A MESMA TRANCA DE OWNER. Rota solta sem a
 # dependência do router seria a porta aberta que o `aba_de` existe para fechar.

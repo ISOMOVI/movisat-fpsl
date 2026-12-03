@@ -77,8 +77,12 @@ async def main():
         # ESTE número subiu e o de abas concedíveis **não**: a CAR_1.2 reusa a
         # permissão `contas_receber`, e as duas contagens medem coisas
         # diferentes -- confundi-las é o X0 de 28/10.
-        checar("owner enxerga as 13 telas do menu",
-               len(me.get("abas", [])) == 13, str(len(me.get("abas", []))))
+        # 🆕 15 desde 02/12: `REC_1.1` (Financeiro, a receita) e `COB_1.1`
+        # (Cobrança). ⚠️ AQUI AS DUAS CONTAGENS SOBEM JUNTAS, ao contrário da
+        # CAR_1.2: cada uma destas traz tela nova E permissão nova (`receita` e
+        # `cobranca`), então o menu vai a 15 e os concedíveis a 10.
+        checar("owner enxerga as 15 telas do menu",
+               len(me.get("abas", [])) == 15, str(len(me.get("abas", []))))
         checar("e Operações é uma delas",
                any(a.get("id") == "operacoes" for a in me.get("abas", [])),
                str([a.get("id") for a in me.get("abas", [])]))
@@ -99,7 +103,13 @@ async def main():
         # cobranca e preco em lote, e quem tem `financeiro` confere OS. Nascer
         # concedivel NAO concede nada a ninguem -- so faz a permissao APARECER
         # no modal de perfil, desligada, para ele ligar em quem quiser.
-        checar("catalogo tem 8 abas concediveis", len(catalogo) == 8, str(ids))
+        # 🆕 10 desde 02/12: `receita` e `cobranca`. Nascem concedíveis e
+        # **ligadas em ninguém** -- sair de `PERMISSOES_SO_OWNER` não concede
+        # nada, só faz a permissão aparecer no modal, desligada.
+        checar("catalogo tem 10 abas concediveis", len(catalogo) == 10, str(ids))
+        checar("receita e concedivel, e NAO e a `financeiro`",
+               "receita" in ids and "financeiro" in ids, str(ids))
+        checar("cobranca e concedivel", "cobranca" in ids, str(ids))
         checar("contas_receber e concedivel, e NAO e a `financeiro`",
                "contas_receber" in ids, str(ids))
         checar("contratos E concedivel (23/10, era so-owner desde 13/10)",

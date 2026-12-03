@@ -354,6 +354,11 @@ def recalcular_todos(conn, competencia: str) -> dict:
     termos_por_cnpj = reg.termos_de_todos(conn)
     eventos = pf.eventos_por_termo(conn)
     itens = pf.itens_com_valor(conn)
+    # 02/12 (D29): o mesmo degrau da pré-fatura. A derivada `car_contrato`
+    # tem de contar as placas COM valor pela mesma régua que a tela usa --
+    # se contasse por outra, as duas abas mentiriam uma para a outra, que é
+    # justo o que a coluna `divergencia` existe para acusar.
+    carteira = pf.valores_da_carteira(conn)
     agora = _agora()
 
     conn.execute("DELETE FROM car_contrato")
@@ -376,8 +381,10 @@ def recalcular_todos(conn, competencia: str) -> dict:
             com = sem = 0
             centavos, achou = 0, False
             for chave, _s in placas:
-                v = motor.valor_da_placa(ev, competencia, chave,
-                                         valor_do_item=itens.get((cnpj, chave)))
+                v = motor.valor_da_placa(
+                    ev, competencia, chave,
+                    valor_do_item=itens.get((cnpj, chave)),
+                    valor_carteira=carteira.get((cnpj, chave)))
                 if v["valor"]:
                     com += 1
                     c = pf._centavos(v["valor"])

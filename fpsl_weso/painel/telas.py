@@ -230,6 +230,57 @@ TELAS = [
         "permissao": "contas_receber",
         "fase": 1,
     },
+    # 🆕 REC_1.1 (02/12). Financeiro: a RECEITA, de leitura. Mockup aprovado
+    # por ele em 02/12. Spec: §5.2 do `Fin+Cont -Definitivo.md` (D19).
+    #
+    # 🚨 O TÍTULO É "Financeiro" E NÃO RENOMEIA NADA, e isto foi medido antes de
+    # ser escolhido: as duas telas de despesa não se chamam Financeiro no menu
+    # -- são "Conferência de Fechamento" (FIN_1.1) e "Fechamento Tecnicos"
+    # (FIN_2.1). Elas só **usam** a permissão `financeiro`. Daí o código ser
+    # `REC_1.1` e não `FIN_3.1`: chamar de FIN a terceira sugeriria que é a
+    # terceira tela de despesa, e ela é o oposto -- é o que entra.
+    #
+    # 🚨 PERMISSÃO PRÓPRIA, `receita`, e NÃO a `financeiro`. Quem tem
+    # `financeiro` hoje confere OS e fecha pagamento de técnico; dar de carona
+    # a visão da receita inteira da empresa é decisão, não detalhe.
+    #
+    # ⚠️ Nasce concedível (8 -> 10, com a `cobranca`) e **ligada em ninguém**:
+    # é o mesmo desenho da CAR_1.1 em 28/10. Sair de `PERMISSOES_SO_OWNER` não
+    # concede nada -- só faz a permissão APARECER no modal, desligada, para ele
+    # ligar em quem quiser (decisão dele, 23/10).
+    {
+        "codigo": "REC_1.1",
+        "titulo": "Financeiro",
+        "rota": "/painel/financeiro",
+        "icone": "bi-graph-up-arrow",
+        "descricao": "Quanto entrou e quanto falta entrar, por competência.",
+        "permissao": "receita",
+        "fase": 1,
+    },
+    # 🆕 COB_1.1 (02/12). Cobrança. Spec: §5.4 (D16, D20).
+    #
+    # 🚨 QUEM COBRA É O HARMONIT (decisão dele, 02/12). Esta aba **compara** e
+    # mostra onde os dois discordam; ela não emite, não lança e não escreve no
+    # financeiro de ninguém.
+    #
+    # 🚨 ELA ASSUME A ROTINA DE INADIMPLÊNCIA, E A ROTINA CONTINUA DESLIGADA --
+    # *"bem explicitamente"*, decisão dele de 30/11. O interruptor, a carência e
+    # a última passada ficam visíveis na própria tela, na convenção do FPSL
+    # (nasce desligada, interruptor na tela; oposta à do MoviZap). A FIN_1.1
+    # provou por quê: ficou desligada de 02/10 a 08/10 e nada na tela dizia.
+    #
+    # ⚠️ A rotina é a única escrita de "cobrança" do FPSL e ela é na WESO
+    # (bloqueio de serviço), não no financeiro. Ligá-la é limite, logo é
+    # decisão dele -- e a rota que a liga ainda NÃO existe, de propósito.
+    {
+        "codigo": "COB_1.1",
+        "titulo": "Cobrança",
+        "rota": "/painel/cobranca",
+        "icone": "bi-exclamation-diamond",
+        "descricao": "O que foi cobrado chegou, e o que o ERP não reconheceu.",
+        "permissao": "cobranca",
+        "fase": 1,
+    },
     # ---- CFG: configuração ----
     {
         "codigo": "CFG_1.1",

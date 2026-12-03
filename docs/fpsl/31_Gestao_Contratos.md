@@ -1173,3 +1173,180 @@ placas que a frente D fechou, e nem a placa que a C7 anulou, aparece entre os ac
 ## Versionamento
 19 arquivos modificados no `fpsl_weso` e 3 no `movizap_painel`, todos esperando o **autocommit das 23:30**.
 ⚠️ Árvore limpa não significa sincronizado — é a regra da casa, e vale aqui.
+
+
+---
+
+# Carteira — o executado da planilha entra na aba Contratos (02/12/2026)
+
+**No ar em 02/12/2026**, depois de `scp` → suítes na VPS → restart. A aba
+continua sendo `CTR_1.1` e **não ganhou código de tela novo nem permissão
+nova**: ela cresceu.
+
+## O que esta frente é, em uma linha
+
+🔵 Decisão dele, 02/12: *"primeiro montaremos como uma contraprova do harmonit
+e depois integramos boleto"*. A carteira **não gera título e não emite nada**.
+Ela guarda o que foi executado e serve para comparar com o que o ERP cobra.
+
+## Por que uma tabela nova, e não as que já existiam
+
+📏 Medido antes de escrever uma linha. As três que pareciam servir são
+**derivadas** e seriam sobrescritas no recálculo seguinte:
+
+| candidata | por que não serve |
+|---|---|
+| `contrato_placa` | calculada por `contratos_eventos.situacao_das_placas` |
+| `car_contrato` | cache de régua, com `calculado_em`; o módulo dela diz "DERIVADA, NÃO FONTE" |
+| `contrato_item.valor_mensal` | 🚨 preenchida em **1 de 6.463** linhas — o degrau do PDF é ficção nesta base |
+
+🔵 E a regra dele que fecha o assunto: *"toda a base de telas novas, irá
+armazenar os proprios dados e integrar só com o que ja se tem em FPSL, se
+precisar"*. Nenhum `ALTER` nas 8 `contrato_*` nem nas 4 `car_*` — conferido na
+cópia de produção antes de subir: as **42** tabelas existentes ficaram
+idênticas, coluna por coluna.
+
+## As quatro tabelas (`painel/carteira_tabelas.py`)
+
+| tabela | o que guarda |
+|---|---|
+| `carteira_contrato` | um por (cnpj, número): termo na CTR, dia de vencimento, dias distintos, situação |
+| `carteira_placa` | a placa como veio, a chave Mercosul, e o **valor vigente** — é daqui que o fechamento puxa |
+| `carteira_ficha` | a movimentação, **imutável**: `ENTRA` · `VALOR` · `SAI` · `FIM_CARNE` · `RESERVA` · `ANULA` |
+| `carteira_executado` | a planilha linha por linha, com `futura` marcando parcela agendada |
+
+🚨 **A idempotência mora num índice, não numa promessa.** `UNIQUE
+(cnpj, numero, placa_chave, item, competencia)` com `WHERE anula_id IS NULL` na
+ficha. 📏 A chave foi **medida** antes de escolhida: é única em **24.932 das
+24.933** linhas, e a coluna `item` é indispensável — sem ela **323** pares
+(contrato, placa, competência) colidem. A única colisão real que sobra é
+recusada com motivo, nunca somada.
+
+## A carga inicial
+
+📏 De uma passada (*"não haverá outro upload em larga escala de dados"*):
+**24.877** linhas gravadas de 24.933 lidas, e **56 recusadas com motivo** — 55
+sem número de contrato e 1 linha repetida na própria planilha. Nasceram **800
+contratos**, **2.138 placas** e **3.613 linhas de ficha**.
+
+As 286 planilhas e o dump normalizado ficaram em
+`/home/claude/carteira_base_inicial/`. ⚠️ O venv da produção não tem
+`openpyxl`, e instalar pacote em produção é decisão dele: a leitura do `.xlsx`
+acontece onde o pacote existe, e o que sobe é o dump — com os arquivos
+originais ao lado, para a procedência ficar na VPS.
+
+## 🚨 A planilha é CARNÊ DE 12 PARCELAS, e isso decide dinheiro
+
+📏 Dos **729** contratos que faturam em 10/2026, **171** não têm linha em
+12/2026 — e só **14** por cancelamento. Os outros **157 param exatamente na
+parcela 12**, e valiam **R$ 29.449,85**.
+
+Logo a planilha é **lei até 11/2026** e, depois disso, apenas a cauda dos
+carnês já emitidos: incompleta por construção. Copiar competência futura como
+fato cobraria **R$ 123.976** em 12/2026 onde o mês equivalente executou
+**R$ 160.357**.
+
+🔵 Regra dele: *"é só seguir o que estiver na planilha"*. Então **nada se cobra
+por inferência**: placa cujo carnê terminou e que a planilha não lista mais fica
+**`CALADA`** e vai para auditoria. São **310** placas, **R$ 29.541,54**, a mais
+antiga calada desde **03/2026**.
+
+## O valor, e onde ele é arredondado
+
+🔵 Decisão dele: guardar como veio, arredondar só ao mostrar. 📏 A medição que a
+produziu: somando com os 4 decimais originais, **1.681** pares
+cliente/competência batem exatos com a parcela do hControl; arredondando cada
+linha para 2 casas, só **907** — o arredondamento criaria **774** divergências
+que hoje não existem.
+
+⚠️ 📏 **E há um resíduo de 47 centavos, medido e aceito:** a soma das 1.650
+cobráveis sai **R$ 141.274,55** na tela e **R$ 141.274,08** no relatório da
+importação. A tela arredonda cada linha antes de somar porque é o que o
+`car_prefatura._somar` faz, e a `CAR_1.2` usa aquele. Tela que discorda da tela
+vizinha é pior que 47 centavos de resíduo — mas a escolha é regra de dinheiro,
+e **mudá-la é decisão dele**.
+
+## O que entrou na precedência do valor
+
+`car_motor.valor_da_placa` ganhou um degrau:
+`excecao` → **`carteira_placa.valor_vigente`** → `car_evento` → `contrato_item`
+→ `None` com motivo.
+
+📏 O efeito, conferido no estado depois do restart: a pré-fatura de 12/2026 saiu
+de **481 de 481 `SEM_PRECO`** para **R$ 94.265,95**, com **1.115 de 2.815**
+placas precificadas e `fonte_do_valor = carteira` em todas.
+
+⚠️ **O que ainda não está ligado:** a lista de **cobráveis** continua saindo da
+CTR (`cobraveis_do_mes`), não da planilha. É por isso que dezembro fecha em
+R$ 94.265,95 e não nos R$ 123.976,17 que a planilha diz, e a cobertura é de
+**39,6%**. Mudar isso mexe num motor travado por teste: é frente própria.
+
+## As duas rotas (`painel/routers/contratos_router.py`)
+
+| rota | o que devolve |
+|---|---|
+| `GET /painel/api/contratos/carteira` | contagens, motivos de reserva, a lista com `mostrando` e `de` |
+| `GET /painel/api/contratos/cliente/{cnpj}/carteira` | a ficha: placas, movimentação e a série por competência |
+
+⚠️ **A contagem exata do router subiu de 18 para 20**, e isso se atualiza à mão
+de propósito: é ela que impede rota nascer sem ninguém notar.
+
+🚨 `resumo.existe = False` **não é zero**. "A carteira não foi carregada" e "a
+carteira está vazia" são afirmações diferentes, e confundir as duas foi o
+defeito que o espelho do Harmonit cometeu em outubro.
+
+## 🔴 Dois defeitos que foram para produção antes de serem achados
+
+1. **O formato do valor.** A célula vem do `openpyxl` como *float*, e a
+   primeira versão gravou `str(v)` — `'89.9'`, com **ponto**. O
+   `car_prefatura._centavos` trata ponto como separador de **milhar**: leu
+   R$ 899,00. 📏 A pré-fatura de 12/2026 fechou em **R$ 654.172.070,00**.
+   Nenhuma suíte viu, porque o defeito morava **entre** dois módulos e nenhuma
+   olhava o formato do texto escrito. `teste_carteira_importar` passou a cruzar
+   os dois de propósito.
+2. **A data do `SAI`.** Usava a **última** competência cancelada: a ficha da
+   `GHH 9D61` (contrato 206) dizia que a placa saiu em **02/2027**, quando a
+   planilha escreve *"CANCELADA em 27/10/2026"* e o valor é zero desde
+   **10/2026** — quatro meses de mentira numa linha do tempo. Achado **abrindo
+   um caso real**, não pela suíte.
+
+📏 **A lição das duas:** quem pegou foi conferir o **estado** depois e **abrir
+um caso**, não o placar. As 402 + 571 verificações estavam verdes com os R$ 654
+milhões no banco.
+
+## 🚨 A tela não explica, e isso agora se mede
+
+🔵 Regra dele, 02/12, depois de ler os mockups: *"ambas tem muito lixo e
+informação de comentarios e dados que não pedi"* e *"certificar que os
+comentarios, explicações e lixos de tela não atrapalham eles"*.
+
+📏 Nos mockups antes da limpeza, **54%** do texto visível da tela de Cobrança
+era prosa minha. O bloco da carteira na `CTR_1.1` tem **zero** parágrafo.
+
+A varredura é `tests/conferir_prosa_na_tela.py`:
+
+- lista **nominal** de 18 telas, nunca `glob` (`M11`);
+- o teto de cada uma é **o tamanho que ela já tinha**, medido com
+  `--tetos`: a varredura não manda cortar o que existe, **ela impede crescer**;
+- dentro de bloco nascido depois da regra (`cardCarteira`), nenhum parágrafo
+  passa de **120** caracteres;
+- `--provar` injeta prosa em memória e exige que o teto estoure: 737 → 970.
+  ⚠️ Esta prova existe porque a primeira tentativa de provar por `sed` **não
+  casou** e devolveu verde que não valia nada.
+
+## O que ficou esperando a palavra dele
+
+| # | o que |
+|---|---|
+| 11 | o cartão de rateio acusa os 1.538 pares ou só os **241** acima de R$ 2,05? |
+| 13 | o contador de vencimento conta divergência sempre (272 de 278) ou só acima de 2 dias (**17**)? |
+| 14 | a fila de adicionais classifica os 32 nomes ocultos? **19** são adicional de verdade; nos outros 13 a fila proporia besteira, em 9 com dinheiro |
+| 17 | os textos da `CAR_1.2` falam cobrança e o papel virou contraprova |
+| 18 | a aba Cobrança nasce como quê, se quem cobra é o Harmonit? |
+| 22 | as **55** linhas `NAO GEROU` são de **um cliente só** e não trazem contrato, placa nem valor em coluna — o valor está dentro do texto |
+| 23 | 🆕 os **47 centavos**: a tela arredonda por linha para concordar com a `CAR_1.2`, e discorda da planilha nesse resíduo |
+
+⚠️ **Financeiro e Cobrança não existem ainda.** Os mockups das duas estão
+aprovados; elas pedem **código de tela novo**, **permissão própria** e movem as
+contagens exatas de `teste_perfis` e `teste_barra_status` — que se medem, nunca
+se copiam.

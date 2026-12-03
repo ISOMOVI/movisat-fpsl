@@ -88,7 +88,10 @@ async def main():
     # mesma `CAR_1.1`, com a mesma permissão e sem entrada nova em `telas.py`.
     # Por isso este número subiu e a trava de telas do `teste_perfis` NÃO: são
     # duas contagens diferentes, e confundi-las é o X0 de 28/10 de volta.
-    checar("achou as 15 paginas do painel", paginas == 15, f"achou {paginas}")
+    # 🆕 17 desde 02/12: `financeiro.html` (REC_1.1) e `cobranca.html`
+    # (COB_1.1). Aqui as duas contagens sobem juntas -- cada tela nova traz
+    # página nova E permissão nova --, diferente da CAR_1.2 em 03/11.
+    checar("achou as 17 paginas do painel", paginas == 17, f"achou {paginas}")
 
     print("\n[3] o servidor devolve o req id")
     u = await storage.buscar_usuario_painel("admin")

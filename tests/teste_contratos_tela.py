@@ -123,7 +123,12 @@ print("\n[6] CTR_1.2 — a tela abre em GRID, e o input mora num modal")
 for fn in ("carregarGrid", "pintarGrid", "pintarChips", "pintarEstados", "filtrarEstado",
            "filtros", "abrirGaveta", "fecharTudo", "abrirModal", "fecharModal", "msgModal",
            "acao", "pedirSaida", "revisar", "corrigirNome", "exportar", "verDestino",
-           "dobrarAuditoria", "abrirPdf", "achadosDoCliente"):
+           "dobrarAuditoria", "abrirPdf", "achadosDoCliente",
+           # 🆕 02/12, a carteira:
+           "carregarCarteira", "pintarCarteira", "selo", "filtrarMotivo",
+           # 🆕 02/12, a ficha da carteira na gaveta:
+           "carteiraDoCliente", "contratosDaCarteira", "placasDaCarteira",
+           "serieDaCarteira", "movimentoDaCarteira"):
     checar(f"{fn} e definida E usada", True, html.count(fn) >= 2)
 checar("a tela abre carregando a lista, nao um formulario", True,
        html.rstrip().endswith("</html>") and "carregarGrid();\n</script>" in html)

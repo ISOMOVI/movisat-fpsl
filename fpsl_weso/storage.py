@@ -354,6 +354,20 @@ def init_db():
         car_tabelas.criar(conn)
         car_tabelas.migrar(conn)
 
+        # 🆕 02/12: as 4 tabelas da CARTEIRA -- `carteira_contrato`,
+        # `carteira_placa`, `carteira_ficha` e `carteira_executado`. Mesmo
+        # molde dos blocos vizinhos: a DDL mora em
+        # `painel/carteira_tabelas.py` e o diff aqui são estas duas chamadas.
+        # 🔵 D28, dele: *"toda a base de telas novas, irá armazenar os proprios
+        # dados e integrar só com o que ja se tem em FPSL, se precisar"* -- a
+        # frente **não altera** nenhuma tabela existente, nem `contrato_*`, nem
+        # `car_*`. As três que pareciam servir são DERIVADAS e seriam
+        # sobrescritas: `contrato_placa`, `car_contrato` e
+        # `contrato_item.valor_mensal` (📏 preenchida em 1 de 6.463 linhas).
+        from .painel import carteira_tabelas
+        carteira_tabelas.criar(conn)
+        carteira_tabelas.migrar(conn)
+
         # 🆕 18/11: as 3 tabelas de **Serviço dos Técnicos** (a aba 2 do
         # Financeiro do MoviZap) -- `pagamento_artefato`, `pagamento_lote` e
         # `pagamento_evento`. Mesmo motivo dos dois blocos de cima: a DDL mora

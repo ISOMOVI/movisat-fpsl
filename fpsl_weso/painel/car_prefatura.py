@@ -154,6 +154,35 @@ def itens_com_valor(conn) -> dict:
         "WHERE valor_mensal IS NOT NULL AND trim(valor_mensal) <> ''")}
 
 
+def valores_da_carteira(conn) -> dict:
+    """`carteira_placa.valor_vigente` por (cnpj, placa_chave). 02/12.
+
+    🚨 É O DEGRAU QUE PASSOU A TER DADO. Pela **D29** dele, *"o valor entra no
+    contrato que é de onde o financeiro deve puxar os dados para fechamento"*.
+    📏 Em 02/12 as outras duas fontes estavam vazias: `car_evento` com **0**
+    linhas e `contrato_item.valor_mensal` preenchido em **1 de 6.463** -- é por
+    isso que os 481 de 481 documentos acusavam `SEM_PRECO`.
+
+    ⚠️ **Só placa COBRAVEL entra.** `CALADA` (carnê terminou e a planilha não
+    traz mais) e `ENCERRADA` (cancelada) ficam de fora, pela **D30**: *"é só
+    seguir o que estiver na planilha"*. 📏 Deixar a `CALADA` entrar punha
+    R$ 29.541,57 de 310 placas na conta, uma calada desde 03/2026.
+
+    ⚠️ Devolve `{}` quando a tabela ainda não existe -- a base de teste que não
+    chama `carteira_tabelas.criar()` continua rodando, e o valor some em vez de
+    o painel quebrar. É a mesma escolha do `faturado_do_mes` com tabela vazia.
+    """
+    existe = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='carteira_placa'"
+    ).fetchone()
+    if not existe:
+        return {}
+    return {(c, p): v for c, p, v in conn.execute(
+        "SELECT cnpj, placa_chave, valor_vigente FROM carteira_placa "
+        "WHERE situacao = 'COBRAVEL' AND valor_vigente IS NOT NULL "
+        "AND trim(valor_vigente) <> '' AND placa_chave <> ''")}
+
+
 def faturado_do_mes(conn, competencia: str) -> dict:
     """O que o Harmonit JÁ cobra naquela competência, agrupado por CLIENTE.
 
@@ -359,6 +388,7 @@ def montar(conn, competencia: str, cnpj: str | None = None,
 
     nomes = nomes_dos_clientes(conn)
     itens = itens_com_valor(conn)
+    carteira = valores_da_carteira(conn)
     eventos_car = eventos_por_termo(conn)
     faturado = faturado_do_mes(conn, competencia)
 
@@ -404,7 +434,8 @@ def montar(conn, competencia: str, cnpj: str | None = None,
             linhas = []
             for chave, sit in sorted(placas, key=lambda x: x[1].get("placa") or x[0]):
                 v = motor.valor_da_placa(eventos, competencia, chave,
-                                         valor_do_item=itens.get((doc, chave)))
+                                         valor_do_item=itens.get((doc, chave)),
+                                         valor_carteira=carteira.get((doc, chave)))
                 linhas.append({
                     "tipo": "mensalidade",          # decisão 6: 1 por placa
                     "placa": sit.get("placa") or chave,

@@ -203,7 +203,7 @@ def excecao_da_competencia(eventos, competencia: str, placa_chave=None):
 
 
 def valor_da_placa(eventos, competencia: str, placa_chave=None,
-                   valor_do_item=None) -> dict:
+                   valor_do_item=None, valor_carteira=None) -> dict:
     """Quanto esta placa cobra nesta competência, e DE ONDE veio o valor.
 
     Devolve sempre `{"valor", "fonte", "evento_id", "motivo"}`.
@@ -214,12 +214,42 @@ def valor_da_placa(eventos, competencia: str, placa_chave=None,
 
     `valor_do_item` é o `contrato_item.valor_mensal` lido do termo pela CTR: a
     fonte primeira, pela decisão dele de 13/10 ("o valor vem do termo").
+
+    🚨 `valor_carteira` É O DEGRAU NOVO, E É DELE (D29, 02/12):
+    *"o valor entra no contrato que é de onde o financeiro deve puxar os dados
+    para fechamento"*. É o `carteira_placa.valor_vigente`, semeado pela
+    planilha e mantido pela ficha. Entra **abaixo da exceção e acima do
+    `car_evento`**, e a ordem tem razão em cada degrau:
+
+      1. `excecao`        -- negociação daquele mês, lançada por gente, ganha
+                             de tudo e só vale no mês (regra de 28/10);
+      2. **carteira**     -- o valor vigente do contrato. 📏 É o único degrau
+                             que terá dado: em 02/12 `car_evento` tem **0**
+                             linhas e `contrato_item.valor_mensal` está
+                             preenchido em **1 de 6.463**;
+      3. `car_evento`     -- `PRECO` lançado por API ou tela (D26), que é por
+                             onde a mudança entra depois da carga inicial;
+      4. `contrato_item`  -- o valor do PDF. **Fica**, e fica de propósito:
+                             tirar um degrau que ainda responde por uma linha
+                             real seria mudar comportamento sem ganho, e ele
+                             está travado por teste desde 28/10.
+
+    ⚠️ O valor chega e sai **como veio** -- `'81,9055'`, TEXT. As 2 casas da D5
+    acontecem na tela, no CSV e nos totais, nunca aqui: 📏 arredondar antes
+    derrubaria 774 conciliações que hoje fecham exatas contra o hControl.
     """
     exc = excecao_da_competencia(eventos, competencia, placa_chave)
     if exc is not None:
         return {"valor": exc.get("valor_mensal"), "fonte": "excecao",
                 "evento_id": exc.get("id"),
                 "motivo": exc.get("motivo") or "negociação do mês, sem motivo escrito"}
+
+    # 🚨 `is not None`, NÃO verdade-falsidade: `'0,00'` é um valor que alguém
+    # decidiu, e `if valor_carteira:` o trataria como ausência -- seria o
+    # mesmo erro que "nulo nunca é zero" existe para impedir, pelo avesso.
+    if valor_carteira is not None:
+        return {"valor": valor_carteira, "fonte": "carteira",
+                "evento_id": None, "motivo": None}
 
     pre = preco_vigente(eventos, competencia, placa_chave)
     if pre is not None:

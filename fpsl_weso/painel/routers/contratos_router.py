@@ -27,6 +27,7 @@ from .. import contratos_eventos as motor
 from .. import contratos_grid as grid
 from .. import contratos_leitura as leitura
 from .. import contratos_registro as registro
+from .. import carteira_leitura
 
 log = logging.getLogger("fpsl.contratos_router")
 
@@ -320,6 +321,38 @@ async def clientes(q: str | None = Query(None),
     manda o operador procurar.
     """
     return await grid.listar_clientes(q=q, estado=estado, empresa=empresa)
+
+
+@router.get("/carteira")
+async def carteira(q: str | None = Query(None),
+                   situacao: str | None = Query(None),
+                   limite: int = Query(carteira_leitura.TETO, ge=1, le=2000)):
+    """A carteira do executado: contagens no topo, lista embaixo. 02/12.
+
+    🚨 SÓ LEITURA, como tudo nesta aba.
+
+    ⚠️ `resumo.existe = False` quando a carga nunca rodou, e a tela mostra
+    isso em palavras -- "a carteira não foi carregada" e "a carteira está
+    vazia" são afirmações diferentes. Desenhar zero no primeiro caso é o
+    defeito que o espelho do Harmonit já cometeu em outubro.
+
+    ⚠️ A lista corta em `limite` e devolve `mostrando` e `de`: corte calado
+    faz o operador concluir que o resto não existe.
+    """
+    dados = await carteira_leitura.ler_linhas(q=q, situacao=situacao, limite=limite)
+    dados["resumo"] = await carteira_leitura.ler_resumo()
+    return dados
+
+
+@router.get("/cliente/{cnpj}/carteira")
+async def carteira_do_cliente(cnpj: str, numero: str | None = Query(None)):
+    """A ficha: placas, movimentação e a série por competência. 02/12.
+
+    A movimentação vem em ordem de competência, com os dois lados do valor
+    quando ele mudou. A série marca `agendado` na competência que a planilha
+    traz como parcela futura -- é procedência, não previsão.
+    """
+    return await carteira_leitura.ler_ficha(cnpj, numero)
 
 
 @router.get("/clientes.csv", response_class=PlainTextResponse)

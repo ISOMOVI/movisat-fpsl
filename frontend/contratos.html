@@ -154,6 +154,38 @@
       <div class="vazio">Carregando os clientes…</div>
     </div>
 
+    <!-- ── Carteira: o executado da planilha (02/12). Mockup aprovado por ele
+         no mesmo dia. 🚨 NENHUMA EXPLICAÇÃO NESTE BLOCO: número, rótulo curto
+         e ação. O porquê mora no `carteira_leitura.py` e no doc 31, e a
+         varredura `conferir_prosa_na_tela.py` falha se voltar texto. -->
+    <div class="card" id="cardCarteira">
+      <h2 style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+        <span>Carteira</span>
+        <span class="nota" id="carteiraSoma"></span>
+      </h2>
+      <div id="carteiraNumeros" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:12px 0"></div>
+      <div id="carteiraMotivos" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px"></div>
+      <div class="linha">
+        <div class="campo">
+          <label for="buscaCarteira">Buscar na carteira</label>
+          <input type="text" id="buscaCarteira" placeholder="placa, contrato, cliente ou CNPJ"
+                 onkeydown="if(event.key==='Enter') carregarCarteira()">
+        </div>
+        <div style="min-width:200px">
+          <label for="filtroCarteira">Situação</label>
+          <select id="filtroCarteira" onchange="carregarCarteira()">
+            <option value="">Todas</option>
+            <option value="COBRAVEL">Cobrável</option>
+            <option value="CALADA">Calada</option>
+            <option value="ENCERRADA">Encerrada</option>
+          </select>
+        </div>
+        <div><button class="btn btn-primary" onclick="carregarCarteira()"><i class="bi bi-search"></i> Buscar</button></div>
+      </div>
+      <div class="msg" id="msgCarteira"></div>
+      <div id="carteiraTabela" style="margin-top:12px"></div>
+    </div>
+
     <div class="card" id="cardAuditoria">
       <h2 style="display:flex; justify-content:space-between; align-items:center">
         <span>Auditoria: contrato × WESO</span>
@@ -335,6 +367,97 @@ function filtros() {
   };
 }
 
+// ── Carteira (02/12) ───────────────────────────────────────────────────────
+// 🚨 `existe: false` NÃO É ZERO: a tela diz "não carregada" com essas
+// palavras, porque desenhar R$ 0,00 afirmaria que a carteira está vazia.
+let ultimaCarteira = null;
+
+async function carregarCarteira() {
+  const p = new URLSearchParams();
+  const q = (document.getElementById('buscaCarteira').value || '').trim();
+  const sit = document.getElementById('filtroCarteira').value;
+  if (q) p.set('q', q);
+  if (sit) p.set('situacao', sit);
+  document.getElementById('carteiraTabela').innerHTML = `<div class="vazio">Carregando…</div>`;
+  try {
+    const r = await fetch('/painel/api/contratos/carteira?' + p.toString(), { headers: auth() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    ultimaCarteira = d;
+    pintarCarteira(d);
+  } catch (e) {
+    document.getElementById('carteiraTabela').innerHTML = `<div class="vazio">Não deu para carregar.</div>`;
+    document.getElementById('msgCarteira').textContent = 'Erro: ' + e.message;
+  }
+}
+
+function pintarCarteira(d) {
+  const num = document.getElementById('carteiraNumeros');
+  const mot = document.getElementById('carteiraMotivos');
+  const tab = document.getElementById('carteiraTabela');
+  const soma = document.getElementById('carteiraSoma');
+  const re = d.resumo || {};
+  if (!re.existe) {
+    num.innerHTML = ''; mot.innerHTML = ''; soma.textContent = '';
+    tab.innerHTML = `<div class="vazio">A carteira não foi carregada.</div>`;
+    document.getElementById('msgCarteira').textContent = '';
+    return;
+  }
+  soma.textContent = re.soma_vigente ? ('Vigente: R$ ' + re.soma_vigente) : 'Vigente: sem valor';
+  const tiles = [
+    ['Contratos', re.contratos, `${re.contratos_ativos} ativos · ${re.contratos_encerrados} encerrados`, ''],
+    ['Cobráveis', re.cobraveis, `de ${re.placas} placas`, ''],
+    ['Reservadas', re.reservadas, 'conferir no termo', 'color:#D97706'],
+    ['Caladas', re.caladas,
+     (re.caladas_valor ? ('R$ ' + re.caladas_valor) : 'sem valor')
+     + (re.caladas_desde ? (' · desde ' + re.caladas_desde) : ''), 'color:#DC2626'],
+  ];
+  num.innerHTML = tiles.map(([t, v, sub, cor]) => `
+    <div style="border:1px solid var(--border); border-radius:9px; padding:11px 13px">
+      <div class="nota" style="text-transform:uppercase; letter-spacing:.03em; font-weight:600">${t}</div>
+      <div style="font-size:1.5rem; font-weight:700; ${cor}">${v}</div>
+      <div class="nota">${sub}</div>
+    </div>`).join('');
+  mot.innerHTML = Object.entries(re.por_motivo || {}).map(([k, v]) =>
+    `<button type="button" class="btn btn-mini" onclick="filtrarMotivo()">${esc(k)}: <strong>${v}</strong></button>`).join('');
+  if (!d.linhas.length) {
+    tab.innerHTML = `<div class="vazio">Nada com esse filtro.</div>`;
+  } else {
+    tab.innerHTML = `<table><thead><tr>
+        <th>Cliente</th><th>Contrato</th><th>Placa</th><th class="num">Vigente</th>
+        <th>Desde</th><th class="num">Parcela</th><th>Situação</th><th>Termo</th></tr></thead><tbody>`
+      + d.linhas.map(l => `<tr>
+          <td>${esc(l.cliente || '')}<div class="nota mono">${esc(l.cnpj)}</div></td>
+          <td class="mono">${esc(l.contrato)}</td>
+          <td>${esc(l.placa)}</td>
+          <td class="num">${esc(l.valor || '—')}</td>
+          <td>${esc(l.desde || '—')}</td>
+          <td class="num">${l.parcela == null ? '—' : l.parcela}</td>
+          <td>${selo(l.situacao)}</td>
+          <td>${l.sem_termo ? '<span class="tag" style="background:var(--amber-dim); color:var(--amber)">fora da CTR</span>'
+                : (l.reserva ? `<span class="tag" style="background:var(--amber-dim); color:var(--amber)">${esc(l.reserva)}</span>`
+                : '<span class="tag" style="background:var(--bg2); color:var(--text2)">ativa</span>')}</td>
+        </tr>`).join('')
+      + `</tbody></table>`;
+  }
+  // 🚨 O CORTE SE DECLARA. Lista que corta calada faz o operador concluir que
+  // o resto não existe.
+  document.getElementById('msgCarteira').textContent =
+    `${d.mostrando} de ${d.de} na carteira.`;
+}
+
+function selo(s) {
+  const cor = { 'cobrável': ['var(--green-dim)', 'var(--green)'],
+                'calada': ['var(--red-dim)', 'var(--red)'],
+                'encerrada': ['var(--bg2)', 'var(--text2)'] }[s] || ['var(--bg2)', 'var(--text2)'];
+  return `<span class="tag" style="background:${cor[0]}; color:${cor[1]}">${s}</span>`;
+}
+
+function filtrarMotivo() {
+  document.getElementById('filtroCarteira').value = '';
+  carregarCarteira();
+}
+
 async function carregarGrid() {
   const f = filtros();
   const p = new URLSearchParams();
@@ -514,6 +637,7 @@ async function verFicha(foco) {
     if (d.nome) { nomeAberto = d.nome; document.getElementById('gavetaNome').textContent = d.nome; }
     pintarFicha(d);
     if (foco === 'achados') await achadosDoCliente(cnpj);
+    await carteiraDoCliente(cnpj);
     await filaDoCliente(cnpj);
     await aderenciaDoCliente(cnpj);
   } catch (e) { m.textContent = 'Erro: ' + e.message; m.className = 'msg msg-erro'; }
@@ -586,9 +710,107 @@ function pintarFicha(d) {
     ${termos ? `<table><tr><th>Termo</th><th>Tipo</th><th>Empresa</th><th>Assinatura</th><th>Assinado em</th><th class="num">Eventos</th><th>Troca registrada</th><th>Ações</th></tr>${termos}</table>`
              : `<div class="vazio">Nenhum termo gravado.</div>`}</div>`);
 
+  partes.push(`<div id="carteiraCliente"></div>`);
   partes.push(`<div id="achadosCliente"></div>`);
   partes.push(`<div id="filaCliente"></div>`);
   document.getElementById('ficha').innerHTML = partes.join('');
+}
+
+// ── A ficha da carteira, dentro da gaveta (02/12) ──────────────────────────
+// 🚨 Sem parágrafo: placas, movimentação e uma barra por competência. O porquê
+// de cada coluna está no `carteira_leitura.py` e no doc 31.
+async function carteiraDoCliente(cnpj) {
+  const alvo = document.getElementById('carteiraCliente');
+  if (!alvo) return;
+  try {
+    const r = await fetch(`/painel/api/contratos/cliente/${cnpj}/carteira`, { headers: auth() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    if (!d.existe || !(d.placas || []).length) {
+      alvo.innerHTML = `<div class="card"><h2>Carteira</h2>
+        <div class="vazio">Este cliente não está na carteira.</div></div>`;
+      return;
+    }
+    alvo.innerHTML = `<div class="card tabela">
+      <div style="padding:16px 16px 0"><h2>Carteira</h2></div>
+      ${contratosDaCarteira(d)}
+      ${placasDaCarteira(d)}
+      ${serieDaCarteira(d)}
+      ${movimentoDaCarteira(d)}
+    </div>`;
+  } catch (e) {
+    alvo.innerHTML = `<div class="card"><h2>Carteira</h2>
+      <div class="vazio">Não deu para carregar.</div></div>`;
+  }
+}
+
+function contratosDaCarteira(d) {
+  const l = (d.contratos || []).map(c => `<tr>
+    <td class="mono"><strong>${esc(c.numero)}</strong></td>
+    <td>${esc(c.situacao)}</td>
+    <td class="num">${c.dia_vencimento == null ? '—' : c.dia_vencimento}</td>
+    <td class="num">${c.dias_distintos == null ? '—' : c.dias_distintos}</td>
+    <td>${esc(c.vigente_desde || '—')}</td>
+    <td>${c.sem_termo ? '<span class="tag t-fora">fora da CTR</span>' : '<span class="tag t-ativa">na CTR</span>'}</td>
+  </tr>`).join('');
+  return `<table><tr><th>Contrato</th><th>Situação</th><th class="num">Dia</th>
+    <th class="num">Dias distintos</th><th>Vigente desde</th><th>Termo</th></tr>${l}</table>`;
+}
+
+function placasDaCarteira(d) {
+  const l = (d.placas || []).map(p => `<tr>
+    <td class="mono">${esc(p.placa)}</td>
+    <td class="mono nota">${esc(p.placa_chave)}</td>
+    <td class="num">${esc(p.valor || '—')}</td>
+    <td>${esc(p.desde || '—')}</td>
+    <td class="num">${p.parcela == null ? '—' : p.parcela}</td>
+    <td>${selo(p.situacao)}</td>
+    <td>${p.reserva ? `<span class="tag t-fora">${esc(p.reserva)}</span>` : '—'}</td>
+  </tr>`).join('');
+  return `<div style="padding:16px 16px 0"><h3>Placas</h3></div>
+    <table><tr><th>Placa</th><th>Chave</th><th class="num">Vigente</th><th>Desde</th>
+    <th class="num">Parcela</th><th>Situação</th><th>Reserva</th></tr>${l}</table>`;
+}
+
+function serieDaCarteira(d) {
+  const serie = d.serie || [];
+  if (!serie.length) return '';
+  // 🚨 A barra mais alta é o maior mês, e a escala é essa: barra sem escala
+  // declarada faz 5% parecer 50%.
+  const cent = serie.map(x => {
+    const n = parseFloat(String(x.total || '0').replace(/\./g, '').replace(',', '.'));
+    return isNaN(n) ? 0 : n;
+  });
+  const teto = Math.max(...cent, 0.01);
+  const barras = serie.map((x, i) => `
+    <div style="flex:1; display:flex; flex-direction:column; justify-content:flex-end; height:100%"
+         title="${esc(x.competencia)} — R$ ${esc(x.total || '—')}${x.agendado ? ' (agendado)' : ''}">
+      <div style="height:${Math.round(100 * cent[i] / teto)}%; border-radius:4px 4px 0 0;
+                  ${x.agendado
+                    ? 'background:repeating-linear-gradient(45deg,#CBDCFD 0 3px,#E8F0FE 3px 6px)'
+                    : 'background:var(--blue)'}"></div>
+    </div>`).join('');
+  const eixo = serie.map(x => `<div style="flex:1; text-align:center">${esc(x.competencia.slice(5))}</div>`).join('');
+  return `<div style="padding:16px">
+    <h3>Por competência</h3>
+    <div style="display:flex; align-items:flex-end; gap:5px; height:120px;
+                border-bottom:1.5px solid var(--border)">${barras}</div>
+    <div style="display:flex; gap:5px; margin-top:6px" class="nota">${eixo}</div>
+  </div>`;
+}
+
+function movimentoDaCarteira(d) {
+  const l = (d.movimento || []).map(m => `<tr>
+    <td class="mono">${esc(m.competencia)}</td>
+    <td><strong>${esc(m.acao)}</strong></td>
+    <td class="mono">${esc(m.placa || '—')}</td>
+    <td class="num">${esc(m.de || '—')}</td>
+    <td class="num">${esc(m.para || '—')}</td>
+    <td class="nota">${esc(m.motivo || '')}</td>
+  </tr>`).join('');
+  return `<div style="padding:16px 16px 0"><h3>Movimentação</h3></div>
+    <table><tr><th>Competência</th><th>Ação</th><th>Placa</th>
+    <th class="num">De</th><th class="num">Para</th><th>Motivo</th></tr>${l}</table>`;
 }
 
 async function abrirPdf(ev, id) {
@@ -1147,6 +1369,12 @@ async function verAchados() {
   } catch (e) { msgAud('Erro: ' + e.message, true); }
 }
 
+// 🚨 A ORDEM IMPORTA PARA O CONTRATO DA TELA: o
+// `teste_contratos_tela` exige que o arquivo termine em
+// `carregarGrid();` seguido de `</script>` -- é assim que ele
+// afirma que a tela ABRE carregando a lista, e não um
+// formulário. A carteira carrega antes, na mesma passada.
+carregarCarteira();
 carregarGrid();
 </script>
 </body>

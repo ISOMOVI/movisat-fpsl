@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Financeiro — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; }
+  .sidebar-logo { padding:0 20px 20px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.86rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  .sub { color:var(--text2); font-size:.84rem; margin-bottom:18px; line-height:1.5; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card.tabela { padding:0; overflow:hidden; }
+  label { display:block; font-size:.78rem; font-weight:600; color:var(--text2); margin-bottom:5px; }
+  select, input[type=file], input[type=text], input[type=date] {
+    font-family:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:7px; background:#fff; width:100%; }
+  .linha { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .campo { flex:1; min-width:240px; }
+  .btn { font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:7px;
+         border:1.5px solid transparent; cursor:pointer; background:#fff; color:var(--text); }
+  .btn-primary { background:var(--blue); color:#fff; } .btn-primary:hover { background:#1d4ed8; }
+  .btn-linha { border-color:var(--border); }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .btn-mini { font-size:.76rem; padding:5px 9px; border-color:var(--border); }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:var(--bg); }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .t-fora  { background:var(--red-dim); color:var(--red); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-ok { background:var(--green-dim); color:var(--green); display:block; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .aviso-item { background:var(--amber-dim); color:#92400E; font-size:.83rem; padding:9px 12px;
+                border-radius:7px; margin-bottom:8px; }
+  .decidir { background:var(--blue-dim); border:1.5px solid var(--blue); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  /* Chips de contagem: cada um é também um filtro. */
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .chip { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:7px 13px;
+          font-size:.8rem; cursor:pointer; display:flex; align-items:center; gap:7px; font-family:inherit; color:var(--text); }
+  .chip:hover { border-color:var(--blue); }
+  .chip.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .chip b { font-variant-numeric:tabular-nums; }
+  /* Gaveta: a ficha do cliente abre ao lado, sem trocar de página. */
+  .fundo { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; z-index:40; }
+  .fundo.on { display:block; }
+  .gaveta { position:fixed; top:0; right:0; height:100vh; width:min(880px,96vw); background:var(--bg2);
+            border-left:1px solid var(--border); z-index:50; transform:translateX(100%);
+            transition:transform .18s ease; display:flex; flex-direction:column; }
+  .gaveta.on { transform:translateX(0); }
+  .gaveta-topo { padding:16px 20px; background:var(--card); border-bottom:1px solid var(--border);
+                 display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .gaveta-corpo { padding:20px; overflow-y:auto; flex:1; }
+  .fechar { background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--text2); line-height:1; }
+  /* Modal: é o antigo assistente de 4 passos, inteiro, sem mudar de tela. */
+  .modal { position:fixed; inset:0; z-index:60; display:none; padding:24px; overflow-y:auto; }
+  .modal.on { display:block; }
+  .modal-caixa { background:var(--bg2); border-radius:14px; max-width:1100px; margin:0 auto;
+                 border:1px solid var(--border); }
+  .modal-topo { padding:16px 20px; background:var(--card); border-radius:14px 14px 0 0;
+                border-bottom:1px solid var(--border); display:flex; justify-content:space-between;
+                align-items:center; gap:12px; position:sticky; top:0; z-index:2; }
+  .modal-corpo { padding:20px; }
+  @media (max-width:760px) { .main { padding:18px 16px; } .modal { padding:0; } .modal-caixa { border-radius:0; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Financeiro</h1>
+      <span class="nota">Só leitura</span>
+    </div>
+
+    <div id="topoCards" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:16px"></div>
+
+    <div class="card" id="cardEspelho" style="display:none"></div>
+
+    <div class="card">
+      <h2>Receita por competência</h2>
+      <div id="legenda" style="display:flex; gap:18px; flex-wrap:wrap; margin:10px 0 12px"></div>
+      <div id="barras" style="display:flex; align-items:flex-end; gap:5px; height:210px; border-bottom:1.5px solid var(--border)"></div>
+      <div id="eixo" class="nota" style="display:flex; gap:5px; margin-top:6px"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card tabela" id="cardSerie">
+      <div class="vazio">Carregando…</div>
+    </div>
+  </main>
+</div>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('receita');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showMsg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
+function cent(txt) {
+  // Texto da casa -> numero, so para a altura da barra. O que nao converte vale
+  // 0 e a barra fica no chao, em vez de a tela quebrar.
+  const n = parseFloat(String(txt || '0').replace(/\./g, '').replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+
+// 🚨 `null` na API vira "não sabemos" na tela, NUNCA R$ 0,00: zero afirma que
+// ninguém pagou, e em 02/12 a verdade é que o espelho do ERP está parado.
+function dinOuNada(v) { return v ? ('R$ ' + v) : 'não sabemos'; }
+
+async function carregar() {
+  try {
+    const [t, s] = await Promise.all([
+      fetch('/painel/api/receita/topo', { headers: auth() }).then(r => r.json()),
+      fetch('/painel/api/receita/serie', { headers: auth() }).then(r => r.json()),
+    ]);
+    pintarTopo(t);
+    pintarSerie(s.serie || []);
+  } catch (e) {
+    showMsg('Erro: ' + e.message, true);
+  }
+}
+
+function pintarTopo(t) {
+  const e = t.espelho || {};
+  const ex = t.executado || {}, ag = t.agendado || {};
+  const tiles = [
+    ['Executado · ' + (ex.competencia || '—'), dinOuNada(ex.total),
+     (ex.linhas || 0) + ' linhas', ''],
+    ['Agendado · ' + (ag.competencia || '—'), dinOuNada(ag.total),
+     'carnê, não previsão', 'color:var(--amber)'],
+    ['Recebido', (e.lido && e.rotina_ativa) ? '—' : 'não sabemos',
+     e.sincronizado_em ? ('espelho de ' + String(e.sincronizado_em).slice(0, 10)) : 'sem espelho', ''],
+    ['Cobertura de preço', (t.cobertura == null ? '—' : t.cobertura + '%'),
+     t.placas_cobraveis + ' de ' + (t.placas_ativas_na_ctr || 0) + ' ativas na CTR', ''],
+  ];
+  document.getElementById('topoCards').innerHTML = tiles.map(function (x) {
+    return '<div class="card" style="margin:0">'
+      + '<div class="nota" style="text-transform:uppercase; letter-spacing:.03em; font-weight:600">' + esc(x[0]) + '</div>'
+      + '<div style="font-size:1.45rem; font-weight:700; ' + x[3] + '">' + esc(x[1]) + '</div>'
+      + '<div class="nota">' + esc(x[2]) + '</div></div>';
+  }).join('');
+
+  const card = document.getElementById('cardEspelho');
+  if (!e.rotina_ativa || !e.lido) {
+    card.style.display = '';
+    card.style.borderColor = 'var(--red)';
+    card.innerHTML = '<h2 style="color:var(--red)">Sem dado de recebido</h2>'
+      + '<table><tr><td>Espelho do ERP</td><td class="num">'
+      + (e.linhas == null ? '—' : e.linhas) + ' linhas</td></tr>'
+      + '<tr><td>Sincronizado em</td><td class="num">' + esc(e.sincronizado_em || '—') + '</td></tr>'
+      + '<tr><td>Rotina</td><td class="num">' + (e.rotina_ativa ? 'ligada' : 'desligada') + '</td></tr>'
+      + '<tr><td>Última passada</td><td class="num">' + esc(e.rotina_ultima_em || '—')
+      + ' · ' + esc(e.rotina_resultado || '—') + '</td></tr></table>';
+  } else {
+    card.style.display = 'none';
+  }
+}
+
+function pintarSerie(serie) {
+  if (!serie.length) {
+    document.getElementById('cardSerie').innerHTML = '<div class="vazio">A carteira não foi carregada.</div>';
+    return;
+  }
+  const vals = serie.map(function (x) { return cent(x.total); });
+  const teto = Math.max.apply(null, vals.concat([0.01]));
+  const hachura = 'background:repeating-linear-gradient(45deg,#CBDCFD 0 3px,#E8F0FE 3px 6px)';
+  document.getElementById('legenda').innerHTML =
+    '<span class="nota" style="display:flex; align-items:center; gap:7px">'
+    + '<span style="width:12px; height:12px; border-radius:3px; background:var(--blue)"></span>executado</span>'
+    + '<span class="nota" style="display:flex; align-items:center; gap:7px">'
+    + '<span style="width:12px; height:12px; border-radius:3px; ' + hachura + '"></span>agendado</span>';
+  document.getElementById('barras').innerHTML = serie.map(function (x, i) {
+    const alt = Math.round(100 * vals[i] / teto);
+    return '<div style="flex:1; display:flex; flex-direction:column; justify-content:flex-end; height:100%"'
+      + ' title="' + esc(x.competencia) + ' — R$ ' + esc(x.total || '—')
+      + (x.agendado ? ' (agendado)' : '') + '">'
+      + '<div style="height:' + alt + '%; border-radius:4px 4px 0 0; '
+      + (x.agendado ? hachura : 'background:var(--blue)') + '"></div></div>';
+  }).join('');
+  document.getElementById('eixo').innerHTML = serie.map(function (x) {
+    return '<div style="flex:1; text-align:center">' + esc(x.competencia.slice(5)) + '</div>';
+  }).join('');
+  document.getElementById('cardSerie').innerHTML =
+    '<table><tr><th>Competência</th><th>Procedência</th><th class="num">Linhas</th><th class="num">Total</th></tr>'
+    + serie.map(function (x) {
+      return '<tr><td class="mono">' + esc(x.competencia) + '</td>'
+        + '<td>' + (x.agendado ? '<span class="tag t-aviso">agendado</span>'
+                               : '<span class="tag t-ativa">executado</span>') + '</td>'
+        + '<td class="num">' + x.linhas + '</td>'
+        + '<td class="num">' + esc(x.total || '—') + '</td></tr>';
+    }).join('') + '</table>';
+}
+
+carregar();
+
+</script>
+</body>
+</html>
