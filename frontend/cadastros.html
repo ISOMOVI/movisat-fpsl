@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadastros — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .sidebar-logo { padding:0 20px 16px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.85rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  .sub { color:var(--text2); font-size:.84rem; margin-bottom:18px; line-height:1.5; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card.tabela { padding:0; overflow:hidden; }
+  .btn { font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:7px;
+         border:1.5px solid transparent; cursor:pointer; background:#fff; color:var(--text); }
+  .btn-primary { background:var(--blue); color:#fff; } .btn-primary:hover { background:#1d4ed8; }
+  .btn-linha { border-color:var(--border); }
+  .btn:disabled { opacity:.55; cursor:default; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-ok { background:var(--green-dim); color:var(--green); display:block; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  .cartoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px; }
+  .cartao { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .cartao .rot { font-size:.74rem; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; }
+  .cartao .val { font-size:1.7rem; font-weight:800; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .cartao .pe  { font-size:.79rem; color:var(--text2); margin-top:4px; }
+  /* 🆕 03/12: a barra de busca e exportacao. ⚠️ `.barra-lista` e scoped
+     por tela como todo controle do painel; o nome nao existe noutra folha. */
+  .barra-lista { display:flex; justify-content:space-between; align-items:center;
+                 gap:12px; margin:0 0 12px; flex-wrap:wrap; }
+  .barra-lista input { font-family:inherit; font-size:16px; padding:8px 11px;
+                       border-radius:8px; border:1px solid var(--border);
+                       background:var(--card); color:var(--text); min-width:230px; }
+  .barra-lista .btn-baixar { font-family:inherit; font-size:.82rem; font-weight:600;
+                  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+                  background:var(--card); color:var(--text2); cursor:pointer;
+                  display:inline-flex; align-items:center; gap:6px; }
+  .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
+  @media (max-width:760px) { .main { padding:18px 16px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Cadastros</h1>
+      <span class="nota" id="notaTopo"></span>
+    </div>
+
+    <div class="cartoes" id="cartoes"></div>
+
+    <div class="card">
+      <h2>De onde veio cada ficha</h2>
+    <div class="barra-lista">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><span class="nota"></span></div>
+      <button class="btn-baixar" onclick="baixarTabela('porFonte','cadastros_por_fonte')"><i class="bi bi-download"></i> Baixar</button>
+    </div>
+      <div id="porFonte"><div class="vazio">Carregando…</div></div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card" id="cardEspelho"></div>
+  </main>
+</div>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/baixar_lista.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('cadastros');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function msg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
+
+/* Data ISO -> dia/mes/ano hora. Texto que nao converte volta como veio, em vez
+   de virar "Invalid Date" -- o dado cru diz mais que a palavra do erro. */
+function quando(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso);
+  return d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric',
+                                     hour:'2-digit', minute:'2-digit' });
+}
+
+/* 🚨 OS ROTULOS DE FONTE SAO DO SISTEMA, e o que nao estiver aqui aparece com
+   o proprio id em vez de sumir: fonte nova gravada e fonte que alguem precisa
+   ver, mesmo que esta tela ainda nao a conheca. */
+const FONTES = { harmonit:'Harmonit (ERP)', contrato:'Contrato assinado', manual:'Digitado aqui' };
+
+async function carregar() {
+  let d;
+  try {
+    const r = await fetch('/painel/api/cadastros/resumo', { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d = await r.json();
+  } catch (e) { msg('Nao deu para ler o resumo: ' + e.message, true); return; }
+
+  const e = d.empresas, p = d.parceiros, i = d.interno;
+  document.getElementById('cartoes').innerHTML = `
+    <div class="cartao"><div class="rot">Empresas e pessoas</div>
+      <div class="val">${e.total}</div>
+      <div class="pe">${e.ativas} ativas · ${e.com_harmonit} com id do Harmonit</div></div>
+    <div class="cartao"><div class="rot">Parceiros</div>
+      <div class="val">${p.total}</div>
+      <div class="pe">${p.ativos} ativos</div></div>
+    <div class="cartao"><div class="rot">Interno</div>
+      <div class="val">${i.total}</div>
+      <div class="pe">${i.ativos} contas ativas</div></div>
+    <div class="cartao"><div class="rot">No contrato, sem ficha</div>
+      <div class="val" style="color:${e.sem_ficha ? 'var(--amber)' : 'var(--green)'}">${e.sem_ficha}</div>
+      <div class="pe">${e.sem_ficha ? 'clientes que o contrato conhece e o cadastro nao' : 'todo cliente do contrato tem ficha'}</div></div>`;
+
+  const fontes = e.por_fonte || {};
+  const chaves = Object.keys(fontes);
+  document.getElementById('porFonte').innerHTML = chaves.length ? `
+    <table><thead><tr><th>Fonte</th><th class="num">Fichas</th></tr></thead><tbody>
+    ${chaves.sort().map(k => `<tr><td>${esc(FONTES[k] || k)}</td>
+      <td class="num">${fontes[k]}</td></tr>`).join('')}
+    </tbody></table>`
+    : `<div class="vazio">Nenhuma ficha ainda. Abra <b>Empresas e Pessoas</b> e use <b>Preencher do que ja se sabe</b>.</div>`;
+
+  const esp = d.espelho || {};
+  /* 🚨 O QUE NAO VIROU FICHA APARECE AQUI. Documento e a chave do cadastro, e
+     cliente do ERP sem documento usavel nao entra. Esconder o numero faria o
+     cadastro parecer completo -- e foi assim que 7 empresas quase sumiram na
+     primeira semeadura, todas com `00000000000000` por CNPJ. */
+  document.getElementById('cardEspelho').innerHTML = esp.existe
+    ? `<h2>Espelho do Harmonit</h2>
+       <p class="nota">${esp.linhas} clientes lidos do ERP${esp.em ? ' em ' + esc(quando(esp.em)) : ''}.</p>
+       ${esp.sem_documento ? `<p class="nota"><span class="tag t-aviso">${esp.sem_documento} sem documento</span>
+         nao viraram ficha: sem CNPJ ou CPF nao ha chave de cadastro.</p>` : ''}`
+    : `<h2>Espelho do Harmonit</h2>
+       <p class="nota"><span class="tag t-aviso">nunca carregado</span>
+       O cadastro so tem o que o contrato sabe ate alguem atualizar o espelho.</p>`;
+
+  document.getElementById('notaTopo').textContent = e.total + ' fichas';
+}
+carregar();
+</script>
+</body>
+</html>

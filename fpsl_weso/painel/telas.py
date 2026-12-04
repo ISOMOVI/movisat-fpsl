@@ -23,6 +23,73 @@ Ver `docs/fpsl/27_Registro_Telas.md`.
 # `fase` documenta quando a tela entra. Só as de fase 1 sobem; as demais ficam
 # registradas para o código já estar reservado e nunca ser reusado.
 TELAS = [
+    # ---- CAD: Cadastros (modulo NOVO, 03/12) --------------------------------
+    # 🆕 O MODULO QUE NAO EXISTIA. Estrutura pedida por ele em 03/12: Cadastros
+    # > Resumo · Empresas e Pessoas · Parceiros · Interno · Relatorios. Plano:
+    # `Desktop\FinCont_Estrutura_0312.md`, FASE 5.
+    #
+    # 🚨 `CAD_1.1` E `CAD_1.2` ESTAO QUEIMADOS (expurgo F7, 02/10: Cadastro de
+    # Placas e Historico de Placas) e NAO voltam -- codigo aposentado faz o log
+    # antigo mentir. A familia recomeca em `CAD_2.x`. O prefixo se reusa; o
+    # codigo, nunca.
+    #
+    # 🚨 A PERMISSAO `cadastros` NASCE AQUI, e nao em `PERMISSOES_VALIDAS`:
+    # aquelas listas sao DERIVADAS. Era por isso que a FASE 0 fechou com 7
+    # concediveis e nao 8 -- registrar a permissao antes da tela daria uma
+    # linha no modal de perfil que nao destrava nada. Agora sao 8.
+    #
+    # 🔵 E3, decisao dele: por MODULO, sem excecao. Quem recebe `cadastros`
+    # recebe as quatro -- inclusive o Interno, que mostra as contas do painel.
+    # ⚠️ MOSTRA, nao mexe: criar conta e conceder permissao continuam na
+    # `CFG_2.1`, guardadas por `get_owner_painel`. Trazer esses botoes para ca
+    # daria a quem tem `cadastros` o poder de conceder permissao a si mesmo.
+    {
+        "codigo": "CAD_2.1",
+        "modulo": "Cadastros", "ordem": 1,
+        "titulo": "Resumo",
+        "rota": "/painel/cadastros",
+        "icone": "bi-clipboard-data",
+        "descricao": "Quantas empresas, parceiros e pessoas, e de que fonte veio cada cadastro.",
+        "permissao": "cadastros",
+        "fase": 1,
+    },
+    {
+        # 🚨 A PRIMEIRA TABELA DE CADASTRO QUE O FPSL TEM. Ate 03/12 o nome do
+        # cliente so existia em `contrato_cliente`, e endereco e contato em
+        # lugar nenhum -- `clientes` e de-para de id e `harmonit_clientes` e
+        # espelho que se apaga a cada carga.
+        "codigo": "CAD_2.2",
+        "modulo": "Cadastros", "ordem": 2,
+        "titulo": "Empresas e Pessoas",
+        "rota": "/painel/cadastros/empresas",
+        "icone": "bi-building",
+        "descricao": "A ficha de cada cliente, com o que o contrato e o Harmonit dizem ao lado.",
+        "permissao": "cadastros",
+        "fase": 1,
+    },
+    {
+        # ⚠️ O FPSL E DONO, e nao por escolha de arquitetura: as 90 rotas do
+        # swagger do Harmonit NAO TEM `/Fornecedor` nem `/Parceiro`. Nao ha
+        # com quem sincronizar.
+        "codigo": "CAD_2.3",
+        "modulo": "Cadastros", "ordem": 3,
+        "titulo": "Parceiros",
+        "rota": "/painel/cadastros/parceiros",
+        "icone": "bi-people-fill",
+        "descricao": "Fornecedores e parceiros. O FPSL e a unica fonte deles.",
+        "permissao": "cadastros",
+        "fase": 1,
+    },
+    {
+        "codigo": "CAD_2.4",
+        "modulo": "Cadastros", "ordem": 4,
+        "titulo": "Interno",
+        "rota": "/painel/cadastros/interno",
+        "icone": "bi-person-badge",
+        "descricao": "Quem trabalha aqui e o que cada conta alcanca no painel.",
+        "permissao": "cadastros",
+        "fase": 1,
+    },
     # ---- OPR: operações (a aba única, em construção desde 19/08) ----
     # 🚨 SUBSTITUI `CAD_1.1` E `OSG_1.1`, e nasce AO LADO delas. As duas
     # continuam no ar e intactas; a troca é a última fase, depois de uso real.
@@ -43,6 +110,7 @@ TELAS = [
     # Escopo, regras e fases: `docs/fpsl/28_Operacoes.md`.
     {
         "codigo": "OPR_1.1",
+        "modulo": "Operação", "ordem": 1,
         "titulo": "Operações",
         "rota": "/painel/operacoes",
         "icone": "bi-diagram-3",
@@ -69,6 +137,7 @@ TELAS = [
         # geração de OS -- é o de-para entre o texto do contrato e o produto do
         # Harmonit. Sozinho não serve a nada.
         "codigo": "OSG_2.1",
+        "modulo": "Operação", "ordem": 2,
         "titulo": "Vínculos",
         "rota": "/painel/vinculos",
         "icone": "bi-link-45deg",
@@ -79,6 +148,7 @@ TELAS = [
     # ---- HST: históricos e auditoria ----
     {
         "codigo": "HST_1.1",
+        "modulo": "Operação", "ordem": 3,
         "titulo": "Histórico de OS",
         "rota": "/painel/os-historico",
         "icone": "bi-clock-history",
@@ -90,6 +160,7 @@ TELAS = [
     # junto com a tabela `cadastro_placas_log` que ela lia. Código aposentado.
     {
         "codigo": "HST_2.1",
+        "modulo": "Operação", "ordem": 4,
         "titulo": "Serviços Harmonit",
         "rota": "/painel/harmonit-historico",
         "icone": "bi-activity",
@@ -112,6 +183,7 @@ TELAS = [
     # quem opera precisa ver o que operou.
     {
         "codigo": "HST_4.1",
+        "modulo": "Operação", "ordem": 5,
         "titulo": "Histórico de Operações",
         "rota": "/painel/operacoes-historico",
         "icone": "bi-list-check",
@@ -132,6 +204,7 @@ TELAS = [
     # que acabaram de fechar.
     {
         "codigo": "FIN_1.1",
+        "modulo": "Financeiro", "ordem": 7,
         "titulo": "Conferência de Fechamento",
         "rota": "/painel/conferencia-fechamento",
         "icone": "bi-clipboard-check",
@@ -144,6 +217,7 @@ TELAS = [
     # Mesma permissao `financeiro`: quem confere tambem fecha.
     {
         "codigo": "FIN_2.1",
+        "modulo": "Financeiro", "ordem": 8,
         "titulo": "Fechamento Tecnicos",
         "rota": "/painel/fechamento-tecnicos",
         "icone": "bi-wallet2",
@@ -166,6 +240,7 @@ TELAS = [
     # isso a CTR só LÊ o `pdf_extractor`, sem tocar nada de `operacoes_*`.
     {
         "codigo": "CTR_1.1",
+        "modulo": "Contratos", "ordem": 2,
         "titulo": "Gestão de Contratos",
         "rota": "/painel/contratos",
         "icone": "bi-file-earmark-text",
@@ -173,15 +248,69 @@ TELAS = [
         "permissao": "contratos",
         "fase": 1,
     },
+    # 🆕 CTR_2.1 · CTR_2.2 · CTR_2.3 (03/12). As tres telas que faltavam no
+    # modulo, na estrutura que ele pediu. Todas de LEITURA: a regra esta em
+    # `painel/contratos_visao.py` e o dono da escrita continua sendo o motor
+    # de eventos.
+    #
+    # 🚨 O ACHADO QUE DESENHOU A CTR_2.2 (medido em 03/12):
+    # `contrato_evento.criado_em` esta em 2026-10 para os 12.132 eventos --
+    # e a data da CARGA, nao a do fato. O mes de verdade sai de
+    # `contrato_termo.assinado_em`, e os 3.772 eventos sem essa data ficam
+    # FORA do grafico, contados e ditos na tela. Grafico que descarta 31% dos
+    # dados em silencio mente melhor do que texto nenhum.
+    {
+        "codigo": "CTR_2.1",
+        "modulo": "Contratos", "ordem": 1,
+        "titulo": "Resumo de Contratos",
+        "rota": "/painel/contratos/resumo",
+        "icone": "bi-clipboard-data",
+        "descricao": "Os numeros do contrato: termos, placas no papel, placas na carteira e achados da auditoria.",
+        "permissao": "contratos",
+        "fase": 1,
+    },
+    {
+        "codigo": "CTR_2.2",
+        "modulo": "Contratos", "ordem": 3,
+        "titulo": "Movimentação",
+        "rota": "/painel/contratos/movimentacao",
+        "icone": "bi-arrow-left-right",
+        "descricao": "Entradas, saidas, rescisoes e upgrades mes a mes, pela data de assinatura do termo.",
+        "permissao": "contratos",
+        "fase": 1,
+    },
+    {
+        "codigo": "CTR_2.3",
+        "modulo": "Contratos", "ordem": 4,
+        "titulo": "Auditoria de Contratos",
+        "rota": "/painel/contratos/auditoria",
+        "icone": "bi-search",
+        "descricao": "Os achados da ultima rodada, por tipo e por cliente, com a idade do retrato.",
+        "permissao": "contratos",
+        "fase": 1,
+    },
     # 🆕 CAR_1.1 (28/10). Contas a Receber: o que se cobra de cada cliente por
     # mês, conforme contrato. Spec: `docs/fpsl/32_Contas_a_Receber.md`.
     #
-    # 🚨 PERMISSÃO PRÓPRIA, `contas_receber`, por decisão dele em 28/10 -- e não
-    # a `financeiro` das duas FIN acima. O motivo é medido, não estético: esta
-    # aba **cancela cobrança** e lança preço em 335 placas num clique, e quem
-    # tem `financeiro` hoje confere OS e fecha pagamento de técnico. Reusar a
-    # aba daria esse poder de carona, sem ninguém decidir. Ela nasce concedível
-    # (7 -> 8) e **ligada em ninguém**: conceder é ato dele, no modal de perfil.
+    # 🚨 A PERMISSÃO PRÓPRIA `contas_receber` MORREU EM 03/12 (E3). O motivo de
+    # ela ter existido fica escrito porque explica o que mudou de mão: de 28/10
+    # a 03/12 esta aba teve permissão só dela, e o motivo era medido, não
+    # estético -- ela **cancela cobrança** e lança preço em 335 placas num
+    # clique, e quem tinha `financeiro` conferia OS e fechava pagamento de
+    # técnico. Reusar a aba daria esse poder de carona, sem ninguém decidir.
+    #
+    # 🔵 ELE REVOGOU ISSO EM 03/12: *"por módulo, sem exceção -- quem recebe,
+    # recebe todas"*. As 6 telas de dinheiro passam a exigir `financeiro`, e
+    # `contas_receber` deixa de existir -- `PERMISSOES_VALIDAS` é derivada, e
+    # permissão que nenhuma tela pede não está lá.
+    #
+    # ⚠️ ISSO CONCEDE DE VERDADE, E FOI MEDIDO ANTES DE SUBIR. Em 03/12 a conta
+    # `Karla` tinha `financeiro` e passou a alcançar também esta tela, a
+    # CAR_1.2, a REC_1.1 e a COB_1.1; as outras 7 contas têm só
+    # `operacoes`/`vinculos` e nada muda para elas. 🔵 Decisão dele na hora:
+    # *"mantém `financeiro` -- ela vê as seis"*. ⚠️ "ninguém tem a permissão
+    # que morre" era verdade e era a metade errada da conta: o que concede é a
+    # permissão que SOBRA.
     #
     # ⚠️ ENTRA DEPOIS DA CTR_1.1 DE PROPÓSITO, e não ao lado das FIN: a ordem de
     # TELAS é a ordem do trabalho real -- o termo vira contrato na CTR, e o
@@ -190,11 +319,12 @@ TELAS = [
     # documento de controle).
     {
         "codigo": "CAR_1.1",
+        "modulo": "Financeiro", "ordem": 2,
         "titulo": "Contas a Receber",
         "rota": "/painel/contas-receber",
         "icone": "bi-cash-coin",
         "descricao": "O que se cobra de cada cliente por mês, conforme contrato.",
-        "permissao": "contas_receber",
+        "permissao": "financeiro",
         "fase": 1,
     },
     # 🆕 CAR_1.2 (03/11). A TELA OPERACIONAL: é onde o contas a receber é de
@@ -215,19 +345,22 @@ TELAS = [
     # alcança é tela que não existe. A diferença para a porta trancada de 14/08
     # é que aqui nem 403 havia -- não havia porta.
     #
-    # 🚨 MESMA PERMISSÃO `contas_receber`, de propósito: é a mesma aba, em dois
+    # 🚨 MESMA PERMISSÃO DA CAR_1.1, de propósito: é a mesma aba, em dois
     # passos (conferir a carteira → gerar o lote). Permissão nova daria a
     # alguém o poder de gerar sem poder conferir, que é o contrário do desenho.
-    # E porque a permissão se repete, **nada muda em `PERMISSOES_VALIDAS` nem em
-    # `PERMISSOES_CONCEDIVEIS`** -- as duas são derivadas, e a trava de 8
-    # concedíveis do `teste_perfis` continua em 8.
+    # Desde 03/12 (E3) essa permissão é `financeiro`, não `contas_receber`.
+    #
+    # ⚠️ ELA CONTINUA NÃO MEXENDO NAS CONTAGENS, e por um motivo diferente de
+    # antes: em 03/11 era porque repetia a permissão da CAR_1.1; hoje é porque
+    # a permissão que ela repete já estava em uso pelas duas FIN.
     {
         "codigo": "CAR_1.2",
+        "modulo": "Financeiro", "ordem": 3,
         "titulo": "Gerar Contas a Receber",
         "rota": "/painel/contas-receber/gerar",
         "icone": "bi-file-earmark-plus",
         "descricao": "Gera o lote do mês: fixo de contrato e variável de OS, por cliente.",
-        "permissao": "contas_receber",
+        "permissao": "financeiro",
         "fase": 1,
     },
     # 🆕 REC_1.1 (02/12). Financeiro: a RECEITA, de leitura. Mockup aprovado
@@ -240,21 +373,26 @@ TELAS = [
     # `REC_1.1` e não `FIN_3.1`: chamar de FIN a terceira sugeriria que é a
     # terceira tela de despesa, e ela é o oposto -- é o que entra.
     #
-    # 🚨 PERMISSÃO PRÓPRIA, `receita`, e NÃO a `financeiro`. Quem tem
-    # `financeiro` hoje confere OS e fecha pagamento de técnico; dar de carona
-    # a visão da receita inteira da empresa é decisão, não detalhe.
+    # 🚨 A PERMISSÃO `receita` VIVEU DE 02/12 A 03/12. Ela nasceu própria
+    # porque dar de carona a visão da receita inteira da empresa a quem confere
+    # OS era decisão, não detalhe -- e a decisão veio no dia seguinte, no
+    # sentido contrário: a E3 diz *"por módulo, sem exceção"*, e esta tela
+    # passa a exigir `financeiro`.
     #
-    # ⚠️ Nasce concedível (8 -> 10, com a `cobranca`) e **ligada em ninguém**:
-    # é o mesmo desenho da CAR_1.1 em 28/10. Sair de `PERMISSOES_SO_OWNER` não
-    # concede nada -- só faz a permissão APARECER no modal, desligada, para ele
-    # ligar em quem quiser (decisão dele, 23/10).
+    # ⚠️ O NOME DA LINHA NO MODAL DE PERFIL NÃO É O DESTA TELA. `abas.py` dá à
+    # permissão o título da PRIMEIRA tela que a usa, e a primeira `financeiro`
+    # em TELAS é a `FIN_1.1 Conferência de Fechamento`. Quem abrir o modal lê
+    # "Conferência de Fechamento" com SEIS telas listadas embaixo -- e é para
+    # isso que a chave `telas` de 23/10 existe. Sem ela a linha mentiria sobre
+    # quatro telas de uma vez, que é o `M12` em escala.
     {
         "codigo": "REC_1.1",
+        "modulo": "Financeiro", "ordem": 1,
         "titulo": "Financeiro",
         "rota": "/painel/financeiro",
         "icone": "bi-graph-up-arrow",
         "descricao": "Quanto entrou e quanto falta entrar, por competência.",
-        "permissao": "receita",
+        "permissao": "financeiro",
         "fase": 1,
     },
     # 🆕 COB_1.1 (02/12). Cobrança. Spec: §5.4 (D16, D20).
@@ -272,18 +410,23 @@ TELAS = [
     # ⚠️ A rotina é a única escrita de "cobrança" do FPSL e ela é na WESO
     # (bloqueio de serviço), não no financeiro. Ligá-la é limite, logo é
     # decisão dele -- e a rota que a liga ainda NÃO existe, de propósito.
+    #
+    # 🚨 PERMISSÃO `financeiro` DESDE 03/12 (E3). A `cobranca` própria viveu um
+    # dia, como a `receita` -- ver o bloco da REC_1.1 acima.
     {
         "codigo": "COB_1.1",
+        "modulo": "Financeiro", "ordem": 5,
         "titulo": "Cobrança",
         "rota": "/painel/cobranca",
         "icone": "bi-exclamation-diamond",
         "descricao": "O que foi cobrado chegou, e o que o ERP não reconheceu.",
-        "permissao": "cobranca",
+        "permissao": "financeiro",
         "fase": 1,
     },
     # ---- CFG: configuração ----
     {
         "codigo": "CFG_1.1",
+        "modulo": "Sistema", "ordem": 1,
         "titulo": "Configurações",
         "rota": "/painel/config",
         "icone": "bi-gear",
@@ -293,6 +436,7 @@ TELAS = [
     },
     {
         "codigo": "CFG_2.1",
+        "modulo": "Sistema", "ordem": 2,
         "titulo": "Usuários",
         "rota": "/painel/usuarios",
         "icone": "bi-people",
@@ -304,6 +448,7 @@ TELAS = [
         # ⚠️ MESMO CÓDIGO DA CFG_9.1 DO MOVIZAP, e mesma função. Dois sistemas,
         # um vocabulário: quem entende o registro de um entende o do outro.
         "codigo": "CFG_9.1",
+        "modulo": "Sistema", "ordem": 3,
         "titulo": "Registro de telas",
         "rota": "/painel/config/telas",
         "icone": "bi-list-check",
@@ -321,6 +466,7 @@ TELAS = [
     # separa porque são duas telas para quem olha, e é isso que o log registra.
     {
         "codigo": "DMD_1.1",
+        "modulo": "Público", "ordem": 1,
         "titulo": "Demandas — esteira",
         "rota": "/demandas/{token}",
         "icone": "bi-kanban",
@@ -331,6 +477,7 @@ TELAS = [
     },
     {
         "codigo": "DMD_1.2",
+        "modulo": "Público", "ordem": 2,
         "titulo": "Demandas — planilha",
         "rota": "/demandas/{token}",
         "icone": "bi-table",
@@ -358,6 +505,7 @@ TELAS = [
     # código e devolve pendência inventada para a mesa do usuário.
     {
         "codigo": "REL_1.1",
+        "modulo": "Sistema", "ordem": 9,
         "titulo": "Relatórios",
         "rota": "/painel/relatorios",
         "icone": "bi-file-earmark-bar-graph",
@@ -368,6 +516,37 @@ TELAS = [
 ]
 
 FASE_ATUAL = 1
+
+# 🆕 03/12 -- A ORDEM DO MENU DEIXOU DE SER A ORDEM DESTA LISTA. Ele pediu a
+# estrutura em MODULOS (Cadastros, Contratos, Financeiro), e um modulo nao se
+# escreve como ordem de linhas: a `CAR_1.1` entrou em 28/10 depois da `CTR_1.1`
+# porque a lista era a ordem do trabalho, e hoje ela e a 2a tela do Financeiro.
+# Mover as linhas de lugar funcionaria uma vez e quebraria na proxima.
+#
+# 🚨 `MODULOS` E A ORDEM DOS GRUPOS NO MENU, e cada tela traz `ordem` dentro do
+# seu. Tela sem `modulo` cairia fora de todo grupo e sumiria da sidebar sem
+# erro nenhum -- por isso `ativas()` levanta em vez de ignorar.
+#
+# ⚠️ "Público" existe para as duas de Demandas: elas nao tem permissao e nunca
+# chegam ao menu, mas o registro promete ser fonte UNICA, e tela sem modulo
+# aqui seria um buraco nessa promessa.
+MODULOS = ["Cadastros", "Contratos", "Financeiro", "Operação", "Sistema", "Público"]
+
+
+def _lugar(t: dict) -> tuple:
+    """(grupo, ordem no grupo, codigo) -- a chave de ordenacao do menu."""
+    m = t.get("modulo")
+    if m not in MODULOS:
+        raise CodigoDeTelaInvalido(
+            f"{t['codigo']!r} tem modulo {m!r}, que nao esta em MODULOS. "
+            f"Tela sem modulo some do menu sem erro -- ver docs/fpsl/27_Registro_Telas.md"
+        )
+    return (MODULOS.index(m), t.get("ordem", 99), t["codigo"])
+
+
+def ordenadas() -> list[dict]:
+    """TELAS na ordem em que o menu as desenha: por modulo, depois por ordem."""
+    return sorted(TELAS, key=_lugar)
 
 # 🚨 CÓDIGO APOSENTADO NUNCA VOLTA. Esta lista existe para ninguém
 # "redescobrir" um número livre daqui a três meses e fazer o log antigo mentir.
@@ -413,6 +592,23 @@ PERMISSOES_VALIDAS = {t["permissao"] for t in TELAS if t["permissao"]}
 PERMISSOES_SO_OWNER = {"usuarios"}
 PERMISSOES_CONCEDIVEIS = PERMISSOES_VALIDAS - PERMISSOES_SO_OWNER
 
+# 🆕 03/12 -- E3, DECISÃO DELE: *"por módulo, sem exceção -- quem recebe,
+# recebe todas"*. `contas_receber`, `receita` e `cobranca` deixaram de existir:
+# as 6 telas de dinheiro (FIN_1.1, FIN_2.1, CAR_1.1, CAR_1.2, REC_1.1, COB_1.1)
+# exigem `financeiro`. Concedíveis: 10 -> 7.
+#
+# 🚨 NÃO SE APAGA NEM SE ACRESCENTA PERMISSÃO AQUI -- as duas listas são
+# DERIVADAS de TELAS. Uma permissão morre quando a última tela para de pedi-la
+# (foi assim no expurgo F7 de 02/10, sem tocar nestas linhas), e nasce quando a
+# primeira tela a pede. Por isso `cadastros`, o módulo novo do plano de 03/12,
+# NÃO está aqui: ele passa a existir com a tela dele, na FASE 5. Registrar a
+# permissão antes daria uma linha no modal de perfil que não destrava nada --
+# a porta trancada de 14/08 pelo avesso.
+#
+# ⚠️ A MIGRAÇÃO DA COLUNA `abas` MORA EM `storage.py`, e sem ela esta troca
+# teria um buraco calado: conta que guardasse `contas_receber` ficaria com um
+# id que `normalizar` descarta em silêncio, perdendo acesso sem dizer nada.
+
 
 class CodigoDeTelaInvalido(Exception):
     """Levantada quando uma rota referencia um código que não existe.
@@ -432,8 +628,15 @@ def por_codigo(codigo: str) -> dict:
 
 
 def ativas() -> list[dict]:
-    """Só as telas da fase atual. As reservadas existem, mas não sobem."""
-    return [t for t in TELAS if t["fase"] <= FASE_ATUAL]
+    """Só as telas da fase atual, NA ORDEM DO MENU. As reservadas existem,
+    mas não sobem.
+
+    ⚠️ ORDENADA DESDE 03/12. Quem consome isto -- `do_usuario`,
+    `para_frontend` e o `_uma_por_permissao` do `abas.py` -- passa a ver a
+    mesma sequência. Antes cada um via a ordem crua da lista, e isso bastava
+    enquanto a lista ERA a ordem do menu; com módulos, deixou de ser.
+    """
+    return [t for t in ordenadas() if t["fase"] <= FASE_ATUAL]
 
 
 def pode_acessar(usuario: dict, codigo: str) -> bool:
@@ -469,6 +672,11 @@ def do_usuario(usuario: dict) -> list[dict]:
             # paginas -- `tests/teste_contrato_sidebar.py` reprova se sumir.
             "id": t["permissao"],
             "nome": t["titulo"],
+            # 🆕 03/12: o grupo em que o `sidebar.js` desenha este item.
+            # 🚨 NUNCA VAZIO -- `teste_contrato_sidebar` extrai todo `a.<campo>`
+            # do sidebar.js e exige que `do_usuario` entregue cada um,
+            # preenchido, para o owner E para um operador comum.
+            "modulo": t.get("modulo"),
         }
         for t in ativas()
         if not t.get("no_menu") and t["permissao"] is not None

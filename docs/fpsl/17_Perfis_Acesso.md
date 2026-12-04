@@ -39,7 +39,21 @@ existindo só para **traduzir** o registro ao vocabulário antigo de "abas" que
 `requer_aba(...)` e `painel_usuarios.abas` falam; o próprio arquivo avisa
 *"NÃO ACRESCENTE TELA AQUI"*.
 
-**As 8 permissões concedíveis em 28/10** (eram 5 até 23/10, 7 até 28/10):
+**As 7 permissões concedíveis em 03/12** (5 até 23/10, 7 até 28/10, 8 com a
+`contas_receber`, 10 com a `receita` e a `cobranca` em 02/12, **7 desde a E3**):
+
+🚨 **ESTE NÚMERO JÁ ESTEVE ERRADO AQUI.** De 02/12 a 03/12 esta linha dizia 8
+enquanto o sistema tinha 10: a entrega da `receita` e da `cobranca` não voltou
+para matar o texto. É o `M12` no documento em vez de na tela, e o jeito de não
+repetir é o mesmo — quem mexe em `telas.py` passa por aqui. 📏 A contagem de
+verdade mede-se com `teste_perfis`, nunca se copia daqui.
+
+🆕 **03/12 — E3, DECISÃO DELE:** *"por módulo, sem exceção — quem recebe,
+recebe todas"*. `contas_receber`, `receita` e `cobranca` **deixaram de
+existir**; as 6 telas de dinheiro pedem `financeiro`. ⚠️ Isso **concede**: em
+03/12 a conta `Karla` tinha `financeiro` e passou a alcançar as 4 telas novas,
+e ele confirmou sabendo disso. "Ninguém tinha a permissão que morreu" era
+verdade e era a metade errada da conta — o que concede é a que **sobra**.
 
 | id | aba | concedível |
 |---|---|---|
@@ -47,9 +61,11 @@ existindo só para **traduzir** o registro ao vocabulário antigo de "abas" que
 | `vinculos` | Vínculos | sim |
 | `os_historico` | Histórico de OS | sim |
 | `harmonit_historico` | Serviços Harmonit | sim |
-| `financeiro` | Conferência de Fechamento (`FIN_1.1`) **+** Fechamento Técnicos (`FIN_2.1`) — contas a **pagar** | sim |
+| `financeiro` | 🆕 **AS SEIS TELAS DE DINHEIRO desde 03/12 (E3)**: Conferência de Fechamento (`FIN_1.1`), Fechamento Técnicos (`FIN_2.1`), Contas a Receber (`CAR_1.1`), Gerar Contas a Receber (`CAR_1.2`), Financeiro/receita (`REC_1.1`) e Cobrança (`COB_1.1`) — a **pagar** e a **receber** | sim |
 | `contratos` | Gestão de Contratos (`CTR_1.1`) | ✅ **sim, desde 23/10** — nasceu só-owner em 13/10 |
-| `contas_receber` | Contas a Receber (`CAR_1.1`) — contas a **receber** | ✅ **sim, desde 28/10.** 🚨 **Permissão PRÓPRIA, e não a `financeiro`**, por decisão dele: esta aba **cancela cobrança** e lança preço em centenas de placas num clique, e quem tem `financeiro` apenas confere OS e fecha pagamento de técnico |
+| ~~`contas_receber`~~ | **MORTA EM 03/12 (E3).** Viveu de 28/10 a 03/12 como permissão própria, e o motivo era medido: esta aba **cancela cobrança** e lança preço em centenas de placas num clique. Hoje é `financeiro` | — |
+| ~~`receita`~~ | **MORTA EM 03/12 (E3).** Viveu de 02/12 a 03/12 — um dia. Hoje é `financeiro` | — |
+| ~~`cobranca`~~ | **MORTA EM 03/12 (E3).** Idem. Hoje é `financeiro` | — |
 | `config` | Configurações | ✅ **sim, desde 23/10** — era `somente_owner` por decisão de 27/07; ele reabriu: *"todas devem permitir que eu escolha o que ela vê"*. Continua **desligada** em toda conta até ele ligar |
 | `usuarios` | Usuários | **não** — `somente_owner`. 🚨 E não por tradição: **nenhuma rota exige** essa permissão, o router inteiro usa `get_owner_painel`. Concedê-la daria tela no menu com 403 em toda chamada |
 

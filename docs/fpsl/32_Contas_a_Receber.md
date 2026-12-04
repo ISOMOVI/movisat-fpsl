@@ -367,11 +367,19 @@ frente de conferência da decisão 3, e é tarefa própria.
 
 ## 8. Decisões dele que esta spec NÃO tomou
 
-1. ✅ **Permissão — DECIDIDA POR ELE EM 28/10: `contas_receber` nova.** No ar: 7 → **8
-   concedíveis**, e a aba nasce **ligada em ninguém além do owner**. A Karla (`painel_usuarios`
-   **526**, hoje `["financeiro","contratos"]`) **não** ganhou nada de carona — conceder é ato dele, e
-   era essa a vantagem. 🚨 O motivo é medido, não estético: a aba **cancela cobrança** e lança preço
-   em **335 placas num clique**, e quem tem `financeiro` confere OS e fecha pagamento de técnico.
+1. ✅ **Permissão — DECIDIDA EM 28/10 (`contas_receber` nova) e REVOGADA EM 03/12 (E3).**
+   🔵 03/12, palavras dele: *"por módulo, sem exceção — quem recebe, recebe todas"*. A
+   `contas_receber` **deixou de existir** e esta aba passou a pedir `financeiro`, junto com as
+   outras cinco telas de dinheiro. Concedíveis: 10 → **7**.
+   🚨 **E ISSO CONCEDEU DE VERDADE.** O texto abaixo é de 28/10 e era exato até 03/12 — fica
+   porque é o que mudou de mão: *"a Karla (`painel_usuarios` **526**, hoje
+   `["financeiro","contratos"]`) **não** ganhou nada de carona — conceder é ato dele, e era essa a
+   vantagem. O motivo é medido, não estético: a aba **cancela cobrança** e lança preço em **335
+   placas num clique**, e quem tem `financeiro` confere OS e fecha pagamento de técnico."*
+   Em 03/12 ela é a **única** conta com `financeiro`, e portanto a única que ganhou as 4 telas; as
+   outras 7 têm só `operacoes`/`vinculos`. Ele decidiu sabendo: *"mantém `financeiro` — ela vê as
+   seis"*. ⚠️ A lição de medição: "ninguém tem a permissão que morre" é a **metade errada** da
+   conta — quem concede é a permissão que **sobra**.
 2. 🔴 **Quais itens do catálogo do Harmonit se cobram do cliente** — é o que faz a linha variável da
    decisão 6 nascer. Hoje o único classificador que existe é o de **pagar técnico**. **Sem essa lista
    a parte variável não nasce, e a tela diz que não nasceu.**
@@ -446,9 +454,9 @@ Resumo do que toca o FPSL:
 ## 11. As rotas, como ficaram (16 na E7 de 28/10; **21 desde 30/10**)
 
 > 🆕 **As 5 de 30/10** (blocos F1 e F4, detalhe na seção 12): `GET`/`PUT /faturado/interruptor` · `POST /faturado/atualizar` · `GET /semear` · `POST /semear`.
-> Todas herdam `requer_aba("contas_receber")` do `APIRouter`; o `PUT` exige **também** `config`, como o interruptor da `FIN_1.1`.
+> Todas herdam `requer_aba("financeiro")` do `APIRouter` (era `contas_receber` até 03/12 — ver E3 abaixo); o `PUT` exige **também** `config`, como o interruptor da `FIN_1.1`.
 
-Prefixo `/painel/api/car`, todas atrás de `requer_aba("contas_receber")` declarado no próprio
+Prefixo `/painel/api/car`, todas atrás de `requer_aba("financeiro")` declarado no próprio
 `APIRouter` — `car_router.py` não tem uma única rota solta, e isso é travado por teste.
 
 | Método | Rota | O que faz |
@@ -541,7 +549,7 @@ pontas da janela.
 ## 12.3 A rotina e o botão (F1)
 
 🚨 **Nasce DESLIGADA** (`faturado_sync_ativa`), interruptor **na tela dela**.
-Ler o interruptor exige `contas_receber`; **mudar exige `config`** — a mesma
+Ler o interruptor exige `financeiro`; **mudar exige `config`** — a mesma
 régua da `FIN_1.1` e da auditoria da CTR. É o **10º laço** do FPSL
 (`rotinas.LACOS["faturado"]`, 1×/dia).
 
@@ -629,7 +637,7 @@ normaliza na entrada, num lugar só, com teste.
 ## 12.8 As 21 rotas (eram 16)
 
 As 5 novas: `GET`/`PUT /faturado/interruptor` · `POST /faturado/atualizar` ·
-`GET /semear` · `POST /semear`. Todas herdam `requer_aba("contas_receber")` do
+`GET /semear` · `POST /semear`. Todas herdam `requer_aba("financeiro")` do
 `APIRouter`; o `PUT` exige **também** `config`.
 
 ## 12.9 Travas
@@ -696,8 +704,9 @@ de itens do catálogo a levantar. **Mas continua sendo decisão dele** uma pergu
 ## 13.1 O que é
 
 **Uma segunda página da `CAR_1.1`**, em `/painel/contas-receber/gerar`, com a mesma permissão
-`contas_receber` e **nenhuma entrada nova em `telas.py`** — *"a posição no menu"* é decisão dele em
-aberto desde 28/10, e a porta continua sendo a carteira, com um botão.
+(`financeiro` desde 03/12; `contas_receber` de 03/11 a 03/12) e **nenhuma entrada nova em
+`telas.py`** — *"a posição no menu"* é decisão dele em aberto desde 28/10, e a porta continua
+sendo a carteira, com um botão.
 
 **Um documento por CLIENTE**, com linhas por **contrato** (fixo) e por **OS** (variável), nunca
 somados numa coluna só. É o encaixe das duas unidades: o boleto sai do cliente (decisão dele de

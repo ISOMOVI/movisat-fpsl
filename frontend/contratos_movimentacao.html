@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Movimentação de Contratos — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .sidebar-logo { padding:0 20px 16px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.85rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card.tabela { padding:0; overflow:hidden; }
+  .btn { font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:7px;
+         border:1.5px solid transparent; cursor:pointer; background:#fff; color:var(--text); }
+  .btn-primary { background:var(--blue); color:#fff; }
+  .btn-linha { border-color:var(--border); }
+  /* 🚨 16px NO CAMPO, regra dele: menos que isso o iPhone da zoom ao focar. */
+  input, select { font-family:inherit; font-size:16px; padding:8px 10px; border:1.5px solid var(--border);
+                  border-radius:7px; background:#fff; color:var(--text); }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-entra { background:var(--green-dim); color:var(--green); }
+  .t-sai   { background:var(--red-dim); color:var(--red); }
+  .t-muda  { background:var(--amber-dim); color:var(--amber); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  .filtros { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+  .campo { display:flex; flex-direction:column; gap:4px; }
+  .campo label { font-size:.74rem; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; }
+  /* A barra do mes. Largura proporcional ao maior mes do periodo. */
+  .barra { height:18px; border-radius:4px; display:flex; overflow:hidden; min-width:2px; }
+  .barra span { display:block; height:100%; }
+  .b-entra { background:var(--green); } .b-sai { background:var(--red); } .b-muda { background:var(--amber); }
+  .legenda { display:flex; gap:14px; flex-wrap:wrap; font-size:.78rem; color:var(--text2); margin-bottom:12px; }
+  .legenda i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  /* ðŸ†• 03/12: a barra de busca e exportacao. âš ï¸ `.barra-lista` e scoped
+     por tela como todo controle do painel; o nome nao existe noutra folha. */
+  .barra-lista { display:flex; justify-content:space-between; align-items:center;
+                 gap:12px; margin:0 0 12px; flex-wrap:wrap; }
+  .barra-lista input { font-family:inherit; font-size:16px; padding:8px 11px;
+                       border-radius:8px; border:1px solid var(--border);
+                       background:var(--card); color:var(--text); min-width:230px; }
+  .barra-lista .btn-baixar { font-family:inherit; font-size:.82rem; font-weight:600;
+                  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+                  background:var(--card); color:var(--text2); cursor:pointer;
+                  display:inline-flex; align-items:center; gap:6px; }
+  .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
+  @media (max-width:760px) { .main { padding:18px 16px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Movimentação</h1>
+      <span class="nota" id="notaTopo"></span>
+    </div>
+
+    <div class="card">
+      <div class="filtros">
+        <div class="campo"><label for="desde">De (mes)</label><input type="month" id="desde"></div>
+        <div class="campo"><label for="ate">Ate (mes)</label><input type="month" id="ate"></div>
+        <div class="campo"><label for="acao">Movimento</label>
+          <select id="acao"><option value="">Todos</option></select></div>
+        <div class="campo"><label for="cnpj">CNPJ do cliente</label>
+          <input type="text" id="cnpj" placeholder="so digitos" inputmode="numeric"></div>
+        <button class="btn btn-primary" id="btnFiltrar">Filtrar</button>
+        <button class="btn btn-linha" id="btnLimpar">Limpar</button>
+      </div>
+      <div id="avisoDaData" style="margin-top:12px"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card"><h2>Por mes</h2>
+      <div class="legenda" id="legenda"></div>
+      <div id="porMes"><div class="vazio">Carregando…</div></div></div>
+
+    <div class="card"><h2>Carteira, por competencia</h2>
+      <div id="carteira"><div class="vazio">Carregando…</div></div></div>
+
+    <div class="card tabela">
+      <div style="padding:16px 16px 0"><h2>Os movimentos, um por linha</h2>
+        <div class="nota" id="notaLista"></div></div>
+    <div class="barra-lista">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><input id="b9557q" type="search" placeholder="Buscar nesta listaâ€¦" oninput="filtrarTabela('b9557q','lista','b9557n')"><span class="nota" id="b9557n"></span></div>
+      <button class="btn-baixar" onclick="baixarTabela('lista','movimentacao')"><i class="bi bi-download"></i> Baixar</button>
+    </div>
+      <div id="lista"><div class="vazio">Carregando…</div></div>
+    </div>
+  </main>
+</div>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/baixar_lista.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('contratos');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* 🚨 OS MOVIMENTOS SAO OS DO SISTEMA, e o que esta tela nao conhece aparece
+   com o proprio nome e cor neutra -- acao nova gravada e acao que alguem
+   precisa ver, mesmo antes desta tela saber o que ela significa. */
+const ACOES = {
+  ENTRA:   { rotulo:'Entra',    tag:'t-entra', barra:'b-entra' },
+  SAI:     { rotulo:'Sai',      tag:'t-sai',   barra:'b-sai' },
+  RESCINDE:{ rotulo:'Rescinde', tag:'t-sai',   barra:'b-sai' },
+  UPGRADE: { rotulo:'Upgrade',  tag:'t-muda',  barra:'b-muda' },
+  ANULA:   { rotulo:'Anula',    tag:'t-muda',  barra:'b-muda' },
+  RESERVA: { rotulo:'Reserva',  tag:'t-info',  barra:'b-muda' },
+  FIM_CARNE:{ rotulo:'Fim de carne', tag:'t-info', barra:'b-muda' },
+  VALOR:   { rotulo:'Valor',    tag:'t-muda',  barra:'b-muda' },
+};
+function daAcao(a) { return ACOES[a] || { rotulo:a, tag:'t-info', barra:'b-muda' }; }
+
+function mesBonito(m) {
+  if (!m || m.length < 7) return m || '';
+  const [a, mm] = m.split('-');
+  return ['','jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+mm] + '/' + a;
+}
+
+function parametros() {
+  const p = new URLSearchParams();
+  for (const id of ['desde','ate','acao','cnpj']) {
+    const v = document.getElementById(id).value.trim();
+    if (v) p.set(id, id === 'cnpj' ? v.replace(/\D/g,'') : v);
+  }
+  return p;
+}
+
+function desenharPorMes(porMes) {
+  const alvo = document.getElementById('porMes');
+  if (!porMes.length) { alvo.innerHTML = '<div class="vazio">Nenhum movimento no periodo.</div>'; return; }
+
+  // Agrupa por mes, mantendo a ordem que a API mandou (mais novo primeiro).
+  const meses = new Map();
+  for (const x of porMes) {
+    if (!meses.has(x.mes)) meses.set(x.mes, { total:0, por:{} });
+    const m = meses.get(x.mes);
+    m.total += x.quantos;
+    m.por[x.acao] = (m.por[x.acao] || 0) + x.quantos;
+  }
+  const maior = Math.max(...[...meses.values()].map(m => m.total));
+
+  // As acoes que de fato apareceram, para a legenda nao prometer o que nao ha.
+  const vistas = [...new Set(porMes.map(x => x.acao))];
+  document.getElementById('legenda').innerHTML = vistas.map(a =>
+    `<span><i class="${daAcao(a).barra}" style="background:var(--${
+      daAcao(a).barra === 'b-entra' ? 'green' : daAcao(a).barra === 'b-sai' ? 'red' : 'amber'})"></i>${esc(daAcao(a).rotulo)}</span>`).join('');
+
+  alvo.innerHTML = `<table><thead><tr><th>Mes</th><th style="width:46%">Movimento</th>
+    <th class="num">Total</th>${vistas.map(a => `<th class="num">${esc(daAcao(a).rotulo)}</th>`).join('')}
+    </tr></thead><tbody>
+    ${[...meses.entries()].map(([mes, m]) => `<tr>
+      <td><b>${esc(mesBonito(mes))}</b></td>
+      <td><div class="barra" style="width:${Math.max(2, Math.round(m.total / maior * 100))}%">
+        ${vistas.filter(a => m.por[a]).map(a =>
+          `<span class="${daAcao(a).barra}" style="width:${Math.round(m.por[a] / m.total * 100)}%"></span>`).join('')}
+      </div></td>
+      <td class="num"><b>${m.total}</b></td>
+      ${vistas.map(a => `<td class="num">${m.por[a] || ''}</td>`).join('')}
+    </tr>`).join('')}
+    </tbody></table>`;
+}
+
+function desenharCarteira(linhas) {
+  const alvo = document.getElementById('carteira');
+  if (!linhas.length) { alvo.innerHTML = '<div class="vazio">Nenhum lancamento no periodo.</div>'; return; }
+  const meses = new Map();
+  for (const x of linhas) {
+    if (!meses.has(x.mes)) meses.set(x.mes, {});
+    meses.get(x.mes)[x.acao] = x.quantos;
+  }
+  const vistas = [...new Set(linhas.map(x => x.acao))];
+  alvo.innerHTML = `<table><thead><tr><th>Competencia</th>
+    ${vistas.map(a => `<th class="num">${esc(daAcao(a).rotulo)}</th>`).join('')}
+    <th class="num">Total</th></tr></thead><tbody>
+    ${[...meses.entries()].map(([mes, m]) => `<tr><td><b>${esc(mesBonito(mes))}</b></td>
+      ${vistas.map(a => `<td class="num">${m[a] || ''}</td>`).join('')}
+      <td class="num"><b>${Object.values(m).reduce((s,v) => s+v, 0)}</b></td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+async function carregar() {
+  let d;
+  try {
+    const r = await fetch('/painel/api/contratos/visao/movimentacao?' + parametros(), { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d = await r.json();
+  } catch (e) {
+    const m = document.getElementById('msg');
+    m.textContent = 'Nao deu para ler a movimentacao: ' + e.message;
+    m.className = 'msg msg-erro';
+    return;
+  }
+
+  /* 🚨 OS QUE FICARAM DE FORA DO GRAFICO APARECEM, SEMPRE. 📏 Sao 3.772 dos
+     12.132 eventos (31%) sem data de assinatura no termo: nao da para dizer em
+     que mes eles aconteceram. Um grafico que descarta um terco dos dados e
+     parece completo e tela que mente (`M12`), e esta e a frase que impede. */
+  document.getElementById('avisoDaData').innerHTML = `
+    <span class="tag t-info">o mes e a data de assinatura do termo</span>
+    ${d.fora_do_grafico ? `<span class="tag t-aviso" style="margin-left:6px">${d.fora_do_grafico} fora do grafico</span>
+      <div class="nota" style="margin-top:6px">${esc(d.por_que_fora)}.</div>` : ''}
+    <div class="nota" style="margin-top:6px">${esc(d.sem_valor)}.</div>`;
+
+  desenharPorMes(d.por_mes || []);
+  desenharCarteira(d.carteira_por_mes || []);
+
+  // As acoes do seletor saem do proprio dado, nao de uma lista escrita a mao.
+  const sel = document.getElementById('acao');
+  if (sel.options.length <= 1) {
+    for (const a of [...new Set((d.por_mes || []).map(x => x.acao))].sort()) {
+      const o = document.createElement('option');
+      o.value = a; o.textContent = daAcao(a).rotulo;
+      sel.appendChild(o);
+    }
+  }
+
+  const linhas = d.linhas || [];
+  document.getElementById('notaLista').textContent =
+    `${d.total_eventos_no_filtro} movimentos no filtro; mostrando os ${d.mostrando} mais recentes (teto ${d.teto}).`;
+  document.getElementById('lista').innerHTML = linhas.length ? `
+    <table><thead><tr><th>Assinado</th><th>Movimento</th><th>Placa</th>
+      <th>Cliente</th><th>Termo</th><th>Tipo</th></tr></thead><tbody>
+    ${linhas.map(x => `<tr>
+      <td>${esc((x.quando || '').split('-').reverse().join('/'))}</td>
+      <td><span class="tag ${daAcao(x.acao).tag}">${esc(daAcao(x.acao).rotulo)}</span></td>
+      <td>${esc(x.placa || '')}</td>
+      <td>${esc(x.cliente || '')}<div class="nota">${esc(x.cnpj || '')}</div></td>
+      <td>${esc(x.termo || '')}</td><td class="nota">${esc(x.tipo || '')}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="vazio">Nenhum movimento no periodo.</div>';
+
+  document.getElementById('notaTopo').textContent = d.total_eventos_no_filtro + ' movimentos';
+}
+
+document.getElementById('btnFiltrar').onclick = carregar;
+document.getElementById('btnLimpar').onclick = () => {
+  for (const id of ['desde','ate','acao','cnpj']) document.getElementById(id).value = '';
+  carregar();
+};
+carregar();
+</script>
+</body>
+</html>

@@ -23,9 +23,15 @@ const fonte = fs.readFileSync(process.argv[2], "utf8");
 const erros = [];
 const anotar = (m) => erros.push(m);
 
+/* ⚠️ `modulo` E PARTE DO CONTRATO DESDE 03/12, e sem ele o cache e recusado --
+   a fixture sem o campo fazia 3 etapas falharem como se a sidebar estivesse
+   quebrada. `teste_contrato_sidebar` ja prende os 5 campos; aqui eles tem de
+   ser os mesmos, ou este exercitador mede um contrato que nao existe. */
 const ABAS = [
-  { id: "gerar_os", nome: "Gerar OS", rota: "/painel/gerar-os", icone: "bi-file" },
-  { id: "config", nome: "Configurações", rota: "/painel/config", icone: "bi-gear" },
+  { id: "gerar_os", nome: "Gerar OS", rota: "/painel/gerar-os", icone: "bi-file",
+    modulo: "Operação" },
+  { id: "config", nome: "Configurações", rota: "/painel/config", icone: "bi-gear",
+    modulo: "Sistema" },
 ];
 
 // ── localStorage de mentira ─────────────────────────────────────────────────
@@ -50,7 +56,18 @@ function ambiente(storage, nav) {
   const meRespondeu = new Promise((r) => { soltar = r; });
   const ctx = {
     localStorage: storage,
-    document: { getElementById: (id) => (id === "sidebarNav" ? nav : null) },
+    /* ⚠️ DOM PARCIAL DE PROPOSITO: este exercitador existe para medir o
+       CACHE, nao para desenhar estilo. Em 03/12 a IIFE do estilo da sidebar
+       chamou `document.createElement` e o exercitador morreu na primeira
+       linha -- e o teste reportou so "stdout nao era JSON", escondendo quatro
+       medidas atras de uma morte. O `sidebar.js` passou a conferir o METODO
+       antes de chamar; estes dois no-ops documentam que a falta deles e
+       esperada aqui. */
+    document: {
+      getElementById: (id) => (id === "sidebarNav" ? nav : null),
+      createElement: null,      // ausente de propósito
+      head: null,
+    },
     window: { location: { pathname: "/painel/gerar-os", href: "" } },
     console: { error: () => {} },
     fetch: async () => {
@@ -105,6 +122,40 @@ function etapa2() {
     if (nav.innerHTML !== antes) {
       anotar("com o mesmo perfil, o /me nao devia mudar o desenho");
     }
+    etapa2b();
+  });
+}
+
+// ── 2b. 🚨 cache SEM `modulo` nao pinta -- e e decisao, nao defeito ─────────
+/* 03/12: o menu passou a ter modulos, e `abasDoCache` recusa cache que nao os
+   traga. O preco e esta meia volta sem pintura instantanea, UMA vez por
+   navegador, depois do deploy. A alternativa era pior: pintar a estrutura
+   antiga e troca-la meio segundo depois, na frente de quem olha.
+
+   ⚠️ Esta etapa existe para a proxima pessoa nao "consertar" a recusa sem
+   saber que era escolha. */
+function etapa2b() {
+  const nav = criarNav();
+  const storage = criarStorage({
+    fpsl_painel_token: "t",
+    // o cache que uma versao anterior a 03/12 escreveu: sem `modulo`
+    fpsl_painel_abas: JSON.stringify(ABAS.map(({ modulo, ...resto }) => resto)),
+  });
+  const { ctx, soltar } = ambiente(storage, nav);
+  const p = ctx.montarSidebar("gerar_os");
+  if (nav.innerHTML !== "") {
+    anotar("cache sem `modulo` nao devia ter sido pintado");
+  }
+  soltar();
+  p.then(() => {
+    if (!nav.innerHTML.includes("Gerar OS")) {
+      anotar("depois do /me, o nav devia estar pintado mesmo assim");
+    }
+    // E o cache e reescrito JA no formato novo: a meia volta e uma so.
+    const guardado = JSON.parse(storage.getItem("fpsl_painel_abas"));
+    if (!guardado.every((a) => a.modulo)) {
+      anotar("o cache devia ter sido reescrito COM `modulo`");
+    }
     etapa3(storage);
   });
 }
@@ -116,7 +167,8 @@ function etapa3() {
     fpsl_painel_token: "t",
     // menu antigo, com uma aba que o usuário perdeu
     fpsl_painel_abas: JSON.stringify([
-      { id: "usuarios", nome: "Usuários", rota: "/painel/usuarios", icone: "bi-people" },
+      { id: "usuarios", nome: "Usuários", rota: "/painel/usuarios",
+        icone: "bi-people", modulo: "Sistema" },
       ...ABAS,
     ]),
   });

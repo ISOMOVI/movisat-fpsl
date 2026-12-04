@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empresas e Pessoas — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .sidebar-logo { padding:0 20px 16px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.85rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  h3 { font-size:.82rem; font-weight:700; color:var(--text2); text-transform:uppercase;
+       letter-spacing:.04em; margin:16px 0 8px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card.tabela { padding:0; overflow:hidden; }
+  label { display:block; font-size:.78rem; font-weight:600; color:var(--text2); margin-bottom:5px; }
+  select, input[type=text], input[type=email] {
+    font-family:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:7px; background:#fff; width:100%; }
+  .linha { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .campo { flex:1; min-width:200px; }
+  .btn { font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:7px;
+         border:1.5px solid transparent; cursor:pointer; background:#fff; color:var(--text); }
+  .btn-primary { background:var(--blue); color:#fff; } .btn-primary:hover { background:#1d4ed8; }
+  .btn-linha { border-color:var(--border); }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .btn-mini { font-size:.76rem; padding:5px 9px; border-color:var(--border); }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:var(--bg); }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .t-fora  { background:var(--red-dim); color:var(--red); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-ok { background:var(--green-dim); color:var(--green); display:block; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .chip { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:7px 13px;
+          font-size:.8rem; cursor:pointer; display:flex; align-items:center; gap:7px; font-family:inherit; color:var(--text); }
+  .chip:hover { border-color:var(--blue); }
+  .chip.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .fundo { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; z-index:40; }
+  .fundo.on { display:block; }
+  .gaveta { position:fixed; top:0; right:0; height:100vh; width:min(820px,96vw); background:var(--bg2);
+            border-left:1px solid var(--border); z-index:50; transform:translateX(100%);
+            transition:transform .18s ease; display:flex; flex-direction:column; }
+  .gaveta.on { transform:translateX(0); }
+  .gaveta-topo { padding:16px 20px; background:var(--card); border-bottom:1px solid var(--border);
+                 display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .gaveta-corpo { padding:20px; overflow-y:auto; flex:1; }
+  .fechar { background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--text2); line-height:1; }
+  .par { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+  /* 🆕 03/12: a barra de busca e exportacao. ⚠️ `.barra-lista` e scoped
+     por tela como todo controle do painel; o nome nao existe noutra folha. */
+  .barra-lista { display:flex; justify-content:space-between; align-items:center;
+                 gap:12px; margin:0 0 12px; flex-wrap:wrap; }
+  .barra-lista input { font-family:inherit; font-size:16px; padding:8px 11px;
+                       border-radius:8px; border:1px solid var(--border);
+                       background:var(--card); color:var(--text); min-width:230px; }
+  .barra-lista .btn-baixar { font-family:inherit; font-size:.82rem; font-weight:600;
+                  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+                  background:var(--card); color:var(--text2); cursor:pointer;
+                  display:inline-flex; align-items:center; gap:6px; }
+  .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
+  @media (max-width:760px) { .main { padding:18px 16px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Empresas e Pessoas</h1>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="btn btn-linha" id="btnEspelho">Atualizar espelho do Harmonit</button>
+        <button class="btn btn-linha" id="btnSemear">Preencher do que ja se sabe</button>
+        <button class="btn btn-primary" id="btnNova">Nova ficha</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="linha">
+        <div class="campo"><label for="busca">Buscar por nome ou documento</label>
+          <input type="text" id="busca" placeholder="razao, fantasia ou CNPJ/CPF"></div>
+        <button class="btn btn-linha" id="btnBuscar">Buscar</button>
+      </div>
+      <div class="chips" style="margin-top:14px" id="chips"></div>
+      <div id="estadoEscrita" style="margin-top:4px"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="barra-lista">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><input id="b5583q" type="search" placeholder="Buscar nesta lista…" oninput="filtrarTabela('b5583q','grid','b5583n')"><span class="nota" id="b5583n"></span></div>
+      <button class="btn-baixar" onclick="baixarTabela('grid','empresas')"><i class="bi bi-download"></i> Baixar</button>
+    </div>
+    <div class="card tabela" id="grid"><div class="vazio">Carregando…</div></div>
+  </main>
+</div>
+
+<div class="fundo" id="fundo" onclick="fecharGaveta()"></div>
+<aside class="gaveta" id="gaveta">
+  <div class="gaveta-topo">
+    <div><div style="font-weight:700" id="gavetaTitulo">Ficha</div>
+         <div class="nota mono" id="gavetaDoc"></div></div>
+    <button class="fechar" onclick="fecharGaveta()">&times;</button>
+  </div>
+  <div class="gaveta-corpo" id="gavetaCorpo"></div>
+</aside>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/baixar_lista.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('cadastros');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function authJson() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function msg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
+
+const FONTES = { harmonit:'Harmonit', contrato:'Contrato', manual:'Digitado' };
+let fonteAtual = null;
+/* ⚠️ NASCE `false`, e nao `null`. Enquanto o /interruptor nao responde, o
+   botao de enviar fica DESABILITADO -- e o estado seguro: supor ligada por um
+   instante e oferecer um clique que escreve no ERP de outra empresa. */
+let escritaLigada = false;
+
+/* 🚨 O DOCUMENTO SE MOSTRA FORMATADO E SE GUARDA LIMPO. O banco guarda so
+   digito porque e a unica forma de casar o espelho do ERP (que vem com ponto
+   e barra) com o `contrato_cliente` (que vem limpo); quem le a tela, nao. */
+function doc(d) {
+  const s = String(d || '');
+  if (s.length === 14) return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  if (s.length === 11) return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  return s;
+}
+function quando(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return isNaN(d) ? String(iso) : d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric' });
+}
+
+async function carregar() {
+  const q = new URLSearchParams();
+  const b = document.getElementById('busca').value.trim();
+  if (b) q.set('busca', b);
+  if (fonteAtual) q.set('fonte', fonteAtual);
+  let d;
+  try {
+    const r = await fetch('/painel/api/cadastros/empresas?' + q, { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d = await r.json();
+  } catch (e) { msg('Nao deu para ler a lista: ' + e.message, true); return; }
+
+  document.getElementById('chips').innerHTML =
+    [['', 'Todas'], ['harmonit', 'Harmonit'], ['contrato', 'Contrato'], ['manual', 'Digitado']]
+      .map(([id, rot]) => `<button class="chip${(fonteAtual||'') === id ? ' on' : ''}" data-f="${id}">${rot}</button>`)
+      .join('');
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    fonteAtual = c.dataset.f || null; carregar();
+  });
+
+  if (!d.linhas.length) {
+    document.getElementById('grid').innerHTML =
+      `<div class="vazio">Nenhuma ficha${b || fonteAtual ? ' com este filtro' : ' ainda'}.` +
+      (b || fonteAtual ? '' : ' Use <b>Preencher do que ja se sabe</b> para partir do contrato e do espelho.') +
+      `</div>`;
+    return;
+  }
+
+  /* ⚠️ O RODAPE DIZ O QUE FICOU FORA DO TETO. Lista cortada em silencio e
+     lista que mente sobre o tamanho da base. */
+  document.getElementById('grid').innerHTML = `
+    <table><thead><tr>
+      <th>Razao / nome</th><th>Documento</th><th>Cidade</th><th>Contato</th>
+      <th>Fonte</th><th>Harmonit</th><th></th>
+    </tr></thead><tbody>
+    ${d.linhas.map(l => `<tr>
+      <td><b>${esc(l.razao)}</b>${l.fantasia ? '<br><span class="nota">' + esc(l.fantasia) + '</span>' : ''}</td>
+      <td class="mono">${esc(doc(l.cnpj))}</td>
+      <td>${esc(l.cidade || '')}${l.uf ? ' / ' + esc(l.uf) : ''}</td>
+      <td>${esc(l.email || '')}${l.telefone ? '<br><span class="nota">' + esc(l.telefone) + '</span>' : ''}</td>
+      <td><span class="tag ${l.fonte === 'manual' ? 't-info' : 't-ativa'}">${esc(FONTES[l.fonte] || l.fonte)}</span></td>
+      <td class="num">${l.harmonit_id != null ? l.harmonit_id : '<span class="tag t-aviso">sem id</span>'}</td>
+      <td><button class="btn btn-mini" data-cnpj="${esc(l.cnpj)}">Abrir</button></td>
+    </tr>`).join('')}
+    </tbody></table>
+    <div class="nota" style="padding:10px 12px; border-top:1px solid var(--border)">
+      ${d.mostrando} de ${d.total}${d.fora_do_teto ? ' — <b>' + d.fora_do_teto + ' fora do teto de ' + d.teto + '</b>, refine a busca' : ''}
+    </div>`;
+  document.querySelectorAll('[data-cnpj]').forEach(b => b.onclick = () => abrir(b.dataset.cnpj));
+}
+
+function fecharGaveta() {
+  document.getElementById('gaveta').classList.remove('on');
+  document.getElementById('fundo').classList.remove('on');
+}
+
+function campo(rot, id, valor, tipo) {
+  return `<div class="campo"><label for="f_${id}">${rot}</label>
+    <input type="${tipo || 'text'}" id="f_${id}" value="${esc(valor == null ? '' : valor)}"></div>`;
+}
+
+function blocoFonte(titulo, dados, linhas) {
+  if (!dados) return `<h3>${titulo}</h3><p class="nota">Nao ha registro deste documento aqui.</p>`;
+  return `<h3>${titulo}</h3><div class="card">${linhas(dados)}</div>`;
+}
+
+async function abrir(cnpj) {
+  document.getElementById('gaveta').classList.add('on');
+  document.getElementById('fundo').classList.add('on');
+  document.getElementById('gavetaCorpo').innerHTML = '<div class="vazio">Carregando…</div>';
+  let f;
+  try {
+    const r = await fetch('/painel/api/cadastros/empresas/' + encodeURIComponent(cnpj), { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    f = await r.json();
+  } catch (e) {
+    document.getElementById('gavetaCorpo').innerHTML = '<div class="vazio">Nao deu para abrir: ' + esc(e.message) + '</div>';
+    return;
+  }
+  desenharFicha(f);
+}
+
+function desenharFicha(f) {
+  document.getElementById('gavetaTitulo').textContent = f.razao || 'Ficha';
+  document.getElementById('gavetaDoc').textContent = doc(f.cnpj);
+  document.getElementById('gavetaCorpo').innerHTML = `
+    <div class="card">
+      <div class="par">
+        ${campo('Razao social / nome', 'razao', f.razao)}
+        ${campo('Nome fantasia', 'fantasia', f.fantasia)}
+        ${campo('E-mail', 'email', f.email, 'email')}
+        ${campo('Telefone', 'telefone', f.telefone)}
+        ${campo('CEP', 'cep', f.cep)}
+        ${campo('Endereco', 'endereco', f.endereco)}
+        ${campo('Numero', 'numero', f.numero)}
+        ${campo('Bairro', 'bairro', f.bairro)}
+        ${campo('Cidade', 'cidade', f.cidade)}
+        ${campo('UF', 'uf', f.uf)}
+      </div>
+      <div style="margin-top:14px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+        <button class="btn btn-primary" id="btnSalvar" data-cnpj="${esc(f.cnpj)}">Salvar no FPSL</button>
+        <span class="nota">Grava aqui. <b>Nao escreve no Harmonit</b> — a escrita de volta ainda nao esta ligada.</span>
+      </div>
+      <div class="msg" id="msgFicha"></div>
+    </div>
+
+    ${blocoFonte('O que o contrato diz', f.no_contrato, c => `
+      <div><b>${esc(c.nome)}</b></div>
+      <div class="nota">nome vindo de: ${esc(c.nome_fonte)} · ${esc(quando(c.em))}</div>`)}
+
+    ${blocoFonte('O que o Harmonit diz', f.no_harmonit, h => `
+      <div><b>${esc(h.nome)}</b>${h.fantasia ? ' — ' + esc(h.fantasia) : ''}</div>
+      <div class="nota">id ${h.id} · ${esc(h.situacao || 'sem situacao')} ·
+        ${esc(h.cidade || '')}${h.uf ? '/' + esc(h.uf) : ''}</div>`)}
+
+    <h3>Escrita de volta no ERP</h3>
+    <div class="card">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        ${f.harmonit_id != null
+          ? `<span class="tag t-info">id ${f.harmonit_id}</span>
+             <button class="btn btn-linha" id="btnEnviar" data-cnpj="${esc(f.cnpj)}"
+               ${escritaLigada ? '' : 'disabled'}>Atualizar no Harmonit</button>`
+          : `<span class="tag t-aviso">sem id no Harmonit</span>
+             <button class="btn btn-linha" id="btnCriar" data-cnpj="${esc(f.cnpj)}"
+               ${escritaLigada ? '' : 'disabled'}>Criar no Harmonit</button>`}
+        <span class="nota">${escritaLigada
+          ? 'Escrita ligada. A conferencia e o total da base antes e depois.'
+          : 'Escrita desligada.'}</span>
+      </div>
+      ${f.harmonit_sync_em ? `<div class="nota" style="margin-top:8px">Ultimo envio conferido em ${esc(quando(f.harmonit_sync_em))}.</div>` : ''}
+      <div class="msg" id="msgEnvio"></div>
+      <div id="historico" style="margin-top:10px"></div>
+    </div>`;
+
+  document.getElementById('btnSalvar').onclick = salvar;
+  const bEnviar = document.getElementById('btnEnviar');
+  const bCriar = document.getElementById('btnCriar');
+  if (bEnviar) bEnviar.onclick = () => enviar(f.cnpj, false);
+  if (bCriar) bCriar.onclick = () => enviar(f.cnpj, true);
+  verHistorico(f.cnpj);
+}
+
+/* 🚨 O QUE A TELA MOSTRA DO ENVIO E O VEREDITO, NAO O "ok". O ERP responde 200
+   tanto quando atualiza quanto quando cria: em 27/07 um `PUT` com 200 criou 88
+   veiculos. Quem decide o que aconteceu e o TOTAL DA BASE antes e depois, e e
+   isso que aparece aqui -- com o par de numeros a vista. */
+const CORDOVEREDITO = { atualizou:'t-ativa', criou:'t-ativa', DUPLICOU:'t-fora',
+                        'nao criou':'t-aviso', suspeito:'t-fora', 'sem prova':'t-aviso',
+                        'alvo nao encontrado':'t-aviso' };
+
+async function enviar(cnpj, criar) {
+  const aviso = criar
+    ? 'CRIAR um cliente novo no Harmonit a partir desta ficha?'
+    : 'Atualizar este cliente no Harmonit?';
+  if (!confirm(aviso + '\n\nA conferencia e o total da base do ERP antes e depois.')) return;
+  const m = document.getElementById('msgEnvio');
+  m.textContent = 'Enviando e conferindo a base…'; m.className = 'msg msg-ok';
+  try {
+    const r = await fetch(`/painel/api/cadastros/empresas/${encodeURIComponent(cnpj)}/enviar`,
+                          { method:'POST', headers: authJson(),
+                            body: JSON.stringify({ criar: !!criar }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    m.innerHTML = `<span class="tag ${CORDOVEREDITO[d.veredito] || 't-aviso'}">${esc(d.veredito)}</span> ` +
+      esc(d.explica) + ` — base ${d.antes == null ? '?' : d.antes} → ${d.depois == null ? '?' : d.depois}.`;
+    m.className = 'msg ' + (d.ok ? 'msg-ok' : 'msg-erro');
+    if (d.ficha) desenharFicha(d.ficha);
+    verHistorico(cnpj);
+    carregar();
+  } catch (e) { m.textContent = 'Nao enviou: ' + e.message; m.className = 'msg msg-erro'; }
+}
+
+async function verHistorico(cnpj) {
+  const alvo = document.getElementById('historico');
+  if (!alvo) return;
+  try {
+    const r = await fetch(`/painel/api/cadastros/empresas/${encodeURIComponent(cnpj)}/envios`,
+                          { headers: auth() });
+    const d = await r.json();
+    if (!d.envios.length) { alvo.innerHTML = '<div class="nota">Nenhum envio ainda.</div>'; return; }
+    alvo.innerHTML = `<table><thead><tr><th>Quando</th><th>Gesto</th><th>Base</th>
+      <th>Veredito</th><th>Por</th></tr></thead><tbody>
+      ${d.envios.map(e => `<tr>
+        <td class="nota">${esc(quando(e.em))}</td><td>${esc(e.gesto)}</td>
+        <td class="mono">${e.total_antes == null ? '?' : e.total_antes} → ${e.total_depois == null ? '?' : e.total_depois}</td>
+        <td><span class="tag ${CORDOVEREDITO[e.veredito] || 't-aviso'}">${esc(e.veredito)}</span></td>
+        <td class="nota">${esc(e.por || '')}</td></tr>`).join('')}
+      </tbody></table>`;
+  } catch (e) { alvo.innerHTML = '<div class="nota">Historico indisponivel.</div>'; }
+}
+
+async function salvar(ev) {
+  const cnpj = ev.target.dataset.cnpj;
+  const corpo = { cnpj };
+  ['razao','fantasia','email','telefone','cep','endereco','numero','bairro','cidade','uf']
+    .forEach(k => { corpo[k] = document.getElementById('f_' + k).value.trim(); });
+  const m = document.getElementById('msgFicha');
+  ev.target.disabled = true;
+  try {
+    const r = await fetch('/painel/api/cadastros/empresas',
+                          { method:'POST', headers: authJson(), body: JSON.stringify(corpo) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    m.textContent = 'Gravado no FPSL. A ficha passa a constar como digitada aqui.';
+    m.className = 'msg msg-ok';
+    desenharFicha(d);
+    carregar();
+  } catch (e) {
+    m.textContent = 'Nao gravou: ' + e.message; m.className = 'msg msg-erro';
+  } finally { ev.target.disabled = false; }
+}
+
+document.getElementById('btnBuscar').onclick = carregar;
+document.getElementById('busca').addEventListener('keydown', e => { if (e.key === 'Enter') carregar(); });
+
+document.getElementById('btnNova').onclick = () => {
+  const cnpj = (prompt('CNPJ ou CPF da nova ficha (so numeros)') || '').replace(/\D/g, '');
+  if (!cnpj) return;
+  desenharFicha({ cnpj, razao:'', no_contrato:null, no_harmonit:null, harmonit_id:null });
+  document.getElementById('gaveta').classList.add('on');
+  document.getElementById('fundo').classList.add('on');
+};
+
+async function acao(botao, url, pergunta, conta) {
+  if (!confirm(pergunta)) return;
+  const b = document.getElementById(botao);
+  const rot = b.textContent;
+  b.disabled = true; b.textContent = 'Trabalhando…';
+  try {
+    const r = await fetch(url, { method:'POST', headers: auth() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    msg(conta(d), false);
+    carregar();
+  } catch (e) { msg('Nao deu certo: ' + e.message, true); }
+  finally { b.disabled = false; b.textContent = rot; }
+}
+
+document.getElementById('btnSemear').onclick = () => acao('btnSemear',
+  '/painel/api/cadastros/empresas/semear',
+  'Preencher as fichas a partir do espelho do Harmonit e do contrato?\n\nFicha que alguem editou a mao NAO e tocada.',
+  /* ⚠️ A CONTA FECHA NA MENSAGEM, inclusive o que NAO entrou. Dizer so quantas
+     foram criadas deixaria invisivel quem ficou de fora por nao ter documento
+     usavel -- e e exatamente ai que o cadastro perde gente em silencio. */
+  d => `${d.criadas.harmonit} do espelho, ${d.criadas.contrato} do contrato, ` +
+       `${d.atualizadas} atualizadas, ${d.preservadas_manuais} preservadas por terem sido editadas aqui` +
+       ((d.sem_documento && (d.sem_documento.harmonit + d.sem_documento.contrato))
+         ? `. ${d.sem_documento.harmonit + d.sem_documento.contrato} ficaram de fora por nao ter CNPJ ou CPF usavel.`
+         : '.'));
+
+/* 🚨 A PERGUNTA DIZ QUE RECARREGA INTEIRO, porque recarrega: o espelho e
+   apagado e reescrito na mesma transacao. Dizer so "atualizar" faria parecer
+   incremental. */
+document.getElementById('btnEspelho').onclick = () => acao('btnEspelho',
+  '/painel/api/cadastros/espelho/atualizar',
+  'Ler todos os clientes ativos do Harmonit e refazer o espelho?\n\nSo leitura: nada e escrito no ERP.',
+  d => `Espelho refeito: ${d.antes} -> ${d.depois} linhas (o ERP contou ${d.contador_do_erp}).`);
+
+async function lerInterruptor() {
+  try {
+    const r = await fetch('/painel/api/cadastros/interruptor', { headers: auth() });
+    if (r.ok) escritaLigada = !!(await r.json()).ligada;
+  } catch (e) { escritaLigada = false; }
+  const el = document.getElementById('estadoEscrita');
+  /* 🚨 O ESTADO APARECE SEMPRE, ligado ou desligado. A FIN_1.1 provou por que:
+     ficou desligada de 02/10 a 08/10 e nada na tela dizia. */
+  el.innerHTML = `<span class="tag ${escritaLigada ? 't-ativa' : 't-fora'}">` +
+    `escrita no Harmonit ${escritaLigada ? 'ligada' : 'desligada'}</span>` +
+    (escritaLigada ? '' : ' <span class="nota">liga-se com a permissao Configuracoes</span>');
+}
+
+lerInterruptor();
+carregar();
+</script>
+</body>
+</html>

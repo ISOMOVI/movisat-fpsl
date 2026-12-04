@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resumo de Contratos — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .sidebar-logo { padding:0 20px 16px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.85rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .t-fora  { background:var(--red-dim); color:var(--red); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  .cartoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px; }
+  .cartao { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .cartao .rot { font-size:.74rem; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; }
+  .cartao .val { font-size:1.7rem; font-weight:800; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .cartao .pe  { font-size:.79rem; color:var(--text2); margin-top:4px; }
+  .duas { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; }
+  .de { font-size:.7rem; color:var(--text2); font-family:ui-monospace,monospace; }
+  /* 🆕 03/12: a barra de busca e exportacao. ⚠️ `.barra-lista` e scoped
+     por tela como todo controle do painel; o nome nao existe noutra folha. */
+  .barra-lista { display:flex; justify-content:space-between; align-items:center;
+                 gap:12px; margin:0 0 12px; flex-wrap:wrap; }
+  .barra-lista input { font-family:inherit; font-size:16px; padding:8px 11px;
+                       border-radius:8px; border:1px solid var(--border);
+                       background:var(--card); color:var(--text); min-width:230px; }
+  .barra-lista .btn-baixar { font-family:inherit; font-size:.82rem; font-weight:600;
+                  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+                  background:var(--card); color:var(--text2); cursor:pointer;
+                  display:inline-flex; align-items:center; gap:6px; }
+  .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
+  @media (max-width:760px) { .main { padding:18px 16px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Resumo de Contratos</h1>
+      <span class="nota" id="notaTopo"></span>
+    </div>
+
+    <div class="cartoes" id="cartoes"></div>
+    <div class="msg" id="msg"></div>
+
+    <div class="duas">
+    <div class="barra-lista">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><span class="nota"></span></div>
+      <button class="btn-baixar" onclick="baixarTabela('porTipo','contratos_por_tipo')"><i class="bi bi-download"></i> Baixar</button>
+    </div>
+      <div class="card"><h2>Termos, por tipo</h2><div id="porTipo"><div class="vazio">Carregando…</div></div></div>
+      <div class="card" id="cardPlacas"></div>
+    </div>
+
+    <div class="card" id="cardAuditoria"></div>
+  </main>
+</div>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/baixar_lista.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('contratos');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function quando(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso);
+  return d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric',
+                                     hour:'2-digit', minute:'2-digit' });
+}
+
+/* ⚠️ `diasAtras` ficou sem uso em 03/12: ele pediu que a tela nao comentasse
+   a idade do retrato. Mantida porque `contratos_auditoria` ainda a importa por
+   copia, e apagar daqui nao a tira de la -- a licao do CSS compartilhado. */
+function diasAtras(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return null;
+  return Math.floor((Date.now() - d.getTime()) / 86400000);
+}
+
+/* 🚨 OS ROTULOS DE SITUACAO SAO DO SISTEMA, e situacao que esta tela nao
+   conhece aparece com o proprio id em vez de sumir da soma. */
+const SIT = {
+  ATIVA:'Ativa', RESCINDIDA:'Rescindida', SUBSTITUIDA:'Substituida',
+  EM_AVISO_PREVIO:'Em aviso previo', COBRAVEL:'Cobravel', CALADA:'Calada',
+  ENCERRADA:'Encerrada', ATIVO:'Ativo', ENCERRADO:'Encerrado',
+};
+const BOM = new Set(['ATIVA','COBRAVEL','ATIVO']);
+
+function tabelaSituacao(bloco, titulo) {
+  const s = bloco.por_situacao || {};
+  const chaves = Object.keys(s).sort((a,b) => s[b]-s[a]);
+  if (!chaves.length) return `<div class="vazio">Nada em ${esc(titulo)}.</div>`;
+  return `<table><thead><tr><th>Situacao</th><th class="num">Placas</th></tr></thead><tbody>
+    ${chaves.map(k => `<tr><td><span class="tag ${BOM.has(k) ? 't-ativa' : 't-info'}">${esc(SIT[k] || k)}</span></td>
+      <td class="num">${s[k]}</td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td class="num"><b>${bloco.total}</b></td></tr>
+    </tbody></table>
+    <div class="de" style="margin-top:8px">de ${esc(bloco.de)}</div>`;
+}
+
+async function carregar() {
+  let d;
+  try {
+    const r = await fetch('/painel/api/contratos/visao/resumo', { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d = await r.json();
+  } catch (e) {
+    const m = document.getElementById('msg');
+    m.textContent = 'Nao deu para ler o resumo: ' + e.message;
+    m.className = 'msg msg-erro';
+    return;
+  }
+
+  const t = d.termos;
+  document.getElementById('cartoes').innerHTML = `
+    <div class="cartao"><div class="rot">Clientes</div>
+      <div class="val">${d.clientes}</div>
+      <div class="pe">com nome conhecido no contrato</div></div>
+    <div class="cartao"><div class="rot">Termos</div>
+      <div class="val">${t.total}</div>
+      <div class="pe">${t.assinados} assinados · ${t.sem_assinar} sem assinar</div></div>
+    <div class="cartao"><div class="rot">A revisar</div>
+      <div class="val" style="color:${t.a_revisar ? 'var(--amber)' : 'var(--green)'}">${t.a_revisar}</div>
+      <div class="pe">${t.sem_arquivo} sem arquivo nenhum</div></div>
+    <div class="cartao"><div class="rot">Movimentos registrados</div>
+      <div class="val">${d.eventos}</div>
+      <div class="pe">${d.lancamentos_carteira} lancamentos na carteira</div></div>`;
+
+  const tipos = t.por_tipo || [];
+  document.getElementById('porTipo').innerHTML = tipos.length ? `
+    <table><thead><tr><th>Tipo</th><th class="num">Termos</th></tr></thead><tbody>
+    ${tipos.map(x => `<tr><td>${esc(x.tipo)}</td><td class="num">${x.quantos}</td></tr>`).join('')}
+    </tbody></table>` : `<div class="vazio">Nenhum termo.</div>`;
+
+  /* 🚨 AS DUAS CONTAGENS DE PLACA LADO A LADO, E NAO SOMADAS. O papel diz uma
+     coisa (`contrato_placa`) e o que se cobra diz outra (`carteira_placa`):
+     2.763 ativas no papel e 1.650 cobraveis nao e contradicao, sao duas
+     perguntas. Juntar num numero so inventaria uma terceira verdade. */
+  document.getElementById('cardPlacas').innerHTML = `
+    <h2>Placas: o papel e a carteira</h2>
+    <div class="duas">
+      <div><div class="nota" style="margin-bottom:6px"><b>No papel</b></div>
+        ${tabelaSituacao(d.placas_no_papel, 'placas no papel')}</div>
+      <div><div class="nota" style="margin-bottom:6px"><b>Na carteira</b></div>
+        ${tabelaSituacao(d.placas_na_carteira, 'placas na carteira')}</div>
+    </div>
+    <div class="nota" style="margin-top:12px">Contratos na carteira:
+      ${d.contratos_na_carteira.total}
+      (${Object.entries(d.contratos_na_carteira.por_situacao || {})
+           .map(([k,v]) => esc(SIT[k] || k) + ' ' + v).join(' · ')}).</div>`;
+
+  /* 🚨 A IDADE DO RETRATO VEM JUNTO COM O NUMERO. A tabela de achados e
+     refeita a cada rodada, e 📏 so houve UMA (14/10): mostrar "2.422 achados"
+     sem dizer de quando faria a tela afirmar que esse e o estado de hoje. */
+  const a = d.auditoria;
+  const dias = diasAtras(a.rodada_em);
+  const velho = dias != null && dias > 7;
+  document.getElementById('cardAuditoria').innerHTML = a.total ? `
+    <h2>Auditoria</h2>
+    <p class="nota">
+      <span class="tag ${velho ? 't-fora' : 't-ativa'}">${a.total} achados</span>
+      ${esc(quando(a.rodada_em))}
+      ${velho ? 'A rotina nao roda desde entao: o que esta aqui pode ja ter sido resolvido.' : ''}
+    </p>
+    <table><thead><tr><th>Tipo</th><th class="num">Achados</th></tr></thead><tbody>
+    ${(a.por_tipo || []).map(x => `<tr><td>${esc(x.tipo)}</td>
+      <td class="num">${x.quantos}</td></tr>`).join('')}
+    </tbody></table>`
+    : `<h2>Auditoria</h2><div class="vazio">A auditoria nunca rodou.</div>`;
+
+  document.getElementById('notaTopo').textContent = t.total + ' termos · ' + d.clientes + ' clientes';
+}
+carregar();
+</script>
+</body>
+</html>

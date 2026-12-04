@@ -326,6 +326,45 @@ def init_db():
         # tiraria o acesso de quem ja usa o painel hoje.
         if "email" not in _cols:
             conn.execute("ALTER TABLE painel_usuarios ADD COLUMN email TEXT")
+        # 🆕 MIGRAÇÃO 2026-12-03 -- E3: as 3 permissões de dinheiro viram uma.
+        # 🔵 Decisão dele: *"por módulo, sem exceção -- quem recebe, recebe
+        # todas"*. `contas_receber`, `receita` e `cobranca` saíram de
+        # `painel/telas.py` e, por consequência, de `PERMISSOES_VALIDAS` --
+        # que é derivada. As 6 telas de dinheiro pedem `financeiro`.
+        #
+        # 🚨 SEM ESTA MIGRAÇÃO A TROCA TERIA UM BURACO CALADO. A coluna `abas`
+        # guarda os ids como texto solto; id que não existe mais é descartado
+        # em SILÊNCIO -- `telas.normalizar` filtra por `PERMISSOES_CONCEDIVEIS`
+        # e `pode_acessar` pergunta por pertencimento. A conta perderia a tela
+        # sem erro, sem log e sem nada na cara de quem usa, e isso só
+        # apareceria quando a pessoa fosse trabalhar e o menu estivesse menor.
+        #
+        # 📏 MEDIDO EM 03/12, ANTES DE RODAR: das 9 contas, NENHUMA tinha
+        # qualquer uma das 3; a única com `financeiro` era a `Karla`, e ela
+        # ganhou as 4 telas novas por decisão dele. Ou seja: neste banco a
+        # migração não toca em nada. Ela existe para o banco que NÃO é este --
+        # cópia de teste, restauração antiga, o próximo ambiente --, e porque
+        # migração que só se escreve quando dói é migração que não existe.
+        #
+        # ⚠️ IDEMPOTENTE E SEM `ALTER`: reescreve só a linha que ainda cita um
+        # dos 3 ids; a segunda passada não acha nenhuma.
+        _mortas_e3 = ("contas_receber", "receita", "cobranca")
+        for _id_conta, _abas_cru in conn.execute(
+                "SELECT id, abas FROM painel_usuarios").fetchall():
+            try:
+                _tinha = json.loads(_abas_cru or "[]")
+            except (TypeError, ValueError):
+                continue      # linha corrompida: `_abas_de` já fecha o acesso
+            if not isinstance(_tinha, list):
+                continue
+            if not any(_a in _mortas_e3 for _a in _tinha):
+                continue
+            _fica = [_a for _a in _tinha if _a not in _mortas_e3]
+            if "financeiro" not in _fica:
+                _fica.append("financeiro")
+            conn.execute("UPDATE painel_usuarios SET abas = ? WHERE id = ?",
+                         (json.dumps(_fica), _id_conta))
+
         if "google_sub" not in _cols:
             conn.execute("ALTER TABLE painel_usuarios ADD COLUMN google_sub TEXT")
             # o usuário original (menor id) vira o owner -- é a conta que já

@@ -91,7 +91,17 @@ async def main():
     # 🆕 17 desde 02/12: `financeiro.html` (REC_1.1) e `cobranca.html`
     # (COB_1.1). Aqui as duas contagens sobem juntas -- cada tela nova traz
     # página nova E permissão nova --, diferente da CAR_1.2 em 03/11.
-    checar("achou as 17 paginas do painel", paginas == 17, f"achou {paginas}")
+    # 🆕 21 DESDE 03/12: as 4 telas do modulo Cadastros (`cadastros.html`,
+    # `cadastros_empresas.html`, `cadastros_parceiros.html`,
+    # `cadastros_interno.html`). ⚠️ Aqui as duas contagens sobem JUNTAS e por
+    # 4 cada: cada pagina e uma tela nova em `telas.py`, ao contrario da
+    # CAR_1.2 em 03/11. A de abas concediveis sobe so 1 -- as quatro dividem a
+    # permissao `cadastros` --, e e a terceira contagem, que mede outra coisa.
+    # 🆕 24 DESDE 03/12 (segunda rodada): `contratos_resumo.html`,
+    # `contratos_movimentacao.html` e `contratos_auditoria.html` (CTR_2.x).
+    # ⚠️ Sobem 3 aqui e 3 no menu, mas ZERO em abas concediveis: as tres
+    # dividem a permissao `contratos`, que ja existia.
+    checar("achou as 24 paginas do painel", paginas == 24, f"achou {paginas}")
 
     print("\n[3] o servidor devolve o req id")
     u = await storage.buscar_usuario_painel("admin")

@@ -339,3 +339,83 @@ def situacao_do_contrato(termo, placas, eventos, competencia: str) -> dict:
 
     return {"situacao": INATIVO, "motivo": "sem placa ativa",
             "divergencia": None, "placas_cobraveis": 0}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Rateio proporcional (pro rata) — FASE 2, 03/12
+# ─────────────────────────────────────────────────────────────────────────────
+# 🔵 DECISAO DELE, 03/12, entre tres caminhos que eu medi e apresentei:
+# **dias corridos do mes real**. Entrada dia 26 cobra 5/30 em novembro e 3/28
+# em fevereiro. Ele viu o quadro e escolheu assim de propósito: e o que o
+# cliente conta no calendario.
+#
+# 🔵 E **so na ENTRADA** (segunda decisao do mesmo dia). O mes de saida cobra
+# cheio. ⚠️ A razao nao e so preferencia: 📏 `contrato_item.fim` esta VAZIO nos
+# **6.463** itens -- a data de saida nao esta ali, ela vive no evento de
+# rescisao. Ratear a saida seria outro caminho de dado e outro teste.
+#
+# 🚨 NASCE DESLIGADO EM TODO CONTRATO (`contrato_ficha.pro_rata = 0`), e e isso
+# que faz esta fase subir sem mover um centavo: 📏 **4.406 dos 4.610** itens com
+# data de inicio (96%) entram em dia que nao e o dia 1, e hoje todos cobram mes
+# cheio. Ligado por padrao, a primeira geracao depois do deploy mudaria o valor
+# de quase toda entrada da base sem ninguem ter decidido contrato por contrato.
+
+# A unica base que o codigo aceita hoje. ⚠️ Valor desconhecido RECUSA o rateio
+# com motivo, em vez de adivinhar: `30` comercial era a outra opcao do quadro, e
+# ele nao a escolheu -- entao ela nao existe aqui.
+BASE_DIAS_DO_MES = "dias_do_mes"
+
+
+def dias_no_mes(competencia: str) -> int:
+    """Quantos dias tem a competencia. 2026-02 -> 28, 2026-11 -> 30."""
+    validar_competencia(competencia)
+    return fim_da_competencia(competencia).day
+
+
+def dias_cobrados(competencia: str, inicio) -> dict:
+    """Quantos dias desta competencia a placa cobra, e por que.
+
+    Devolve `{"dias", "dias_no_mes", "rateia", "motivo"}`.
+    `rateia=False` quer dizer **mes cheio** -- e nao e falha: e o caso normal.
+
+    🚨 O DIA DA ENTRADA CONTA. Entrada dia 26 num mes de 30 cobra 26, 27, 28,
+    29 e 30 = **5 dias**, que e o numero do quadro que ele aprovou
+    (`5/30 = R$ 16,67` sobre R$ 100,00). Contar `30 - 26 = 4` cobraria um dia
+    de menos em toda entrada da base, e seria um erro invisivel: 4/30 tambem
+    parece um numero razoavel.
+    """
+    validar_competencia(competencia)
+    if not inicio:
+        return {"dias": None, "dias_no_mes": None, "rateia": False,
+                "motivo": "o item nao tem data de inicio: nao da para "
+                          "dizer quantos dias ele cobra"}
+    try:
+        d = date.fromisoformat(str(inicio)[:10])
+    except ValueError:
+        return {"dias": None, "dias_no_mes": None, "rateia": False,
+                "motivo": f"data de inicio ilegivel: {inicio!r}"}
+
+    primeiro = inicio_da_competencia(competencia)
+    ultimo = fim_da_competencia(competencia)
+    total = ultimo.day
+
+    # ⚠️ ENTRADA ANTES DA COMPETENCIA = MES CHEIO. A placa ja estava la no dia
+    # 1; nao ha o que fracionar. Este e o caso da maioria absoluta dos meses de
+    # qualquer placa, e tratar "antes" como rateio cobraria fracao todo mes.
+    if d < primeiro:
+        return {"dias": total, "dias_no_mes": total, "rateia": False,
+                "motivo": None}
+
+    # 🚨 ENTRADA DEPOIS DO FIM DA COMPETENCIA = NAO COBRA, e `0` aqui e um
+    # numero decidido, nao um "nao sabemos": a placa comprovadamente nao
+    # existia no mes.
+    if d > ultimo:
+        return {"dias": 0, "dias_no_mes": total, "rateia": True,
+                "motivo": "a placa entrou depois do fim desta competencia"}
+
+    if d.day == 1:
+        return {"dias": total, "dias_no_mes": total, "rateia": False,
+                "motivo": None}
+
+    return {"dias": total - d.day + 1, "dias_no_mes": total, "rateia": True,
+            "motivo": f"entrou no dia {d.day:02d}"}

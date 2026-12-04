@@ -39,6 +39,7 @@ from fpsl_weso.painel.routers import conferencia_fechamento_router as painel_con
 from fpsl_weso.painel.routers import contratos_router as painel_contratos_router
 from fpsl_weso.painel.routers import car_router as painel_car_router
 from fpsl_weso.painel.routers import receita_router as painel_receita_router
+from fpsl_weso.painel.routers import cadastros_router as painel_cadastros_router
 from fpsl_weso import storage
 
 log = logging.getLogger("fpsl")
@@ -255,6 +256,13 @@ app.include_router(painel_conferencia_fechamento_router.router)
 app.include_router(painel_fechamento_router.router)
 app.include_router(painel_contratos_router.router)
 app.include_router(painel_car_router.router)
+# 🆕 03/12: o modulo Cadastros. 🚨 AQUI MORA A PRIMEIRA ESCRITA DO FPSL NO
+# HARMONIT (E1) -- 🔵 *"a escrita de volta ja sobe, mas nasce desligada"*,
+# decisao dele de 03/12. Ela NASCE DESLIGADA, o interruptor exige a permissao
+# `config`, e a prova de que uma atualizacao atualizou e o TOTAL DA BASE antes
+# e depois, nunca o HTTP 200 (27/07: um `PUT` com 200 criou 88 veiculos).
+# A regra inteira esta em `painel/cadastro_harmonit.py`.
+app.include_router(painel_cadastros_router.router)
 # 🆕 02/12: as duas abas novas do dinheiro. DOIS routers, permissoes
 # diferentes (`receita` e `cobranca`): ver a receita e mexer na
 # inadimplencia sao poderes diferentes.
@@ -339,6 +347,49 @@ async def painel_fechamento_tecnicos_page():
     return FileResponse("frontend/fechamento_tecnicos.html")
 
 
+# -- Cadastros (CAD_2.1 a CAD_2.4, 03/12) -------------------------------------
+# 🆕 O MODULO QUE NAO EXISTIA. Estrutura pedida por ele em 03/12: Cadastros >
+# Resumo · Empresas e Pessoas · Parceiros · Interno. As paginas sao publicas
+# como todas as do painel; o que elas MOSTRAM vem de `/painel/api/cadastros`,
+# atras de `requer_aba("cadastros")`.
+# 🚨 A PERMISSAO `cadastros` NASCE COM ESTAS TELAS, nao antes: as listas de
+# permissao do `telas.py` sao derivadas. Concediveis 7 -> 8.
+@app.get("/painel/cadastros")
+async def painel_cadastros_page():
+    return FileResponse("frontend/cadastros.html")
+
+
+# 🆕 03/12: as 3 telas de leitura do modulo Contratos (CTR_2.x).
+@app.get("/painel/contratos/resumo")
+async def painel_contratos_resumo_page():
+    return FileResponse("frontend/contratos_resumo.html")
+
+
+@app.get("/painel/contratos/movimentacao")
+async def painel_contratos_movimentacao_page():
+    return FileResponse("frontend/contratos_movimentacao.html")
+
+
+@app.get("/painel/contratos/auditoria")
+async def painel_contratos_auditoria_page():
+    return FileResponse("frontend/contratos_auditoria.html")
+
+
+@app.get("/painel/cadastros/empresas")
+async def painel_cadastros_empresas_page():
+    return FileResponse("frontend/cadastros_empresas.html")
+
+
+@app.get("/painel/cadastros/parceiros")
+async def painel_cadastros_parceiros_page():
+    return FileResponse("frontend/cadastros_parceiros.html")
+
+
+@app.get("/painel/cadastros/interno")
+async def painel_cadastros_interno_page():
+    return FileResponse("frontend/cadastros_interno.html")
+
+
 # -- Gestao de Contratos (CTR_1.1, 13/10) -------------------------------------
 @app.get("/painel/contratos")
 async def painel_contratos_page():
@@ -347,8 +398,11 @@ async def painel_contratos_page():
 
 # -- Contas a Receber (CAR_1.1, 28/10) ----------------------------------------
 # A pagina e publica como todas as do painel; o que ela MOSTRA vem das rotas de
-# `/painel/api/car`, atras de `requer_aba("contas_receber")`. Mesmo desenho da
+# `/painel/api/car`, atras de `requer_aba("financeiro")`. Mesmo desenho da
 # CTR_1.1 acima.
+# 🆕 03/12 (E3): era `contas_receber`, permissao propria desde 28/10. Ele
+# revogou -- *"por modulo, sem excecao"* -- e as 6 telas de dinheiro pedem a
+# mesma permissao. Ver o bloco da CAR_1.1 em `painel/telas.py`.
 @app.get("/painel/contas-receber")
 async def painel_contas_receber_page():
     return FileResponse("frontend/contas_receber.html")
@@ -356,7 +410,8 @@ async def painel_contas_receber_page():
 
 # -- Contas a Receber, tela OPERACIONAL (CAR_1.1, bloco G1, 03/11) ------------
 # 🚨 SEGUNDA PAGINA DA MESMA TELA, nao tela nova: mesma permissao
-# (`contas_receber`), mesmo lugar no menu, nenhuma entrada nova em `telas.py`.
+# (`financeiro` desde 03/12, `contas_receber` de 03/11 a 03/12), mesmo lugar no
+# menu, nenhuma entrada nova em `telas.py`.
 # O motivo e decisao dele em aberto -- *"a posicao no menu"* esta na lista do
 # que espera decisao desde 28/10 --, e as duas pessoas que vao usar isto chegam
 # por um botao na propria carteira. A pagina da carteira continua a porta.
@@ -367,10 +422,13 @@ async def painel_contas_receber_gerar_page():
 
 # -- Financeiro, a RECEITA (REC_1.1, 02/12) -----------------------------------
 # A pagina e publica como todas as do painel; o que ela MOSTRA vem de
-# `/painel/api/receita`, atras de `requer_aba("receita")`.
+# `/painel/api/receita`, atras de `requer_aba("financeiro")` desde 03/12 (E3).
 # 🚨 O TITULO e "Financeiro" e nao renomeia nada: as duas telas de despesa se
 # chamam "Conferencia de Fechamento" e "Fechamento Tecnicos" no menu, e so
 # USAM a permissao `financeiro`. Medido antes de escolher o nome.
+# ⚠️ Desde a E3 a permissao `financeiro` cobre SEIS telas, e a linha do modal
+# de perfil continua se chamando "Conferencia de Fechamento" -- o titulo sai da
+# PRIMEIRA tela da permissao, e as seis aparecem na chave `telas`.
 @app.get("/painel/financeiro")
 async def painel_financeiro_page():
     return FileResponse("frontend/financeiro.html")
@@ -380,6 +438,7 @@ async def painel_financeiro_page():
 # 🚨 QUEM COBRA E O HARMONIT (decisao dele, 02/12). Esta tela compara e aponta;
 # ela nao emite nem lanca. A rotina de inadimplencia aparece aqui DESLIGADA, e
 # a rota que a liga ainda nao existe -- de proposito.
+# 🆕 03/12 (E3): permissao `financeiro`. A `cobranca` propria viveu um dia.
 @app.get("/painel/cobranca")
 async def painel_cobranca_page():
     return FileResponse("frontend/cobranca.html")

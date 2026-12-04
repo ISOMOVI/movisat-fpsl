@@ -76,6 +76,22 @@
   .chip:hover { border-color:var(--blue); }
   .chip.on { background:var(--blue); color:#fff; border-color:var(--blue); }
   .chip b { font-variant-numeric:tabular-nums; }
+  /* 🆕 03/12: os campos da FICHA CONTRATUAL (FASE 2). ⚠️ 16px no input de
+     propósito: campo menor que isso faz o iPhone dar zoom ao focar. */
+  .campo-ficha { display:flex; flex-direction:column; gap:5px; }
+  .campo-ficha > span { font-size:.78rem; font-weight:600; color:var(--text2); }
+  .campo-ficha input, .campo-ficha select {
+    font-family:inherit; font-size:16px; padding:9px 11px; border-radius:8px;
+    border:1px solid var(--border); background:var(--card); color:var(--text); }
+  .campo-ficha small { font-size:.74rem; color:var(--text2); }
+  .btn-fichinha { font-family:inherit; font-size:.78rem; font-weight:600;
+    padding:5px 10px; border-radius:7px; border:1px solid var(--border);
+    background:var(--card); color:var(--text2); cursor:pointer;
+    display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+  .btn-fichinha:hover { border-color:var(--blue); color:var(--blue); }
+  .btn-sec { font-family:inherit; font-size:.84rem; padding:9px 15px;
+    border-radius:8px; border:1px solid var(--border); background:var(--card);
+    color:var(--text2); cursor:pointer; }
   /* Gaveta: a ficha do cliente abre ao lado, sem trocar de página. */
   .fundo { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; z-index:40; }
   .fundo.on { display:block; }
@@ -752,9 +768,156 @@ function contratosDaCarteira(d) {
     <td class="num">${c.dias_distintos == null ? '—' : c.dias_distintos}</td>
     <td>${esc(c.vigente_desde || '—')}</td>
     <td>${c.sem_termo ? '<span class="tag t-fora">fora da CTR</span>' : '<span class="tag t-ativa">na CTR</span>'}</td>
+    <td><button class="btn-fichinha" onclick="abrirFicha('${esc(d.cnpj)}','${esc(c.numero)}')">
+      <i class="bi bi-sliders"></i> Ficha</button></td>
   </tr>`).join('');
   return `<table><tr><th>Contrato</th><th>Situação</th><th class="num">Dia</th>
-    <th class="num">Dias distintos</th><th>Vigente desde</th><th>Termo</th></tr>${l}</table>`;
+    <th class="num">Dias distintos</th><th>Vigente desde</th><th>Termo</th>
+    <th></th></tr>${l}</table>
+    <div id="painelFicha"></div>`;
+}
+
+/* ── A FICHA CONTRATUAL ────────────────────────────────────────────────────
+   🔵 Decisao 4 dele, 03/12: *"o campo dele manda, o medido fica a vista"*.
+   Cada campo vem com o numero medido na base ao lado, e o medido nunca e
+   gravado nem usado como padrao.
+
+   🚨 Abre ABAIXO da tabela, nao noutra gaveta: a ficha e do contrato que acabou
+   de ser clicado, e perder a linha de vista obrigaria a decorar o numero. */
+/* 🔴 NAO SE CHAMA `fichaAberta`: esse nome JA EXISTE nesta pagina, na
+   linha 664, e guarda o objeto da ficha do CLIENTE (a gaveta), lido por
+   `abrirModal`. Declarar outro com o mesmo nome deu
+   `SyntaxError: Identifier 'fichaAberta' has already been declared`, e
+   SyntaxError no script **nao deixa NADA rodar**: a CTR_1.1 inteira ficou
+   sem lista, sem numero e sem gaveta.
+   ⚠️ `teste_contratos_tela` ficou 104 VERDE com a tela morta, porque ela
+   le o HTML como texto. Quem acusou foi o teste que EXECUTA o script. */
+let fichaContratoAberta = null;
+
+async function abrirFicha(cnpj, numero) {
+  const alvo = document.getElementById('painelFicha');
+  if (!alvo) return;
+  if (fichaContratoAberta === numero) {       // segundo clique fecha
+    alvo.innerHTML = ''; fichaContratoAberta = null; return;
+  }
+  fichaContratoAberta = numero;
+  alvo.innerHTML = '<div class="card"><div class="vazio">Carregando…</div></div>';
+  try {
+    const r = await fetch(`/painel/api/contratos/ficha/${cnpj}/${encodeURIComponent(numero)}`,
+                          { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    desenharFichaContrato(await r.json());
+  } catch (e) {
+    alvo.innerHTML = `<div class="card"><div class="vazio">Não deu para ler a ficha: ${esc(e.message)}</div></div>`;
+  }
+}
+
+function desenharFichaContrato(d) {
+  const f = d.ficha, m = d.medido, u = d.em_uso || {};
+  /* ⚠️ Campo que GRAVA mas que nenhum calculo le ainda ganha o selo. Omitir
+     seria a tela prometendo efeito que nao tem. */
+  const selo = (k) => u[k] ? '' :
+    ' <span class="tag t-aviso" title="grava, mas nenhum cálculo lê ainda">não usado</span>';
+  document.getElementById('painelFicha').innerHTML = `
+  <div class="card" style="border-color:var(--blue)">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap">
+      <h3 style="margin:0">Ficha do contrato ${esc(d.numero)}</h3>
+      <span class="nota">${f.gravada
+          ? 'alterada em ' + esc(f.atualizado_em || '') + ' por ' + esc(f.atualizado_por || '?')
+          : 'nunca preenchida'}</span>
+    </div>
+
+    <form onsubmit="salvarFicha(event,'${esc(d.cnpj)}','${esc(d.numero)}')" style="margin-top:14px">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px">
+
+        <label class="campo-ficha">
+          <span>Cobrar proporcional na entrada${selo('pro_rata')}</span>
+          <select id="fiProRata">
+            <option value="0"${f.pro_rata ? '' : ' selected'}>Não — mês cheio</option>
+            <option value="1"${f.pro_rata ? ' selected' : ''}>Sim — pelos dias</option>
+          </select>
+          <small>${m.placas_cobraveis} placa(s) cobrável(is)${
+            m.placas_sem_data_de_inicio
+              ? ', ' + m.placas_sem_data_de_inicio + ' sem data de início'
+              : ''}</small>
+        </label>
+
+        <label class="campo-ficha">
+          <span>Base do rateio</span>
+          <select id="fiBase">
+            ${Object.keys(d.bases || {}).map(k =>
+              `<option value="${esc(k)}"${f.pro_rata_base === k ? ' selected' : ''}>${esc(d.bases[k])}</option>`).join('')}
+          </select>
+          <small>o dia da entrada conta</small>
+        </label>
+
+        <label class="campo-ficha">
+          <span>Aviso prévio, em dias${selo('aviso_previo_dias')}</span>
+          <input id="fiAviso" type="number" min="1" max="365"
+                 value="${f.aviso_previo_dias == null ? '' : f.aviso_previo_dias}"
+                 placeholder="${m.aviso_previo_padrao}">
+          <small>vazio = ${m.aviso_previo_padrao}, o padrão do sistema</small>
+        </label>
+
+        <label class="campo-ficha">
+          <span>Forma de pagamento${selo('forma_pagamento')}</span>
+          <input id="fiForma" type="text" value="${esc(f.forma_pagamento || '')}"
+                 placeholder="boleto, pix, débito…">
+        </label>
+
+        <label class="campo-ficha">
+          <span>Dia de pagamento${selo('dia_pagamento')}</span>
+          <input id="fiDia" type="number" min="1" max="31"
+                 value="${f.dia_pagamento == null ? '' : f.dia_pagamento}">
+          <!-- 🔵 O MEDIDO FICA A VISTA: o dia da planilha, e o aviso de que
+               ele não é único. 📏 726 dos 800 contratos têm 3 dias distintos. -->
+          <small>na planilha: dia ${m.dia_vencimento == null ? '—' : m.dia_vencimento}${
+            m.dias_distintos > 1 ? ' — mas há ' + m.dias_distintos + ' dias distintos neste contrato' : ''}</small>
+        </label>
+
+        <label class="campo-ficha" style="grid-column:1/-1">
+          <span>Observação${selo('observacao')}</span>
+          <input id="fiObs" type="text" value="${esc(f.observacao || '')}">
+        </label>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap">
+        <button type="submit" class="btn">Salvar a ficha</button>
+        <button type="button" class="btn-sec" onclick="abrirFicha('${esc(d.cnpj)}','${esc(d.numero)}')">Fechar</button>
+        <span class="nota" id="fiMsg"></span>
+      </div>
+    </form>
+  </div>`;
+}
+
+async function salvarFicha(ev, cnpj, numero) {
+  ev.preventDefault();
+  const m = document.getElementById('fiMsg');
+  m.textContent = 'salvando…';
+  const corpo = {
+    pro_rata: document.getElementById('fiProRata').value === '1',
+    pro_rata_base: document.getElementById('fiBase').value,
+    aviso_previo_dias: document.getElementById('fiAviso').value,
+    forma_pagamento: document.getElementById('fiForma').value,
+    dia_pagamento: document.getElementById('fiDia').value,
+    observacao: document.getElementById('fiObs').value,
+  };
+  try {
+    const r = await fetch(`/painel/api/contratos/ficha/${cnpj}/${encodeURIComponent(numero)}`,
+      { method:'PUT', headers:{ ...auth(), 'Content-Type':'application/json' },
+        body: JSON.stringify(corpo) });
+    const d = await r.json();
+    /* 🚨 A RECUSA É RESPOSTA, e vem com o motivo que o servidor escreveu --
+       base desconhecida, dia fora de 1..31, contrato fora da carteira. Erro
+       genérico mandaria a pessoa adivinhar o que o campo não aceitou. */
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    /* E repinta com o que o servidor RELEU, não com o que eu mandei. */
+    desenharFichaContrato(d);
+    document.getElementById('fiMsg').textContent = 'salvo';
+  } catch (e) {
+    m.textContent = e.message;
+    m.style.color = 'var(--red)';
+  }
 }
 
 function placasDaCarteira(d) {

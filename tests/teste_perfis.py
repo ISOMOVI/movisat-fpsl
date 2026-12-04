@@ -81,8 +81,36 @@ async def main():
         # (Cobrança). ⚠️ AQUI AS DUAS CONTAGENS SOBEM JUNTAS, ao contrário da
         # CAR_1.2: cada uma destas traz tela nova E permissão nova (`receita` e
         # `cobranca`), então o menu vai a 15 e os concedíveis a 10.
-        checar("owner enxerga as 15 telas do menu",
-               len(me.get("abas", [])) == 15, str(len(me.get("abas", []))))
+        # 🆕 19 DESDE 03/12: as 4 telas do modulo Cadastros (CAD_2.1 a CAD_2.4).
+        # ⚠️ E A ORDEM DO MENU MUDOU NO MESMO DIA, o que esta contagem NAO ve:
+        # as telas passaram a sair agrupadas por modulo (`MODULOS` em
+        # `telas.py`), e nao mais na ordem crua da lista. Contar 19 continuaria
+        # verde com os grupos trocados -- quem prende a ordem e o bloco [1b].
+        # 🆕 22 DESDE 03/12 (segunda rodada): as 3 telas de leitura do modulo
+        # Contratos -- CTR_2.1 Resumo, CTR_2.2 Movimentacao, CTR_2.3 Auditoria.
+        # ⚠️ E A CONTAGEM DE ABAS CONCEDIVEIS NAO MEXEU: as tres pedem
+        # `contratos`, que a CTR_1.1 ja pedia. Tela nova nem sempre e permissao
+        # nova, e tratar as duas como a mesma coisa foi o X0 de 28/10.
+        checar("owner enxerga as 22 telas do menu",
+               len(me.get("abas", [])) == 22, str(len(me.get("abas", []))))
+        # 🚨 O MENU SAI AGRUPADO, E O AGRUPAMENTO E O PEDIDO DELE DE 03/12.
+        # O `sidebar.js` desenha o titulo quando `a.modulo` muda: se o servidor
+        # mandar fora de ordem, o mesmo grupo aparece DUAS vezes na tela, e
+        # nenhuma contagem pega isso.
+        _mods = [a.get("modulo") for a in me.get("abas", [])]
+        checar("toda tela do menu diz a que modulo pertence",
+               all(_mods), str(_mods))
+        _vistos, _repetido = [], None
+        for _m in _mods:
+            if _vistos and _m == _vistos[-1]:
+                continue
+            if _m in _vistos:
+                _repetido = _m
+            _vistos.append(_m)
+        checar("nenhum modulo aparece duas vezes (senao o titulo se repete)",
+               _repetido is None, f"modulo repetido: {_repetido} em {_mods}")
+        checar("a ordem dos grupos e a que ele pediu",
+               _vistos[:3] == ["Cadastros", "Contratos", "Financeiro"], str(_vistos))
         checar("e Operações é uma delas",
                any(a.get("id") == "operacoes" for a in me.get("abas", [])),
                str([a.get("id") for a in me.get("abas", [])]))
@@ -103,15 +131,46 @@ async def main():
         # cobranca e preco em lote, e quem tem `financeiro` confere OS. Nascer
         # concedivel NAO concede nada a ninguem -- so faz a permissao APARECER
         # no modal de perfil, desligada, para ele ligar em quem quiser.
-        # 🆕 10 desde 02/12: `receita` e `cobranca`. Nascem concedíveis e
-        # **ligadas em ninguém** -- sair de `PERMISSOES_SO_OWNER` não concede
-        # nada, só faz a permissão aparecer no modal, desligada.
-        checar("catalogo tem 10 abas concediveis", len(catalogo) == 10, str(ids))
-        checar("receita e concedivel, e NAO e a `financeiro`",
-               "receita" in ids and "financeiro" in ids, str(ids))
-        checar("cobranca e concedivel", "cobranca" in ids, str(ids))
-        checar("contas_receber e concedivel, e NAO e a `financeiro`",
-               "contas_receber" in ids, str(ids))
+        # 10 desde 02/12: `receita` e `cobranca`. Nasceram concedíveis e
+        # ligadas em ninguém -- sair de `PERMISSOES_SO_OWNER` não concede nada,
+        # só faz a permissão aparecer no modal, desligada.
+        # 🆕 7 DESDE 03/12 -- E3, E ESTE NÚMERO CAIU PELA PRIMEIRA VEZ POR
+        # DECISÃO, NÃO POR EXPURGO. 🔵 *"Por módulo, sem exceção -- quem
+        # recebe, recebe todas"*: `contas_receber`, `receita` e `cobranca`
+        # deixaram de existir, e as 6 telas de dinheiro pedem `financeiro`.
+        # ⚠️ A CONTAGEM DE TELAS DO MENU NÃO MUDOU, e a diferença é a lição de
+        # 28/10 ao contrário: lá uma tela nova não mexeu nos concedíveis
+        # (CAR_1.2 reusava permissão); aqui 3 permissões morreram sem nenhuma
+        # tela sair do menu. São duas contagens, e elas se movem sozinhas.
+        # ⚠️ 7 e não 8: `cadastros` (módulo novo do plano de 03/12) ainda NÃO
+        # existe -- as listas são derivadas de TELAS, e a permissão nasce com a
+        # tela dela, na FASE 5. Este número sobe para 8 naquele dia.
+        # 🆕 8 DESDE 03/12: `cadastros` (CAD_2.1 a CAD_2.4). ⚠️ A permissao nao
+        # foi "acrescentada": ela passou a EXISTIR porque 4 telas a pedem --
+        # `PERMISSOES_VALIDAS` e derivada. Era por isso que a fase 0 fechou em
+        # 7 e nao em 8, e este e o dia em que vira 8.
+        checar("catalogo tem 8 abas concediveis", len(catalogo) == 8, str(ids))
+        checar("`financeiro` e concedivel", "financeiro" in ids, str(ids))
+        checar("`cadastros` e concedivel", "cadastros" in ids, str(ids))
+        _cad = next((a for a in catalogo if a["id"] == "cadastros"), {})
+        checar("a linha `cadastros` lista as 4 telas",
+               len(_cad.get("telas") or []) == 4,
+               str([t.get("codigo") for t in (_cad.get("telas") or [])]))
+        # 🚨 AS TRÊS PERMISSÕES MORTAS NÃO PODEM VOLTAR PELO LADO DE DENTRO.
+        # Como as listas são derivadas, basta uma tela declarar `receita` de
+        # novo para a permissão renascer calada, e quem tem `financeiro`
+        # perderia aquela tela sem ninguém decidir -- é o `M12` pelo avesso.
+        checar("receita NAO existe mais (E3)", "receita" not in ids, str(ids))
+        checar("cobranca NAO existe mais (E3)", "cobranca" not in ids, str(ids))
+        checar("contas_receber NAO existe mais (E3)",
+               "contas_receber" not in ids, str(ids))
+        # ⚠️ E a linha do modal tem de dizer as SEIS telas que ela destrava.
+        # Sem isto, quem liga `financeiro` lê "Conferência de Fechamento" e não
+        # fica sabendo que está dando também a CAR_1.2, que precifica em lote.
+        _fin = next((a for a in catalogo if a["id"] == "financeiro"), {})
+        checar("a linha `financeiro` lista as 6 telas",
+               len(_fin.get("telas") or []) == 6,
+               str([t.get("codigo") for t in (_fin.get("telas") or [])]))
         checar("contratos E concedivel (23/10, era so-owner desde 13/10)",
                "contratos" in ids, str(ids))
         checar("operacoes e concedivel", "operacoes" in ids, str(ids))

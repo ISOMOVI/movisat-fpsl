@@ -103,7 +103,24 @@ print(f"\n[0] import de verdade (modulo auth real: {AUTH_REAL})")
 # `/cliente/{cnpj}/carteira` (a ficha: placas, movimentação e a série por
 # competência). ⚠️ Esta contagem se MEDE e se atualiza à mão de propósito:
 # é ela que impede rota nascer sem ninguém notar.
-checar("o router subiu com as 20 rotas", 20, len(contratos_router.router.routes))
+# 🆕 03/12, CTR_2.x: 23 rotas. As 3 novas sao GET /visao/resumo ·
+# GET /visao/movimentacao · GET /visao/auditoria-por-cliente -- as telas de
+# leitura do modulo Contratos. Todas sob a mesma permissao `contratos`, que
+# ja estava na dependencia do router.
+# 🆕 03/12, FASE 2: 26 rotas. As 3 novas sao a ficha contratual --
+# GET /ficha-ligados (quantos contratos tem pro rata ligado) ·
+# GET /ficha/{cnpj}/{numero} (a ficha + o retrato medido ao lado) ·
+# PUT /ficha/{cnpj}/{numero} (grava, e devolve o estado RELIDO).
+#
+# 🚨 A PUT MUDA DINHEIRO: ligar o pro rata faz a proxima geracao fracionar o
+# valor das placas que entrarem no meio do mes. Por isso ela exige a mesma
+# permissao `contratos` do router e recusa com motivo -- base desconhecida,
+# dia fora de 1..31, aviso fora de 1..365, contrato fora da carteira.
+#
+# ⚠️ E esta trava se apresentou NA HORA desta vez. Em 03/12, mais cedo, eu
+# acrescentei 3 rotas, rodei o teste da sidebar e o dos roteadores, e o
+# vermelho ficou escondido por uma hora: **router que muda, roda o teste DELE**.
+checar("o router subiu com as 26 rotas", 26, len(contratos_router.router.routes))
 
 # 🚨 TODA ROTA NOVA ENTRA SOB A MESMA TRANCA DE OWNER. Rota solta sem a
 # dependência do router seria a porta aberta que o `aba_de` existe para fechar.

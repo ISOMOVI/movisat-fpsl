@@ -37,6 +37,26 @@ TETOS = {
     # depois da regra dele, então nenhum parágrafo é herança a respeitar.
     "financeiro.html": 0,
     "cobranca.html": 0,
+    # 🆕 03/12: as 4 telas do modulo Cadastros. Teto ZERO pelo mesmo motivo das
+    # duas acima -- nasceram depois da regra dele, entao nao ha heranca a
+    # respeitar. ⚠️ A `cadastros_parceiros.html` chegou a ter um paragrafo
+    # explicando por que o FPSL e dono (o Harmonit nao tem rota de fornecedor);
+    # a explicacao foi para o `cadastro_tabelas.py`, onde quem programa a le, e
+    # a tela ficou com o rotulo. Esta varredura e que pegou.
+    "cadastros.html": 0,
+    "cadastros_empresas.html": 0,
+    "cadastros_parceiros.html": 0,
+    "cadastros_interno.html": 0,
+    # 🆕 03/12: as 3 telas de leitura de Contratos. Teto ZERO, como as de
+    # Cadastros: nasceram depois da regra dele.
+    #
+    # ⚠️ ELAS TEM TEXTO, E NAO E PROSA DIDATICA: a CTR_2.2 diz quantos eventos
+    # ficaram FORA do grafico (3.772 dos 12.132) e por que, e a CTR_2.3 abre
+    # dizendo a idade do retrato da auditoria. Frase que da o estado do dado e
+    # parte do dado; o que o teto barra e o paragrafo que ENSINA a tela.
+    "contratos_resumo.html": 0,
+    "contratos_movimentacao.html": 0,
+    "contratos_auditoria.html": 0,
     "cadastro_placas.html": 590,
     "conferencia_fechamento.html": 576,
     "config.html": 43,

@@ -239,7 +239,7 @@ if (!token) window.location.href = '/painel';
 // 🚨 O ARGUMENTO É A PERMISSÃO, não a rota -- a trava do sidebar lê
 // `permissoes`. É a mesma `contas_receber` da carteira: esta é a segunda
 // página da MESMA tela, e não uma aba nova.
-montarSidebar('contas_receber');
+montarSidebar('financeiro');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
 function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function showMsg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }

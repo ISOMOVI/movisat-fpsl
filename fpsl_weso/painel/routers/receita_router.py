@@ -1,11 +1,18 @@
 """Rotas das duas abas novas: Financeiro (`REC_1.1`) e Cobrança (`COB_1.1`).
 2026-12-02.
 
-🚨 DOIS ROUTERS NO MESMO ARQUIVO, E PERMISSÕES DIFERENTES. Não é economia de
-arquivo: é que as duas abas leem a mesma camada (`receita_leitura`) e separar os
-arquivos esconderia que elas compartilham a leitura. O que **não** se
-compartilha é a tranca -- `receita` e `cobranca` são permissões distintas,
-porque ver a receita e mexer na inadimplência são poderes diferentes.
+🚨 DOIS ROUTERS NO MESMO ARQUIVO, E DESDE 03/12 A MESMA PERMISSÃO. Eles
+continuam dois porque são dois prefixos e duas telas; o que mudou é a tranca.
+Em 02/12 `receita` e `cobranca` eram permissões distintas, porque ver a receita
+e mexer na inadimplência são poderes diferentes. 🔵 Em 03/12 ele decidiu a E3 --
+*"por módulo, sem exceção -- quem recebe, recebe todas"* --, as duas viraram
+`financeiro`, e as permissões próprias deixaram de existir.
+
+⚠️ A TRANCA CRUZADA DE 02/12 MORREU COM ELAS. `teste_receita_router` tinha um
+caso provando que quem tinha `receita` levava **403** na Cobrança; hoje ele
+prova o contrário -- quem tem `financeiro` abre as duas, e quem não tem leva
+403 nas duas. O caso não foi apagado: foi invertido, senão a suíte ficaria
+verde guardando uma regra que não existe mais.
 
 🚨 SÓ LEITURA, as duas. A rotina de inadimplência é a única escrita desta
 frente, ela está desligada, e **ligá-la não passa por aqui**: o interruptor dela
@@ -25,13 +32,13 @@ log = logging.getLogger("fpsl.receita_router")
 router = APIRouter(
     prefix="/painel/api/receita",
     tags=["receita"],
-    dependencies=[Depends(requer_aba("receita"))],
+    dependencies=[Depends(requer_aba("financeiro"))],
 )
 
 router_cobranca = APIRouter(
     prefix="/painel/api/cobranca",
     tags=["cobranca"],
-    dependencies=[Depends(requer_aba("cobranca"))],
+    dependencies=[Depends(requer_aba("financeiro"))],
 )
 
 

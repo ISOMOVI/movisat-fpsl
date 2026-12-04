@@ -19,6 +19,58 @@
  */
 const CHAVE_ABAS = 'fpsl_painel_abas';
 
+/* 🚨 O ESTILO DO TÍTULO DE GRUPO VIAJA COM ESTE ARQUIVO, e é deliberado. As 19
+   páginas do painel escrevem o CSS da sidebar cada uma no seu `<style>`, e
+   `.sidebar-grupo` é marcação que SÓ este arquivo cria: deixá-la para as
+   páginas garantiria que a próxima página nova nascesse com o título sem
+   estilo -- texto cru, pálido, no meio do menu --, e nenhuma trava pegaria,
+   porque o jsdom não faz layout. Quem cria a marcação entrega o estilo.
+
+   ⚠️ Usa as variáveis que as páginas já declaram (`--sidebar-tx`), então ele
+   acompanha o tema de cada uma em vez de fixar uma cor. Injetado UMA vez. */
+(function estiloDoGrupo() {
+  /* 🔴 O GUARDA E SOBRE O METODO, NAO SOBRE O OBJETO. A primeira versao
+     testava `typeof document === 'undefined'` -- e o exercitador do
+     `teste_sidebar_cache` monta um DOM de mentira que TEM `getElementById` e
+     NAO tem `createElement`, porque ele existe para exercitar o cache. Deu
+     `TypeError: document.createElement is not a function`, e esta IIFE roda no
+     carregamento: qualquer ambiente com DOM parcial derrubava a sidebar
+     inteira na primeira linha. */
+  if (typeof document === 'undefined') return;
+  if (typeof document.createElement !== 'function') return;
+  if (typeof document.getElementById === 'function'
+      && document.getElementById('estiloSidebarGrupo')) return;
+  const el = document.createElement('style');
+  el.id = 'estiloSidebarGrupo';
+  /* 🚨 O estilo do MENU e do SUBMENU viaja junto com a marcacao que este
+     arquivo cria -- `.sidebar-grupo`, `.sidebar-submenu` e `.sidebar-seta` nao
+     existem em nenhum `<style>` das paginas. Deixa-los para as paginas
+     garantiria que a proxima pagina nova nascesse com o menu sem recuo e sem
+     seta, e nenhuma trava pegaria: o jsdom nao faz layout. */
+  el.textContent =
+    /* o MENU: linha clicavel, com seta. Botao de verdade, para o teclado
+       alcancar -- `div` com `onclick` nao recebe foco nem responde ao Enter. */
+    '.sidebar-grupo{display:flex;align-items:center;gap:7px;width:100%;' +
+    'padding:13px 12px 6px;font-size:.66rem;font-weight:700;' +
+    'letter-spacing:.09em;text-transform:uppercase;font-family:inherit;' +
+    'background:none;border:0;cursor:pointer;text-align:left;' +
+    'color:var(--sidebar-tx,#94A3B8);opacity:.62;}' +
+    '.sidebar-grupo:hover{opacity:1;}' +
+    '.sidebar-nav > .sidebar-grupo:first-child{padding-top:2px;}' +
+    /* a seta gira em vez de trocar de caractere: sem salto de largura */
+    '.sidebar-seta{display:inline-block;transition:transform .15s;' +
+    'font-size:.82rem;line-height:1;opacity:.8;}' +
+    '.sidebar-grupo[aria-expanded="false"] .sidebar-seta{transform:rotate(-90deg);}' +
+    /* o SUBMENU: recuado, com o fio que mostra de quem ele e filho */
+    '.sidebar-submenu{display:flex;flex-direction:column;gap:2px;' +
+    'margin:0 0 2px 20px;padding-left:9px;' +
+    'border-left:1px solid rgba(255,255,255,.11);}' +
+    '.sidebar-submenu[hidden]{display:none;}';
+  const onde = document.head || document.documentElement;
+  // ⚠️ Mesma regra: confere o metodo que vai ser chamado.
+  if (onde && typeof onde.appendChild === 'function') onde.appendChild(el);
+})();
+
 /* Desenha o <nav> e devolve o índice do item ativo. Separado de
    `montarSidebar` porque roda DUAS vezes: uma com o que estava no cache e
    outra com o que o /me acabou de responder. */
@@ -40,12 +92,80 @@ function desenharAbas(abasDoPerfil) {
   }
   const nav = document.getElementById('sidebarNav');
   if (nav) {
-    nav.innerHTML = abasDoPerfil.map((a, i) => (
-      `<a href="${a.rota}"${i === ativo ? ' class="active"' : ''}>` +
-      `<i class="bi ${a.icone}"></i> ${a.nome}</a>`
-    )).join('');
+    /* 🆕 03/12, dele: *"as telas que pedi devem funcionar como Menu e sub
+       menu, por isso dei paragrafo nelas e movi com o tab"*. O modulo e o
+       MENU: linha clicavel que abre e fecha. As telas sao o SUBMENU, recuadas
+       dentro dele.
+
+       🚨 AGRUPAR POR MUDANCA, NAO POR `filter` POR GRUPO. Varrer uma lista de
+       grupos conhecidos faria DESAPARECER, em silencio, todo item de um grupo
+       que esta funcao nao conhecesse -- e quem acrescenta tela no `telas.py`
+       nao vem aqui. Assim, grupo novo nasce desenhado sozinho.
+
+       ⚠️ O TITULO NAO NAVEGA: nao existe pagina de modulo, e link que nao leva
+       a lugar nenhum e a porta trancada de 14/08 em miniatura. */
+    const grupos = [];
+    abasDoPerfil.forEach((a, i) => {
+      const nome = a.modulo || '';
+      if (!grupos.length || grupos[grupos.length - 1].nome !== nome) {
+        grupos.push({ nome: nome, itens: [] });
+      }
+      grupos[grupos.length - 1].itens.push({ a: a, i: i });
+    });
+
+    nav.innerHTML = grupos.map((g, gi) => {
+      const temAtivo = g.itens.some((x) => x.i === ativo);
+      /* 🚨 O GRUPO DA TELA ATUAL ABRE SEMPRE. O estado guardado NAO vence
+         isto: fechar o grupo onde a pessoa esta esconderia o link da propria
+         tela aberta -- ela se trancaria para fora com o proprio clique. */
+      const aberto = temAtivo || grupoAberto(g.nome);
+      const ids = 'sbm' + gi;
+      const filhos = g.itens.map((x) =>
+        `<a href="${x.a.rota}"${x.i === ativo ? ' class="active"' : ''}>` +
+        `<i class="bi ${x.a.icone}"></i> ${x.a.nome}</a>`).join('');
+      /* Grupo sem nome (perfil antigo em cache, sem `modulo`) nao ganha
+         cabeca: o item aparece solto em vez de sumir sob um titulo vazio. */
+      if (!g.nome) return filhos;
+      return `<button type="button" class="sidebar-grupo" aria-expanded="${aberto}"` +
+        ` aria-controls="${ids}" onclick="alternarGrupo(this,'${ids}','${g.nome.replace(/'/g, "\\'")}')">` +
+        `<span class="sidebar-seta">\u25BE</span>${g.nome}</button>` +
+        `<div class="sidebar-submenu" id="${ids}"${aberto ? '' : ' hidden'}>${filhos}</div>`;
+    }).join('');
   }
   return { caminho, ativo };
+}
+
+/* O que esta fechado fica guardado por navegador. ⚠️ Guarda-se o FECHADO, nao
+   o aberto: assim modulo novo -- e o `telas.py` ganha modulo sem passar por
+   aqui -- nasce ABERTO, visivel. Guardar o aberto faria a tela nova estrear
+   escondida dentro de um grupo colapsado. */
+const CHAVE_FECHADOS = 'fpsl_painel_menu_fechado';
+
+function gruposFechados() {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_FECHADOS) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+
+function grupoAberto(nome) {
+  return gruposFechados().indexOf(nome) < 0;
+}
+
+/* Abre ou fecha um modulo. ⚠️ Mexe no `hidden` do submenu e no
+   `aria-expanded` do botao -- os dois, porque a seta e o leitor de tela leem
+   o atributo, e so o `hidden` esconderia sem dizer que escondeu. */
+function alternarGrupo(botao, id, nome) {
+  const caixa = document.getElementById(id);
+  if (!caixa) return;
+  const abrir = caixa.hasAttribute('hidden');
+  if (abrir) caixa.removeAttribute('hidden'); else caixa.setAttribute('hidden', '');
+  botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  try {
+    const f = gruposFechados().filter((x) => x !== nome);
+    if (!abrir) f.push(nome);
+    localStorage.setItem(CHAVE_FECHADOS, JSON.stringify(f));
+  } catch (e) { /* localStorage bloqueado: so perde a memoria do estado */ }
 }
 
 /* 🚨 O CACHE PINTA, O /me MANDA. A sidebar nascia vazia e só aparecia quando o
@@ -76,7 +196,11 @@ function abasDoCache() {
        antiga do contrato desenharia `undefined` em cada link -- que é
        exatamente a cara do defeito de 17/08. */
     if (!Array.isArray(abas) || !abas.length) return null;
-    if (!abas.every((a) => a && a.id && a.nome && a.rota && a.icone)) return null;
+    /* ⚠️ `modulo` ENTROU NA LISTA EM 03/12, e isso INVALIDA o cache antigo de
+       propósito: um cache sem `modulo` pintaria o menu plano e, um instante
+       depois, o /me o repintaria agrupado. Recusar é preferir a sidebar vazia
+       por meio segundo a mostrar uma estrutura que já não é a do sistema. */
+    if (!abas.every((a) => a && a.id && a.nome && a.rota && a.icone && a.modulo)) return null;
     return abas;
   } catch (e) {
     return null;
@@ -116,7 +240,7 @@ async function montarSidebar(abaAtual) {
      jogar o perfil inteiro no localStorage. */
   try {
     localStorage.setItem(CHAVE_ABAS, JSON.stringify(abasDoPerfil.map((a) => ({
-      id: a.id, nome: a.nome, rota: a.rota, icone: a.icone,
+      id: a.id, nome: a.nome, rota: a.rota, icone: a.icone, modulo: a.modulo,
     }))));
   } catch (e) { /* localStorage cheio ou bloqueado: só perde o atalho */ }
 
@@ -155,5 +279,8 @@ function logout() {
   // 🚨 o menu sai junto: pintar o menu de quem saiu para quem entra depois
   // mostraria a estrutura do painel de outra pessoa
   localStorage.removeItem(CHAVE_ABAS);
+  // ⚠️ o que estava fechado sai junto: e preferencia de navegacao de uma
+  // pessoa, e a proxima que entrar nao herda o menu dobrado da anterior
+  localStorage.removeItem(CHAVE_FECHADOS);
   window.location.href = '/painel';
 }

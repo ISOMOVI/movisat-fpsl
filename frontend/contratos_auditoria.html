@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auditoria de Contratos — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .sidebar-logo { padding:0 20px 16px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.85rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card.tabela { padding:0; overflow:hidden; }
+  .card.alerta { border-color:var(--red); background:var(--red-dim); }
+  .btn { font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:7px;
+         border:1.5px solid transparent; cursor:pointer; background:#fff; color:var(--text); }
+  .btn-linha { border-color:var(--border); }
+  .btn.ativo { background:var(--blue); color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .t-fora  { background:var(--red-dim); color:var(--red); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  .cartoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px; }
+  .cartao { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .cartao .rot { font-size:.74rem; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; }
+  .cartao .val { font-size:1.7rem; font-weight:800; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .cartao .pe  { font-size:.79rem; color:var(--text2); margin-top:4px; }
+  .pilulas { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  /* ðŸ†• 03/12: a barra de busca e exportacao. âš ï¸ `.barra-lista` e scoped
+     por tela como todo controle do painel; o nome nao existe noutra folha. */
+  .barra-lista { display:flex; justify-content:space-between; align-items:center;
+                 gap:12px; margin:0 0 12px; flex-wrap:wrap; }
+  .barra-lista input { font-family:inherit; font-size:16px; padding:8px 11px;
+                       border-radius:8px; border:1px solid var(--border);
+                       background:var(--card); color:var(--text); min-width:230px; }
+  .barra-lista .btn-baixar { font-family:inherit; font-size:.82rem; font-weight:600;
+                  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+                  background:var(--card); color:var(--text2); cursor:pointer;
+                  display:inline-flex; align-items:center; gap:6px; }
+  .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
+  @media (max-width:760px) { .main { padding:18px 16px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Auditoria de Contratos</h1>
+      <span class="nota" id="notaTopo"></span>
+    </div>
+
+    <div id="cardIdade"></div>
+    <div class="cartoes" id="cartoes"></div>
+    <div class="msg" id="msg"></div>
+
+    <div class="card"><h2>Por tipo de achado</h2>
+      <div id="porTipo"><div class="vazio">Carregando…</div></div></div>
+
+    <div class="card tabela">
+      <div style="padding:16px 16px 0"><h2>Por cliente</h2>
+        <div class="nota" id="notaCliente"></div></div>
+    <div class="barra-lista">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><input id="b1331q" type="search" placeholder="Buscar nesta listaâ€¦" oninput="filtrarTabela('b1331q','porCliente','b1331n')"><span class="nota" id="b1331n"></span></div>
+      <button class="btn-baixar" onclick="baixarTabela('porCliente','auditoria_por_cliente')"><i class="bi bi-download"></i> Baixar</button>
+    </div>
+      <div id="porCliente"><div class="vazio">Carregando…</div></div>
+    </div>
+
+    <div class="card tabela">
+      <div style="padding:16px 16px 0"><h2>Os achados</h2>
+        <div class="pilulas" id="filtroTipo" style="margin-top:12px"></div>
+        <div class="nota" id="notaAchados"></div></div>
+      <div id="achados"><div class="vazio">Carregando…</div></div>
+    </div>
+  </main>
+</div>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/baixar_lista.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('contratos');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function erro(t) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg msg-erro'; }
+
+function quando(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso);
+  return d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric',
+                                     hour:'2-digit', minute:'2-digit' });
+}
+function diasAtras(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return null;
+  return Math.floor((Date.now() - d.getTime()) / 86400000);
+}
+
+let tipoEscolhido = '';
+
+async function carregar() {
+  let ach, cli, interruptor = null;
+  try {
+    const url = '/painel/api/contratos/auditoria/achados' + (tipoEscolhido ? '?tipo=' + encodeURIComponent(tipoEscolhido) : '');
+    const [ra, rc] = await Promise.all([
+      fetch(url, { headers: auth() }),
+      fetch('/painel/api/contratos/visao/auditoria-por-cliente', { headers: auth() }),
+    ]);
+    if (!ra.ok) throw new Error('achados: HTTP ' + ra.status);
+    if (!rc.ok) throw new Error('por cliente: HTTP ' + rc.status);
+    ach = await ra.json(); cli = await rc.json();
+  } catch (e) { erro('Nao deu para ler a auditoria: ' + e.message); return; }
+
+  /* ⚠️ O interruptor da rotina e opcional nesta tela: quem nao tem `config`
+     recebe 403 e a tela segue inteira, so sem essa linha. Barrar a tela por
+     causa de um dado acessorio seria porta trancada sem motivo. */
+  try {
+    const ri = await fetch('/painel/api/contratos/auditoria/interruptor', { headers: auth() });
+    if (ri.ok) interruptor = await ri.json();
+  } catch (e) { interruptor = null; }
+
+  /* 🚨 A IDADE DO RETRATO E A PRIMEIRA COISA DA TELA, antes de qualquer
+     numero. A tabela de achados e refeita a cada rodada, e 📏 so houve UMA
+     (14/10). Mostrar 2.422 achados sem dizer de quando faria a tela afirmar
+     que esse e o estado de hoje -- e grande parte disso pode ja ter sido
+     resolvido no papel desde entao. */
+  /* ⚠️ Aqui havia um cartao dizendo a IDADE do retrato ("Este retrato esta
+     velho -- 50 dias atras -- a rotina esta desligada"). Ele pediu que saisse
+     em 03/12: *"a planilha e a lei, opiniao sobre os dados e base nao precisam
+     ter"*. A DATA da varredura continua na tela, abaixo, como fato; o juizo
+     sobre ela, nao. */
+
+  const total = (ach.resumo || []).reduce((s, x) => s + x.quantos, 0);
+  document.getElementById('cartoes').innerHTML = `
+    <div class="cartao"><div class="rot">Achados</div>
+      <div class="val">${total}</div>
+      <div class="pe">${(ach.resumo || []).length} tipos diferentes</div></div>
+    <div class="cartao"><div class="rot">Clientes envolvidos</div>
+      <div class="val">${cli.clientes_com_achado}</div>
+      <div class="pe">${cli.fora_do_teto ? cli.fora_do_teto + ' fora da lista (teto ' + cli.teto + ')' : 'todos na lista'}</div></div>
+    <div class="cartao"><div class="rot">O pior cliente</div>
+      <div class="val">${cli.linhas.length ? cli.linhas[0].total : 0}</div>
+      <div class="pe">${esc(cli.linhas.length ? (cli.linhas[0].cliente || cli.linhas[0].cnpj) : '—')}</div></div>`;
+
+  document.getElementById('porTipo').innerHTML = (ach.resumo || []).length ? `
+    <table><thead><tr><th>Tipo</th><th>O que e</th><th class="num">Achados</th></tr></thead><tbody>
+    ${ach.resumo.map(x => `<tr><td><b>${esc(x.tipo)}</b></td>
+      <td class="nota">${esc(x.o_que_e || '')}</td>
+      <td class="num">${x.quantos}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="vazio">Nenhum achado.</div>';
+
+  /* 🚨 A LINHA SEM CLIENTE AMARRADO TEM NOME. 📏 322 dos achados nao tem
+     CNPJ, e todos sao `EM_USO_SEM_CONTRATO` -- placa em uso sem cliente, que
+     e justamente o defeito. Linha em branco esconderia 13% dos achados atras
+     de um espaco vazio. */
+  document.getElementById('notaCliente').textContent =
+    `${cli.clientes_com_achado} grupos; mostrando ${cli.mostrando} (teto ${cli.teto}` +
+    (cli.fora_do_teto ? `, ${cli.fora_do_teto} fora` : '') + ').';
+  document.getElementById('porCliente').innerHTML = cli.linhas.length ? `
+    <table><thead><tr><th>Cliente</th><th class="num">Achados</th><th>Tipos</th></tr></thead><tbody>
+    ${cli.linhas.map(x => `<tr>
+      <td>${x.sem_dono ? `<span class="tag t-aviso">${esc(x.cliente)}</span>`
+                       : `${esc(x.cliente || '(sem nome no contrato)')}<div class="nota">${esc(x.cnpj)}</div>`}</td>
+      <td class="num"><b>${x.total}</b></td>
+      <td class="nota">${x.tipos.map(t => esc(t)).join(' · ')}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="vazio">Nenhum achado.</div>';
+
+  // As pilulas de filtro saem do proprio resumo, nao de uma lista a mao.
+  document.getElementById('filtroTipo').innerHTML =
+    `<button class="btn btn-linha${tipoEscolhido ? '' : ' ativo'}" data-tipo="">Todos</button>` +
+    (ach.resumo || []).map(x => `<button class="btn btn-linha${tipoEscolhido === x.tipo ? ' ativo' : ''}"
+       data-tipo="${esc(x.tipo)}">${esc(x.tipo)} (${x.quantos})</button>`).join('');
+  for (const b of document.querySelectorAll('#filtroTipo button')) {
+    b.onclick = () => { tipoEscolhido = b.dataset.tipo; carregar(); };
+  }
+
+  const linhas = ach.achados || [];
+  document.getElementById('notaAchados').textContent =
+    linhas.length + ' linhas' + (tipoEscolhido ? ' do tipo ' + tipoEscolhido : '') + '.';
+  document.getElementById('achados').innerHTML = linhas.length ? `
+    <table><thead><tr><th>Tipo</th><th>Placa</th><th>Cliente</th><th>Detalhe</th></tr></thead><tbody>
+    ${linhas.map(x => `<tr><td class="nota">${esc(x.tipo)}</td>
+      <td>${esc(x.placa || '')}</td>
+      <td>${x.cnpj ? esc(x.cnpj) : '<span class="tag t-aviso">sem cliente</span>'}</td>
+      <td class="nota">${esc(x.detalhe || '')}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="vazio">Nenhum achado.</div>';
+
+  document.getElementById('notaTopo').textContent = total + ' achados · ' + cli.clientes_com_achado + ' clientes';
+}
+carregar();
+</script>
+</body>
+</html>

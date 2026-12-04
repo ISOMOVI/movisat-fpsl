@@ -128,27 +128,36 @@ ROTAS = [
      {"ativa": False}, True),
 
     # Contas a Receber (CAR_1.1, 28/10; 21 rotas desde 30/10, 27 desde 03/11)
-    # -- todas atras de
-    # `requer_aba("contas_receber")` declarado no proprio APIRouter
-    # (car_router.py:51).
+    # -- todas atras de `requer_aba("financeiro")` declarado no proprio
+    # APIRouter. 🆕 Era `contas_receber` ate 03/12, quando a E3 consolidou as 3
+    # permissoes de dinheiro numa so.
     #
     # 🚨 ESTA LINHA ENTRA NO MESMO DIA QUE A PERMISSAO NOVA, e nao no dia
     # seguinte: e exatamente o erro que deixou o laco [7] vermelho de 23/10 a
     # 28/10 quando `contratos` virou concedivel. O laco monta `exigidas` DESTA
     # LISTA escrita a mao, nao do app -- permissao concedivel sem linha aqui e
     # acusada de "nao protege nada", e protegia.
-    ("GET",  "/painel/api/car/clientes",        "contas_receber", None, False),
-    ("GET",  "/painel/api/car/fila-sem-valor",  "contas_receber", None, False),
+    #
+    # 🚨 E ACONTECEU DE NOVO, DE 02/12 A 03/12. A `receita` e a `cobranca`
+    # nasceram concediveis em 02/12 e NINGUEM as acrescentou aqui: o laco [7]
+    # ficou vermelho um dia inteiro, e o que o deixou verde em 03/12 foi
+    # ACIDENTE -- a E3 matou as duas permissoes. 📏 Medido no dia, com o
+    # `telas.py` do backup: concediveis 10, faltando na tabela
+    # ['cobranca', 'receita']; depois da E3, 7 e nenhuma faltando.
+    # ⚠️ A trava funcionou as duas vezes; quem falhou foi a leitura dela, como
+    # em 06/10. As rotas de REC_1.1 e COB_1.1 entram agora, no fim desta lista.
+    ("GET",  "/painel/api/car/clientes",        "financeiro", None, False),
+    ("GET",  "/painel/api/car/fila-sem-valor",  "financeiro", None, False),
     # ⚠️ A rota de escrita tem CORPO JSON, nunca multipart: um 422 de corpo
     # invalido mascararia o 401/403 que este laco existe para medir. E o
     # `termo 0` nao existe, de proposito -- a tranca responde antes de o
     # registro chegar a gravar coisa nenhuma.
-    ("POST", "/painel/api/car/termo/0/preco",   "contas_receber",
+    ("POST", "/painel/api/car/termo/0/preco",   "financeiro",
      {"valor": "1,00", "motivo": "zz tranca"}, True),
 
     # Espelho do faturado e semeadura de preco (blocos F1 e F4, 30/10).
-    ("GET",  "/painel/api/car/faturado/interruptor", "contas_receber", None, False),
-    ("GET",  "/painel/api/car/semear",               "contas_receber", None, False),
+    ("GET",  "/painel/api/car/faturado/interruptor", "financeiro", None, False),
+    ("GET",  "/painel/api/car/semear",               "financeiro", None, False),
     # Mudar o interruptor exige `config`, como na FIN_1.1 e na auditoria da CTR
     # -- e `config` NAO entra em `concediveis` do laco [7] por ser somente_owner.
     # ⚠️ A rota exige as DUAS coisas (a aba do router mais `config`), e e por
@@ -158,25 +167,86 @@ ROTAS = [
      {"ativa": False}, True),
     # 🚨 ESCREVE=True porque fala com o HARMONIT: chamar autorizado gastaria 12
     # GET na API de outra empresa dentro de um teste. Aqui so a tranca.
-    ("POST", "/painel/api/car/faturado/atualizar",   "contas_receber", None, True),
-    ("POST", "/painel/api/car/semear",               "contas_receber",
+    ("POST", "/painel/api/car/faturado/atualizar",   "financeiro", None, True),
+    ("POST", "/painel/api/car/semear",               "financeiro",
      {"termos": [0]}, True),
 
     # A tela OPERACIONAL do contas a receber (blocos G1-G5, 03/11). 🚨 Mesma
-    # permissao `contas_receber`: e a SEGUNDA PAGINA da CAR_1.1, nao aba nova,
+    # permissao da CAR_1.1 (`financeiro` desde 03/12): e a SEGUNDA PAGINA dela,
+    # nao aba nova,
     # e por isso nao ha permissao nova para entrar no laco [7].
-    ("GET",  "/painel/api/car/variavel",             "contas_receber", None, False),
+    ("GET",  "/painel/api/car/variavel",             "financeiro", None, False),
     # A OS 0 nao existe, de proposito: a tranca responde antes de a rota ler
     # coisa nenhuma -- mesmo desenho do `termo 0` acima.
-    ("GET",  "/painel/api/car/os/0",                 "contas_receber", None, False),
-    ("GET",  "/painel/api/car/gerar",                "contas_receber", None, False),
-    ("GET",  "/painel/api/car/gerar/fechamentos",    "contas_receber", None, False),
+    ("GET",  "/painel/api/car/os/0",                 "financeiro", None, False),
+    ("GET",  "/painel/api/car/gerar",                "financeiro", None, False),
+    ("GET",  "/painel/api/car/gerar/fechamentos",    "financeiro", None, False),
     # 🚨 ESCREVE=True: este fecha a competencia e grava em `car_leitura` com
     # autor. Chamar autorizado deixaria um fechamento de teste na producao, com
     # assinatura -- e fechamento e exatamente o registro que ninguem quer ver
     # com `zz` no autor. Aqui so a tranca.
-    ("POST", "/painel/api/car/gerar/fechar",         "contas_receber",
+    ("POST", "/painel/api/car/gerar/fechar",         "financeiro",
      {"vencimento": "2026-11-10", "cnpjs": []}, True),
+
+    # 🆕 03/12 -- AS QUE FALTAVAM. Financeiro/receita (REC_1.1) e Cobranca
+    # (COB_1.1) subiram em 02/12 e nao entraram aqui; ver o bloco 🚨 acima.
+    # As tres sao SO LEITURA, logo `escreve=False` -- chamar autorizado nao
+    # grava nada e nao fala com o Harmonit.
+    ("GET",  "/painel/api/receita/topo",             "financeiro", None, False),
+    ("GET",  "/painel/api/receita/serie",            "financeiro", None, False),
+    # ⚠️ A `competencia` VAI NA URL, e nao e zelo: ela e obrigatoria, e sem ela
+    # a rota responderia 422 -- que mascararia o 401/403 que este laco existe
+    # para medir. E o mesmo cuidado do corpo JSON do `termo/0/preco` acima.
+    ("GET",  "/painel/api/cobranca/macros?competencia=2026-12",
+     "financeiro", None, False),
+
+    # 🆕 03/12 -- O MODULO CADASTROS (CAD_2.1 a CAD_2.4). A permissao
+    # `cadastros` nasce com estas telas, logo ela entra no laco [7] HOJE, e
+    # nao amanha: foi a falta disto que deixou o laco vermelho de 23/10 a
+    # 28/10 (`contratos`) e de 02/12 a 03/12 (`receita`/`cobranca`).
+    ("GET",  "/painel/api/cadastros/resumo",    "cadastros", None, False),
+    ("GET",  "/painel/api/cadastros/empresas",  "cadastros", None, False),
+    ("GET",  "/painel/api/cadastros/parceiros", "cadastros", None, False),
+    ("GET",  "/painel/api/cadastros/interno",   "cadastros", None, False),
+    # ⚠️ `GET /empresas/{cnpj}` FICA DE FORA e o motivo se escreve: ela
+    # responde 404 para documento que nao existe, e 404 autorizado nao prova
+    # tranca nenhuma -- mascararia o 401/403 que este laco mede. A tranca dela
+    # e a mesma do router, herdada; quem a prende e `teste_cadastros`.
+    # 🚨 ESCREVE=True nas quatro abaixo: as duas primeiras gravam ficha, a
+    # terceira varre o banco inteiro e a quarta FALA COM O HARMONIT (leitura,
+    # mas 9 paginas de GET na API de outra empresa dentro de um teste). Aqui
+    # so a tranca.
+    ("POST", "/painel/api/cadastros/empresas",  "cadastros",
+     {"cnpj": "00000000000000", "razao": "zz tranca"}, True),
+    ("POST", "/painel/api/cadastros/parceiros", "cadastros",
+     {"razao": "zz tranca"}, True),
+    ("POST", "/painel/api/cadastros/empresas/semear",   "cadastros", None, True),
+    ("POST", "/painel/api/cadastros/espelho/atualizar", "cadastros", None, True),
+    # 🆕 A escrita de volta no Harmonit (E1, 03/12). 🚨 LER O INTERRUPTOR E DE
+    # QUEM TEM `cadastros`; MUDA-LO EXIGE `config` -- a mesma regua do
+    # interruptor do espelho do faturado e da auditoria da CTR, e por isso a
+    # linha do PUT declara `config` e nao `cadastros`.
+    ("GET",  "/painel/api/cadastros/interruptor", "cadastros", None, False),
+    ("GET",  "/painel/api/cadastros/empresas/00000000000000/envios",
+     "cadastros", None, False),
+    ("PUT",  "/painel/api/cadastros/interruptor", "config", {"ligada": False}, True),
+    # 🚨 ESCREVE=True, e e a escrita mais seria do painel: ela fala com o ERP
+    # de outra empresa. Chamar autorizado aqui mandaria um cliente de teste
+    # para a base deles. Aqui so a tranca; o resto e `teste_cadastros`.
+    ("POST", "/painel/api/cadastros/empresas/00000000000000/enviar",
+     "cadastros", None, True),
+    # 🆕 As 3 telas de leitura do modulo Contratos (CTR_2.x, 03/12). Todas
+    # pedem `contratos`, que ja estava na dependencia do router -- por isso
+    # nenhuma permissao nasceu nem morreu com elas.
+    ("GET", "/painel/api/contratos/visao/resumo", "contratos", None, False),
+    ("GET", "/painel/api/contratos/visao/movimentacao", "contratos", None, False),
+    ("GET", "/painel/api/contratos/visao/auditoria-por-cliente",
+     "contratos", None, False),
+    # 🆕 P8, a conferencia CAR x planilha (03/12). Permissao `financeiro`, que
+    # ja estava na dependencia do `car_router` -- nenhuma permissao nasceu nem
+    # morreu com estas duas.
+    ("GET", "/painel/api/car/conferencia/competencias", "financeiro", None, False),
+    ("GET", "/painel/api/car/conferencia/2026-11", "financeiro", None, False),
 ]
 
 

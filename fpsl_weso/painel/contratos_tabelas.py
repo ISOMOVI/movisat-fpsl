@@ -22,7 +22,7 @@ a derivada se refaz. Nenhuma regra lê `contrato_placa` para decidir.
 
 TABELAS = ("contrato_termo", "contrato_evento", "contrato_item", "contrato_placa",
            "contrato_achado", "contrato_cliente", "contrato_revisao",
-           "contrato_carga_pdf")
+           "contrato_carga_pdf", "contrato_ficha")
 
 
 def criar(conn) -> None:
@@ -218,8 +218,66 @@ def criar(conn) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_contrato_carga_pdf_cnpj ON contrato_carga_pdf(cnpj)")
 
 
+    # 🆕 FASE 2 (03/12): a ficha do CONTRATO -- os campos que ELE decide, e que
+    # nenhuma carga pode sobrescrever.
+    #
+    # 🚨 POR QUE NAO E COLUNA EM `carteira_contrato`: aquela tabela e da
+    # PLANILHA (`fonte = PLANILHA`) e `carteira_importar` faz `INSERT` nela sem
+    # apagar nada antes. Campo digitado por ele ali colidiria com a proxima
+    # carga. Separado, o medido e o decidido ficam lado a lado -- que e a
+    # decisao dele de 03/12: *"campo dele manda, o medido fica a vista"*.
+    #
+    # ⚠️ CHAVE E O CONTRATO, nao o termo. 📏 4.599 termos para 800 contratos:
+    # aditivo, substituicao e rescisao sao papeis do MESMO contrato, e a opcao
+    # de pro rata e do contrato.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS contrato_ficha (
+            cnpj            TEXT NOT NULL,
+            numero          TEXT NOT NULL,
+            -- 🚨 NASCE 0 EM TODO CONTRATO, e e isto que faz esta fase subir
+            -- sem mexer em um centavo. 📏 96% dos itens entram em dia que nao
+            -- e o dia 1: se o pro rata nascesse ligado, a primeira geracao
+            -- depois do deploy mudaria o valor de quase toda entrada, sem
+            -- ninguem ter decidido contrato por contrato.
+            pro_rata        INTEGER NOT NULL DEFAULT 0,
+            -- 🔵 Decisao dele, 03/12: DIAS CORRIDOS DO MES REAL. Guardado como
+            -- texto para o dia em que houver outra base (`30` comercial);
+            -- hoje o unico valor que o codigo aceita e `dias_do_mes`, e valor
+            -- desconhecido RECUSA o rateio em vez de adivinhar uma base.
+            pro_rata_base   TEXT NOT NULL DEFAULT 'dias_do_mes',
+            -- Dias de aviso previo DESTE contrato. ⚠️ NULO = usa o padrao da
+            -- casa (90, em `contratos_eventos.AVISO_PREVIO_DIAS`). Nulo e
+            -- diferente de 0: 0 diria "nao ha aviso previo".
+            --
+            -- 🔵 E mudar este numero SO VALE PARA A FRENTE (decisao dele): as
+            -- 52 placas hoje em `EM_AVISO_PREVIO` nao se recalculam, porque
+            -- elas JA ESTAO SENDO COBRADAS e recalcular tiraria ou poria placa
+            -- na cobranca do mes corrente sem ninguem gerar nada.
+            aviso_previo_dias INTEGER,
+            -- Forma de pagamento, texto livre. ⚠️ NAO E ENUM: 📏 o lado do
+            -- Harmonit mostra `Banco Asaas` (2.851), `Banco Itau` (36),
+            -- `Caixa` (2) e `Conta baixa sem credito/debito` (176) -- um
+            -- vocabulario que nao e meu para fechar.
+            forma_pagamento TEXT,
+            -- O dia de vencimento que ELE decide. 🚨 NAO SUBSTITUI o
+            -- `carteira_contrato.dia_vencimento`, que e o MEDIDO: 📏 726 dos
+            -- 800 contratos tem `dias_distintos = 3`, ou seja a planilha
+            -- mostrou tres dias e um foi escolhido. A tela mostra os dois, e
+            -- este manda.
+            dia_pagamento   INTEGER,
+            observacao      TEXT,
+            criado_em       TEXT NOT NULL,
+            atualizado_em   TEXT NOT NULL,
+            atualizado_por  TEXT,
+            PRIMARY KEY (cnpj, numero)
+        )
+    """)
+
+
 def _colunas(conn, tabela) -> set:
     return {r[1] for r in conn.execute(f"PRAGMA table_info({tabela})").fetchall()}
+
+
 
 
 def migrar(conn) -> list:

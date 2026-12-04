@@ -4,10 +4,16 @@
 🚨 ROTA NOVA PEDE REQUISIÇÃO. As três rotas são chamadas por HTTP e o corpo é
 lido; contar `@router.get` provaria que eu escrevi o decorador.
 
-🚨 E A TRANCA SE PROVA SEPARADA DA ROTA. As duas abas têm permissões
-**diferentes** (`receita` e `cobranca`), e o caso 4 exige que quem tem uma não
-alcance a outra: reusar permissão por comodidade daria o poder de carona, que é
-o que a CAR_1.1 recusou em 28/10.
+🚨 E A TRANCA SE PROVA SEPARADA DA ROTA. Em 02/12 as duas abas tinham
+permissões **diferentes** (`receita` e `cobranca`) e o caso 5 exigia que quem
+tivesse uma não alcançasse a outra. 🔵 Em 03/12 ele decidiu a E3 -- *"por
+módulo, sem exceção -- quem recebe, recebe todas"* --, as duas passaram a pedir
+`financeiro`, e as permissões próprias deixaram de existir.
+
+⚠️ O CASO 5 FOI VIRADO, NÃO APAGADO. Hoje ele prova o lado novo: `financeiro`
+abre as duas, `operacoes` (que 7 das 9 contas têm) não abre nenhuma, e as três
+permissões mortas não abrem mais nada. Apagá-lo deixaria a consolidação sem
+guarda; mantê-lo como estava o deixaria vermelho guardando regra revogada.
 
 OS CASOS:
 1. `/receita/topo` responde e traz o estado do espelho, com a data.
@@ -15,8 +21,9 @@ OS CASOS:
    a cauda do carnê -- procedência, nunca previsão.
 3. `/cobranca/macros` devolve as quatro macros; as três sem dado vêm `None`
    **com o motivo em `espelho`**, nunca zero.
-4. 🚨 A tranca: quem tem `receita` recebe **403** na Cobrança, e vice-versa.
-5. A rotina de inadimplência vem **desligada**, e nenhuma rota aqui a liga.
+4. A rotina de inadimplência vem **desligada**, e nenhuma rota aqui a liga.
+5. 🚨 A tranca (E3, 03/12): `financeiro` abre as duas; `operacoes` leva **403**
+   nas duas; e `receita`, `cobranca` e `contas_receber` não abrem mais nada.
 6. `competencia` fora de formato é recusada pela própria rota.
 
 Roda na VPS:  venv/bin/python tests/teste_receita_router.py
@@ -120,7 +127,7 @@ def como(abas):
 
 
 print("\n[1] /receita/topo")
-como(["receita"])
+como(["financeiro"])
 r = cliente.get("/painel/api/receita/topo")
 checar("responde 200", 200, r.status_code)
 d = r.json()
@@ -149,7 +156,7 @@ checar("a CANCELADA não entra na linha do mês", 1, serie["2026-12"]["linhas"])
 checar("12/2026 soma 100,00", "100,00", serie["2026-12"]["total"])
 
 print("\n[3] /cobranca/macros")
-como(["cobranca"])
+como(["financeiro"])
 r = cliente.get("/painel/api/cobranca/macros?competencia=2026-12")
 checar("responde 200", 200, r.status_code)
 m = r.json()
@@ -170,19 +177,43 @@ rotas = {getattr(x, "path", "") for x in app_main.app.routes}
 checar("não existe rota que ligue a rotina", [],
        [p for p in rotas if "inadimplencia" in p])
 
-print("\n[5] a tranca: uma permissão não abre a outra aba")
-como(["receita"])
-checar("quem tem receita leva 403 na Cobrança", 403,
-       cliente.get("/painel/api/cobranca/macros?competencia=2026-12").status_code)
-como(["cobranca"])
-checar("quem tem cobranca leva 403 no Financeiro", 403,
+print("\n[5] a tranca: `financeiro` abre as duas, e sem ela não se abre nenhuma")
+# 🚨 ESTE BLOCO FOI VIRADO EM 03/12, E O QUE ELE PROVAVA ANTES ERA O CONTRÁRIO.
+# Em 02/12 ele prendia a tranca CRUZADA: quem tinha `receita` levava 403 na
+# Cobrança, quem tinha `cobranca` levava 403 no Financeiro, e a `financeiro`
+# da despesa não abria nenhuma das duas.
+#
+# 🔵 A E3 de 03/12 matou as três permissões: *"por módulo, sem exceção -- quem
+# recebe, recebe todas"*. Deixar o bloco antigo seria pior que apagá-lo: ele
+# ficaria VERMELHO guardando uma regra revogada, e a leitura cara seria achar
+# que a troca quebrou alguma coisa. Deixar sem bloco nenhum seria pior ainda --
+# a tranca some e ninguém vê.
+como(["financeiro"])
+checar("quem tem financeiro abre o Financeiro", 200,
        cliente.get("/painel/api/receita/topo").status_code)
-checar("e a `financeiro` da despesa não abre nenhuma das duas", 403,
-       (como(["financeiro"]),
-        cliente.get("/painel/api/receita/topo").status_code)[1])
+checar("e abre a Cobrança também", 200,
+       cliente.get("/painel/api/cobranca/macros?competencia=2026-12").status_code)
+# ⚠️ A PORTA CONTINUA FECHADA PARA QUEM NÃO TEM, e é isto que faz a troca ser
+# consolidação e não abertura. `operacoes` é a permissão que 7 das 9 contas
+# têm hoje: se ela abrisse qualquer uma destas duas, a E3 teria dado a receita
+# da empresa para o painel inteiro.
+como(["operacoes"])
+checar("quem não tem financeiro leva 403 no Financeiro", 403,
+       cliente.get("/painel/api/receita/topo").status_code)
+checar("e 403 na Cobrança", 403,
+       cliente.get("/painel/api/cobranca/macros?competencia=2026-12").status_code)
+# 🚨 E AS TRÊS MORTAS NÃO PODEM ABRIR NADA. Se alguém devolver `requer_aba`
+# para uma delas, ou se uma conta antiga guardar o id na coluna `abas`, isto
+# fica vermelho -- que é o aviso que a migração do `storage.py` complementa.
+for _morta in ("receita", "cobranca", "contas_receber"):
+    como([_morta])
+    checar(f"`{_morta}` não abre mais o Financeiro", 403,
+           cliente.get("/painel/api/receita/topo").status_code)
+    checar(f"`{_morta}` não abre mais a Cobrança", 403,
+           cliente.get("/painel/api/cobranca/macros?competencia=2026-12").status_code)
 
 print("\n[6] competência fora de formato é recusada pela rota")
-como(["cobranca"])
+como(["financeiro"])
 checar("competência curta dá 422", 422,
        cliente.get("/painel/api/cobranca/macros?competencia=2026").status_code)
 checar("sem competência dá 422", 422,

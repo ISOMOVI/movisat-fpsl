@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interno — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .sidebar-logo { padding:0 20px 16px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.85rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card.tabela { padding:0; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:var(--bg); }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px;
+         white-space:nowrap; margin:0 4px 4px 0; }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-fora  { background:var(--red-dim); color:var(--red); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  .cartoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px; }
+  .cartao { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .cartao .rot { font-size:.74rem; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; }
+  .cartao .val { font-size:1.7rem; font-weight:800; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .cartao .pe  { font-size:.79rem; color:var(--text2); margin-top:4px; }
+  .barra { display:flex; justify-content:space-between; align-items:center; gap:12px;
+           margin-bottom:14px; flex-wrap:wrap; }
+  .pilulas { display:flex; gap:7px; flex-wrap:wrap; }
+  .pilula { font-family:inherit; font-size:.8rem; padding:7px 13px; border-radius:20px;
+            border:1px solid var(--border); background:var(--card); color:var(--text2);
+            cursor:pointer; }
+  .pilula.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .pilula b { font-weight:700; }
+  .btn { font-family:inherit; font-size:.84rem; font-weight:600; padding:9px 15px;
+         border-radius:8px; border:1px solid var(--blue); background:var(--blue);
+         color:#fff; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  .btn:hover { filter:brightness(1.07); }
+  @media (max-width:760px) { .main { padding:18px 16px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Interno</h1>
+      <span class="nota" id="notaTopo"></span>
+    </div>
+
+    <div class="cartoes" id="cartoes"></div>
+    <div id="cardAchados"></div>
+
+    <div class="barra">
+      <div class="pilulas" id="filtros"></div>
+      <button class="btn" onclick="baixarCsv()">
+        <i class="bi bi-download"></i> Baixar a lista</button>
+    </div>
+
+    <div class="card tabela" id="grid"><div class="vazio">Carregando…</div></div>
+    <div class="msg" id="msg"></div>
+  </main>
+</div>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('cadastros');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* 🔵 03/12, dele: *"a tela de interno deve ser baseada no Movizap -- ajuste e
+   cruze os dados"*. O MoviZap é a fonte de quem trabalha aqui; o FPSL tem a
+   conta de PAINEL. Uma linha por pessoa, com os dois lados.
+
+   🚨 O CRUZAMENTO É PELO E-MAIL, e foi MEDIDO: 📏 nas 9 contas do painel contra
+   os 11 atendentes, e-mail casa 9 de 9 e login casa 7 de 9. */
+
+const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+/* Os rótulos de estado do MoviZap. O que não estiver aqui aparece com o id
+   cru em vez de sumir: estado novo lá é estado que alguém precisa ver aqui. */
+const ESTADOS = { disponivel:'disponível', ausente:'ausente', nao_perturbe:'não perturbe' };
+
+let dados = null;
+let filtro = 'todos';
+
+function cartoes(d) {
+  const mz = d.movizap || {};
+  const semPerm = d.pessoas.filter(p => !p.owner && !p.permissoes.length).length;
+  return `
+    <div class="cartao"><div class="rot">Pessoas</div>
+      <div class="val">${d.pessoas.length + (d.so_no_movizap || []).length}</div>
+      <div class="pe">${d.pessoas.length} com conta no painel · ${(d.so_no_movizap||[]).length} só no MoviZap</div></div>
+    <div class="cartao"><div class="rot">Atendimento</div>
+      <div class="val">${mz.ligada ? mz.ativos : '—'}</div>
+      <div class="pe">${mz.ligada ? mz.total + ' no MoviZap' : esc(mz.motivo || '')}</div></div>
+    <div class="cartao"><div class="rot">Sem permissão no FPSL</div>
+      <div class="val" style="color:${semPerm ? 'var(--amber)' : 'var(--green)'}">${semPerm}</div>
+      <div class="pe">conta nova nasce assim</div></div>
+    <div class="cartao"><div class="rot">Desencontros</div>
+      <div class="val" style="color:${(d.achados||[]).length ? 'var(--red)' : 'var(--green)'}">${(d.achados||[]).length}</div>
+      <div class="pe">cadastro que não bate entre os dois</div></div>`;
+}
+
+/* 🚨 OS DESENCONTROS SÃO O VALOR DA TELA, e vão em cima do grid: conta sem
+   atendente, atendente sem conta, e-mail repetido em duas contas, e ativo de
+   um lado e inativo do outro. Os quatro passavam calados enquanto as duas
+   listas viviam em telas separadas. */
+function achados(d) {
+  const a = d.achados || [];
+  if (!a.length) return '';
+  const porTipo = {};
+  a.forEach(x => { (porTipo[x.tipo] = porTipo[x.tipo] || []).push(x); });
+  return `<div class="card">
+    <h2>O cadastro não bate em ${a.length} ponto${a.length > 1 ? 's' : ''}</h2>
+    <table><thead><tr><th>O quê</th><th>Quem</th><th>Detalhe</th></tr></thead><tbody>
+    ${a.map(x => `<tr>
+      <td><span class="tag t-aviso">${esc(x.tipo)}</span></td>
+      <td><b>${esc(x.quem)}</b></td>
+      <td class="nota">${esc(x.detalhe)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+/* As pessoas das DUAS fontes numa lista só. Quem só existe no MoviZap entra
+   com `fpsl: null` -- e aparece, em vez de ficar de fora porque a tela nasceu
+   do lado do FPSL. */
+function unir(d) {
+  const linhas = d.pessoas.map(p => ({ fpsl:p, mz:p.movizap || null }));
+  (d.so_no_movizap || []).forEach(a => linhas.push({ fpsl:null, mz:a }));
+  return linhas;
+}
+
+function passa(l) {
+  if (filtro === 'todos') return true;
+  if (filtro === 'ativos') return (l.fpsl ? l.fpsl.ativo : false) || (l.mz ? l.mz.ativo : false);
+  if (filtro === 'sem_conta') return !l.fpsl;
+  if (filtro === 'sem_atendente') return l.fpsl && !l.mz;
+  if (filtro === 'sem_permissao') return l.fpsl && !l.fpsl.owner && !l.fpsl.permissoes.length;
+  return true;
+}
+
+function grid(d) {
+  const linhas = unir(d).filter(passa);
+  if (!linhas.length) return '<div class="vazio">Nenhuma pessoa neste filtro.</div>';
+  return `<table><thead><tr>
+      <th>Pessoa</th><th>E-mail</th><th>Conta no painel</th>
+      <th>O que alcança no FPSL</th><th>No MoviZap</th><th>Time</th><th>Escala</th>
+    </tr></thead><tbody>
+    ${linhas.map(l => {
+      const p = l.fpsl, m = l.mz;
+      const nome = (m && m.nome) || (p && p.login) || '—';
+      return `<tr>
+      <td><b>${esc(nome)}</b>${(p && p.owner) || (m && m.owner) ? ' <span class="tag t-info">owner</span>' : ''}
+          ${m && m.ramal ? `<div class="nota">ramal ${esc(m.ramal)}</div>` : ''}</td>
+      <td class="nota">${esc((p && p.email) || (m && m.email) || '—')}</td>
+      <td>${p
+            ? `<span class="tag ${p.ativo ? 't-ativa' : 't-fora'}">${p.ativo ? 'ativa' : 'inativa'}</span>
+               <div class="nota">${esc(p.login)}</div>`
+            : '<span class="tag t-aviso">não tem</span>'}</td>
+      <td>${!p ? '<span class="nota">—</span>'
+            : p.owner ? '<span class="nota">todas as telas</span>'
+            : (p.permissoes.length
+                ? p.permissoes.map(x => `<span class="tag ${x.conhecida ? 't-ativa' : 't-aviso'}">` +
+                    esc(x.nome) + (x.conhecida ? '' : ' (não existe mais)') + '</span>').join('')
+                : '<span class="nota">nenhuma</span>')}</td>
+      <td>${m
+            ? `<span class="tag ${m.ativo ? 't-ativa' : 't-fora'}">${m.ativo ? 'ativo' : 'inativo'}</span>
+               <div class="nota">${esc(ESTADOS[m.estado] || m.estado || '')}</div>`
+            : '<span class="tag t-aviso">não atende</span>'}</td>
+      <td class="nota">${m && m.times && m.times.length
+            ? m.times.map(t => `<span class="tag t-info">${esc(t)}</span>`).join('')
+            : '—'}</td>
+      <td class="nota">${m && m.jornada_faixas
+            ? m.jornada_faixas + ' faixa' + (m.jornada_faixas > 1 ? 's' : '') +
+              (m.jornada_dias && m.jornada_dias.length
+                ? '<div class="nota">' + m.jornada_dias.map(x => DIAS[x] || x).join(' ') + '</div>' : '')
+            : '—'}</td>
+    </tr>`; }).join('')}
+    </tbody></table>`;
+}
+
+const FILTROS = [
+  ['todos', 'Todas as pessoas'],
+  ['ativos', 'Ativas'],
+  ['sem_conta', 'Sem conta no painel'],
+  ['sem_atendente', 'Sem atendente no MoviZap'],
+  ['sem_permissao', 'Sem permissão no FPSL'],
+];
+
+function pintarFiltros() {
+  document.getElementById('filtros').innerHTML = FILTROS.map(([id, rot]) => {
+    const n = unir(dados).filter(l => { const g = filtro; filtro = id;
+                                        const r = passa(l); filtro = g; return r; }).length;
+    return `<button class="pilula${filtro === id ? ' on' : ''}" onclick="mudarFiltro('${id}')">` +
+           `${esc(rot)} <b>${n}</b></button>`;
+  }).join('');
+}
+
+function mudarFiltro(id) {
+  filtro = id;
+  pintarFiltros();
+  document.getElementById('grid').innerHTML = grid(dados);
+}
+
+/* O CSV sai do que ESTÁ NA TELA, filtro incluído -- baixar a lista inteira
+   quando o filtro mostra 2 pessoas seria entregar outra coisa. */
+function baixarCsv() {
+  const linhas = unir(dados).filter(passa);
+  const cab = ['nome', 'email', 'conta_painel', 'conta_ativa', 'permissoes',
+               'movizap', 'movizap_ativo', 'estado', 'ramal', 'times',
+               'jornada_faixas'];
+  const corpo = linhas.map(l => {
+    const p = l.fpsl, m = l.mz;
+    return [ (m && m.nome) || (p && p.login) || '',
+             (p && p.email) || (m && m.email) || '',
+             p ? p.login : '', p ? (p.ativo ? 'sim' : 'nao') : 'nao tem',
+             p ? (p.owner ? 'todas' : p.permissoes.map(x => x.nome).join(' / ')) : '',
+             m ? m.login : 'nao tem', m ? (m.ativo ? 'sim' : 'nao') : '',
+             m ? (m.estado || '') : '', m ? (m.ramal || '') : '',
+             m ? (m.times || []).join(' / ') : '',
+             m ? (m.jornada_faixas || 0) : '' ];
+  });
+  /* `;` e BOM: é o que o Excel brasileiro abre sem pedir nada. */
+  const txt = '﻿' + [cab].concat(corpo)
+    .map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type:'text/csv;charset=utf-8' }));
+  a.download = 'interno_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+}
+
+async function carregar() {
+  try {
+    const r = await fetch('/painel/api/cadastros/interno', { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    dados = await r.json();
+  } catch (e) {
+    const m = document.getElementById('msg');
+    m.textContent = 'Não deu para ler: ' + e.message; m.className = 'msg msg-erro';
+    return;
+  }
+  document.getElementById('cartoes').innerHTML = cartoes(dados);
+  document.getElementById('cardAchados').innerHTML = achados(dados);
+  pintarFiltros();
+  document.getElementById('grid').innerHTML = grid(dados);
+
+  /* ⚠️ A ponte caída se DIZ numa linha, e a tela segue servindo o que tem. Ela
+     não vira um cartão de explicação: ele pediu em 03/12 que a tela não
+     comentasse os dados. */
+  const mz = dados.movizap || {};
+  document.getElementById('notaTopo').textContent = mz.ligada
+    ? (mz.total + ' pessoas no MoviZap · cruzado por e-mail')
+    : ('MoviZap: ' + (mz.motivo || 'indisponível'));
+}
+carregar();
+</script>
+</body>
+</html>

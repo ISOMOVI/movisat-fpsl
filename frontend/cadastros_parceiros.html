@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parceiros — FPSL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/painel/static/barra_status.css">
+<style>
+  :root {
+    --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
+    --red:#DC2626; --red-dim:#FEF2F2; --amber:#D97706; --amber-dim:#FFFBEB;
+    --bg:#F8FAFC; --bg2:#F1F5F9; --text:#0F172A; --text2:#64748B;
+    --border:#E2E8F0; --card:#FFFFFF; --sidebar-bg:#0F172A; --sidebar-tx:#94A3B8; --sidebar-w:230px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg2); font-family:'Inter',system-ui,sans-serif; color:var(--text); }
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); flex-shrink:0; display:flex; flex-direction:column;
+             padding:20px 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .sidebar-logo { padding:0 20px 16px; font-weight:800; color:#fff; font-size:1rem; }
+  .sidebar-nav { display:flex; flex-direction:column; gap:2px; padding:0 12px; flex:1; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px;
+                   color:var(--sidebar-tx); text-decoration:none; font-size:.85rem; font-weight:500; }
+  .sidebar-nav a:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .sidebar-nav a.active { background:var(--blue); color:#fff; }
+  .sidebar-bottom { padding:12px; }
+  .sidebar-bottom button { width:100%; padding:9px; border-radius:7px; border:1px solid rgba(255,255,255,.15);
+                            background:transparent; color:var(--sidebar-tx); font-size:.82rem; font-family:inherit; cursor:pointer; }
+  .main { flex:1; padding:32px; max-width:1420px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  h1 { font-size:1.3rem; font-weight:700; }
+  h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card.tabela { padding:0; overflow:hidden; }
+  label { display:block; font-size:.78rem; font-weight:600; color:var(--text2); margin-bottom:5px; }
+  select, input[type=text], input[type=email], textarea {
+    font-family:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:7px; background:#fff; width:100%; }
+  textarea { min-height:70px; resize:vertical; }
+  .linha { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .campo { flex:1; min-width:200px; }
+  .par { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+  .btn { font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:7px;
+         border:1.5px solid transparent; cursor:pointer; background:#fff; color:var(--text); }
+  .btn-primary { background:var(--blue); color:#fff; } .btn-primary:hover { background:#1d4ed8; }
+  .btn-linha { border-color:var(--border); }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .btn-mini { font-size:.76rem; padding:5px 9px; border-color:var(--border); }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; color:var(--text2); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em;
+       padding:11px 12px; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:var(--bg); }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-fora  { background:var(--red-dim); color:var(--red); }
+  .t-info  { background:var(--blue-dim); color:var(--blue); }
+  .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
+  .msg-ok { background:var(--green-dim); color:var(--green); display:block; }
+  .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
+  .nota { font-size:.8rem; color:var(--text2); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .vazio { padding:26px; text-align:center; color:var(--text2); font-size:.86rem; }
+  /* 🆕 03/12: a barra de busca e exportacao. ⚠️ `.barra-lista` e scoped
+     por tela como todo controle do painel; o nome nao existe noutra folha. */
+  .barra-lista { display:flex; justify-content:space-between; align-items:center;
+                 gap:12px; margin:0 0 12px; flex-wrap:wrap; }
+  .barra-lista input { font-family:inherit; font-size:16px; padding:8px 11px;
+                       border-radius:8px; border:1px solid var(--border);
+                       background:var(--card); color:var(--text); min-width:230px; }
+  .barra-lista .btn-baixar { font-family:inherit; font-size:.82rem; font-weight:600;
+                  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+                  background:var(--card); color:var(--text2); cursor:pointer;
+                  display:inline-flex; align-items:center; gap:6px; }
+  .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
+  @media (max-width:760px) { .main { padding:18px 16px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">FPSL</div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom"><button onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Parceiros</h1>
+      <button class="btn btn-primary" id="btnNovo">Novo parceiro</button>
+    </div>
+    <!-- 🚨 ROTULO, NAO EXPLICACAO. A razao de o FPSL ser dono (o Harmonit nao
+         tem rota de fornecedor) esta no `cadastro_tabelas.py` e no plano; na
+         tela ela seria prosa, e a regra dele de 02/12 e explicita: *"certificar
+         que os comentarios, explicacoes e lixos de tela nao atrapalham"*. -->
+    <p class="nota" style="margin-bottom:16px">Cadastro so do FPSL.</p>
+
+    <div class="card" id="cardForm" style="display:none">
+      <h2 id="formTitulo">Novo parceiro</h2>
+      <div class="par">
+        <div class="campo"><label for="f_razao">Razao social / nome *</label><input type="text" id="f_razao"></div>
+        <div class="campo"><label for="f_fantasia">Nome fantasia</label><input type="text" id="f_fantasia"></div>
+        <div class="campo"><label for="f_cnpj">CNPJ / CPF</label><input type="text" id="f_cnpj"></div>
+        <div class="campo"><label for="f_tipo">Tipo</label>
+          <select id="f_tipo">
+            <option value="fornecedor">Fornecedor</option>
+            <option value="parceiro">Parceiro</option>
+            <option value="prestador">Prestador</option>
+          </select></div>
+        <div class="campo"><label for="f_contato">Contato</label><input type="text" id="f_contato"></div>
+        <div class="campo"><label for="f_email">E-mail</label><input type="email" id="f_email"></div>
+        <div class="campo"><label for="f_telefone">Telefone</label><input type="text" id="f_telefone"></div>
+        <div class="campo"><label for="f_cidade">Cidade</label><input type="text" id="f_cidade"></div>
+        <div class="campo"><label for="f_uf">UF</label><input type="text" id="f_uf" maxlength="2"></div>
+      </div>
+      <div style="margin-top:12px"><label for="f_obs">Observacao</label><textarea id="f_obs"></textarea></div>
+      <div style="margin-top:14px; display:flex; gap:8px">
+        <button class="btn btn-primary" id="btnSalvar">Salvar</button>
+        <button class="btn btn-linha" id="btnCancelar">Cancelar</button>
+      </div>
+      <div class="msg" id="msgForm"></div>
+    </div>
+
+    <div class="card">
+      <div class="linha">
+        <div class="campo"><label for="busca">Buscar</label>
+          <input type="text" id="busca" placeholder="nome, fantasia ou contato"></div>
+        <button class="btn btn-linha" id="btnBuscar">Buscar</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="barra-lista">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><input id="b4232q" type="search" placeholder="Buscar nesta lista…" oninput="filtrarTabela('b4232q','grid','b4232n')"><span class="nota" id="b4232n"></span></div>
+      <button class="btn-baixar" onclick="baixarTabela('grid','parceiros')"><i class="bi bi-download"></i> Baixar</button>
+    </div>
+    <div class="card tabela" id="grid"><div class="vazio">Carregando…</div></div>
+  </main>
+</div>
+
+<script src="/painel/static/barra_status.js"></script>
+<script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/baixar_lista.js"></script>
+<script>
+const token = localStorage.getItem('fpsl_painel_token');
+if (!token) window.location.href = '/painel';
+montarSidebar('cadastros');
+function auth() { return { 'Authorization': 'Bearer ' + token }; }
+function authJson() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function msg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
+
+const CAMPOS = ['razao','fantasia','cnpj','tipo','contato','email','telefone','cidade','uf'];
+let editando = null;
+
+function doc(d) {
+  const s = String(d || '');
+  if (s.length === 14) return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  if (s.length === 11) return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  return s;
+}
+
+function abrirForm(p) {
+  editando = p ? p.id : null;
+  document.getElementById('formTitulo').textContent = p ? 'Editar parceiro' : 'Novo parceiro';
+  CAMPOS.forEach(k => { document.getElementById('f_' + k).value = (p && p[k]) || (k === 'tipo' ? 'fornecedor' : ''); });
+  document.getElementById('f_obs').value = (p && p.observacao) || '';
+  document.getElementById('msgForm').className = 'msg';
+  document.getElementById('cardForm').style.display = 'block';
+  document.getElementById('f_razao').focus();
+}
+function fecharForm() { document.getElementById('cardForm').style.display = 'none'; editando = null; }
+
+async function carregar() {
+  const q = new URLSearchParams();
+  const b = document.getElementById('busca').value.trim();
+  if (b) q.set('busca', b);
+  let d;
+  try {
+    const r = await fetch('/painel/api/cadastros/parceiros?' + q, { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d = await r.json();
+  } catch (e) { msg('Nao deu para ler a lista: ' + e.message, true); return; }
+  desenhar(d);
+}
+
+function desenhar(d) {
+  if (!d.linhas.length) {
+    document.getElementById('grid').innerHTML =
+      '<div class="vazio">Nenhum parceiro cadastrado ainda.</div>';
+    return;
+  }
+  document.getElementById('grid').innerHTML = `
+    <table><thead><tr>
+      <th>Nome</th><th>Tipo</th><th>Documento</th><th>Contato</th><th>Cidade</th><th>Estado</th><th></th>
+    </tr></thead><tbody>
+    ${d.linhas.map(l => `<tr>
+      <td><b>${esc(l.razao)}</b>${l.fantasia ? '<br><span class="nota">' + esc(l.fantasia) + '</span>' : ''}</td>
+      <td><span class="tag t-info">${esc(l.tipo)}</span></td>
+      <td class="mono">${esc(doc(l.cnpj))}</td>
+      <td>${esc(l.contato || '')}${l.email ? '<br><span class="nota">' + esc(l.email) + '</span>' : ''}</td>
+      <td>${esc(l.cidade || '')}${l.uf ? ' / ' + esc(l.uf) : ''}</td>
+      <td><span class="tag ${l.ativo ? 't-ativa' : 't-fora'}">${l.ativo ? 'ativo' : 'inativo'}</span></td>
+      <td><button class="btn btn-mini" data-id="${l.id}">Editar</button></td>
+    </tr>`).join('')}
+    </tbody></table>
+    <div class="nota" style="padding:10px 12px; border-top:1px solid var(--border)">
+      ${d.mostrando} de ${d.total}${d.fora_do_teto ? ' — <b>' + d.fora_do_teto + ' fora do teto de ' + d.teto + '</b>' : ''}
+    </div>`;
+  document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
+    abrirForm(d.linhas.find(x => String(x.id) === b.dataset.id));
+  });
+}
+
+document.getElementById('btnNovo').onclick = () => abrirForm(null);
+document.getElementById('btnCancelar').onclick = fecharForm;
+document.getElementById('btnBuscar').onclick = carregar;
+document.getElementById('busca').addEventListener('keydown', e => { if (e.key === 'Enter') carregar(); });
+
+document.getElementById('btnSalvar').onclick = async (ev) => {
+  const corpo = { ativo: true };
+  CAMPOS.forEach(k => { corpo[k] = document.getElementById('f_' + k).value.trim(); });
+  corpo.observacao = document.getElementById('f_obs').value.trim();
+  if (editando) corpo.id = editando;
+  const m = document.getElementById('msgForm');
+  ev.target.disabled = true;
+  try {
+    const r = await fetch('/painel/api/cadastros/parceiros',
+                          { method:'POST', headers: authJson(), body: JSON.stringify(corpo) });
+    const d = await r.json();
+    /* 🚨 O 409 DIZ QUAL DOCUMENTO REPETIU, e a tela repassa o texto do
+       servidor em vez de inventar o seu: segunda tentativa cega e o que
+       acontece quando a recusa nao diz a causa. */
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    m.textContent = editando ? 'Parceiro atualizado.' : 'Parceiro cadastrado.';
+    m.className = 'msg msg-ok';
+    desenhar(d.lista);
+    fecharForm();
+    msg(editando ? 'Parceiro atualizado.' : 'Parceiro cadastrado.', false);
+  } catch (e) {
+    m.textContent = 'Nao gravou: ' + e.message; m.className = 'msg msg-erro';
+  } finally { ev.target.disabled = false; }
+};
+
+carregar();
+</script>
+</body>
+</html>

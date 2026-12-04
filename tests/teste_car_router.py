@@ -195,7 +195,12 @@ checar("e NAO o de producao", False, storage.DB_PATH.endswith("data/fpsl.db"))
 # 🆕 03/11, blocos G1-G5: 27 rotas. As 6 novas sao GET /variavel ·
 # GET /os/{numero_os} · GET /gerar · GET /gerar.csv · POST /gerar/fechar ·
 # GET /gerar/fechamentos.
-checar("o router subiu com as 27 rotas", 27, len(car_router.router.routes))
+# 🆕 03/12, P8: 29 rotas. As 2 novas sao GET /conferencia/competencias e
+# GET /conferencia/{competencia} -- a conferencia do que a CAR_1.2 geraria
+# contra o que a planilha diz. ⚠️ Elas entraram no FIM do arquivo de propósito:
+# o router ja tem rotas com parametro de caminho, e no FastAPI a ordem de
+# declaracao decide quem atende.
+checar("o router subiu com as 29 rotas", 29, len(car_router.router.routes))
 
 # 🚨 TODA ROTA NOVA ENTRA SOB A MESMA TRANCA DE ABA. Rota solta sem a
 # dependência do router seria a porta aberta que o `requer_aba` existe para
@@ -205,10 +210,19 @@ for rota in car_router.router.routes:
            any(getattr(d.dependency, "__qualname__", "").startswith("requer_aba")
                for d in (rota.dependencies or [])))
 
-print("\n[1] a permissao exigida e `contas_receber`, e NAO `financeiro`")
-# 🚨 A decisão dele de 28/10 está aqui como teste, não como comentário: esta aba
-# cancela cobrança e precifica em lote, e `financeiro` é de quem confere OS.
-# Trocar a permissão sem decidir deixa este teste vermelho.
+print("\n[1] a permissao exigida e `financeiro` (E3, 03/12)")
+# 🚨 ESTE BLOCO FOI INVERTIDO EM 03/12, E A INVERSAO E O ASSUNTO. De 28/10 a
+# 03/12 ele provava o contrario -- "exige `contas_receber`, e NAO `financeiro`"
+# --, porque a decisao dele de 28/10 era essa: a aba cancela cobranca e
+# precifica em lote, e `financeiro` era de quem confere OS.
+#
+# 🔵 Em 03/12 ele decidiu a E3: *"por modulo, sem excecao -- quem recebe,
+# recebe todas"*. A permissao propria deixou de existir.
+#
+# ⚠️ O TESTE NAO FOI APAGADO, FOI VIRADO. Apagar deixaria a troca sem guarda
+# nenhuma: o valor de um `requer_aba` e texto, e texto errado abre para todo
+# mundo ou fecha para todo mundo, calado. Agora ele prende o lado novo -- e se
+# alguem devolver `contas_receber` a qualquer rota, fica vermelho.
 def abas_exigidas(dependencia) -> set:
     """As abas que um `requer_aba(...)` guarda, lidas da closure dele.
 
@@ -227,9 +241,9 @@ def abas_exigidas(dependencia) -> set:
 alvos = set()
 for d in (car_router.router.dependencies or []):
     alvos |= abas_exigidas(d.dependency)
-checar("o APIRouter exige contas_receber", True, "contas_receber" in alvos)
-checar("e nao exige financeiro", False, "financeiro" in alvos)
-# ⚠️ As rotas de escrita declaram `requer_aba("contas_receber")` outra vez na
+checar("o APIRouter exige financeiro", True, "financeiro" in alvos)
+checar("e `contas_receber` nao existe mais", False, "contas_receber" in alvos)
+# ⚠️ As rotas de escrita declaram `requer_aba("financeiro")` outra vez na
 # assinatura, e não por zelo: é dali que sai o USUÁRIO, e o autor do lançamento
 # vem do token. O fonte é conferido porque o `Depends` da assinatura não aparece
 # em `rota.dependencies` -- só o do router aparece.
@@ -239,7 +253,7 @@ fonte_router = (RAIZ / "fpsl_weso" / "painel" / "routers" / "car_router.py").rea
 # aba, LIGAR LACO e do dono. Qualquer OUTRA aba na assinatura derruba este
 # teste, que e exatamente o que ele existe para pegar.
 outras = (fonte_router.count('requer_aba("')
-          - fonte_router.count('requer_aba("contas_receber")'))
+          - fonte_router.count('requer_aba("financeiro")'))
 checar("so o PUT do interruptor pede outra aba", 1, outras)
 checar("e a outra aba e `config`", 1, fonte_router.count('requer_aba("config")'))
 

@@ -4,12 +4,18 @@ Prefixo: /painel/api/car
 Spec: `docs/fpsl/32_Contas_a_Receber.md`. Controle da frente:
 `C:\\Users\\Lenovo\\Desktop\\CAR_1.1_Financeiro_FPSL.md`.
 
-🚨 PERMISSÃO PRÓPRIA, `contas_receber`, por decisão dele em 28/10 — e não a
-`financeiro` que já existe. O motivo é medido, não estético: esta aba cancela
-cobrança e lança preço em **335 placas num clique**, e quem hoje tem
-`financeiro` confere OS e fecha pagamento de técnico. Reusar a aba daria esse
-poder de carona, sem ninguém decidir. Conceder a nova é ato dele, no modal de
-perfil, e é essa a vantagem.
+🚨 PERMISSÃO `financeiro` DESDE 03/12 (E3), e isto é uma REVOGAÇÃO, não uma
+arrumação. De 28/10 a 03/12 o router exigiu `contas_receber`, permissão só
+dele, pelo motivo medido de que esta aba cancela cobrança e lança preço em
+**335 placas num clique** enquanto quem tinha `financeiro` conferia OS e
+fechava pagamento de técnico. 🔵 Em 03/12 ele decidiu o contrário -- *"por
+módulo, sem exceção -- quem recebe, recebe todas"* --, e quem tem `financeiro`
+passou a alcançar este router. Em 03/12 isso era UMA conta (`Karla`), e ele
+confirmou sabendo disso.
+
+⚠️ O REGISTRO MANDA, NÃO ESTA LINHA. A permissão de cada tela está em
+`painel/telas.py`; o que o router faz é exigir a mesma. Divergir das duas
+deixaria a tela no menu e a chamada em 403 -- a porta trancada de 14/08.
 
 🚨 ESTE MÓDULO NÃO TEM REGRA DENTRO. Toda régua mora em `car_motor` (puro),
 `car_prefatura` (leitura) e `car_registro` (escrita). Aqui só entram: validação
@@ -52,7 +58,7 @@ log = logging.getLogger("fpsl.car_router")
 router = APIRouter(
     prefix="/painel/api/car",
     tags=["contas_receber"],
-    dependencies=[Depends(requer_aba("contas_receber"))],
+    dependencies=[Depends(requer_aba("financeiro"))],
 )
 
 
@@ -439,7 +445,7 @@ async def prefatura_csv(competencia: str | None = Query(None),
 
 @router.post("/prefatura/fechar")
 async def fechar_prefatura(corpo: dict | None = None,
-                           usuario: dict = Depends(requer_aba("contas_receber"))):
+                           usuario: dict = Depends(requer_aba("financeiro"))):
     """Registra em `car_leitura` que esta leitura do mês foi tirada, com autor.
 
     🚨 ESTA É A ÚNICA ESCRITA QUE NÃO É UM FATO DE DINHEIRO, e ela existe para
@@ -719,7 +725,7 @@ async def gerar_csv(competencia: str | None = Query(None),
 
 @router.post("/gerar/fechar")
 async def fechar_lote(corpo: dict | None = None,
-                      usuario: dict = Depends(requer_aba("contas_receber"))):
+                      usuario: dict = Depends(requer_aba("financeiro"))):
     """Fecha o lote da competência: grava em `car_leitura` com escopo `lote`.
 
     🚨 ISTO FECHA O ACHADO **A2** da auditoria de 28/10: a rota
@@ -882,7 +888,7 @@ async def mudar_interruptor_faturado(corpo: dict,
                                      _=Depends(requer_aba("config"))):
     """Liga/desliga a rotina diária.
 
-    🚨 LER EXIGE `contas_receber` (a tranca do router), MUDAR EXIGE `config` --
+    🚨 LER EXIGE `financeiro` (a tranca do router), MUDAR EXIGE `config` --
     a mesma régua do interruptor da `FIN_1.1`. Quem opera a cobrança não
     precisa ligar laço, e laço ligado por engano fala com o Harmonit todo dia.
     """
@@ -897,7 +903,7 @@ async def mudar_interruptor_faturado(corpo: dict,
 
 @router.post("/faturado/atualizar")
 async def atualizar_faturado(corpo: dict | None = None,
-                             usuario: dict = Depends(requer_aba("contas_receber"))):
+                             usuario: dict = Depends(requer_aba("financeiro"))):
     """O botão "atualizar agora": lê o Harmonit e refaz o espelho dos meses.
 
     🔵 REGRA DELE, 30/10: com a rotina **desligada** o botão é livre; **ligada**,
@@ -981,7 +987,7 @@ async def ler_semeadura(competencia: str | None = Query(None)):
 
 @router.post("/semear")
 async def semear(corpo: dict,
-                 usuario: dict = Depends(requer_aba("contas_receber"))):
+                 usuario: dict = Depends(requer_aba("financeiro"))):
     """Lança `PRECO` nos contratos escolhidos, com o valor que o Harmonit cobra.
 
     🚨 O CORPO DIZ **QUAIS**, NUNCA **QUANTO**. `termos` é uma lista de
@@ -1046,7 +1052,7 @@ async def semear(corpo: dict,
 # ─────────────────────────────────────────────────────────────────────────────
 @router.post("/termo/{termo_id}/preco")
 async def preco(termo_id: int, corpo: dict,
-                usuario: dict = Depends(requer_aba("contas_receber"))):
+                usuario: dict = Depends(requer_aba("financeiro"))):
     """A mensalidade passa a ser `valor` a partir de `competencia`.
 
     🚨 NÃO EXISTE "EDITAR PREÇO". Existe preço novo, com data, autor e motivo --
@@ -1074,7 +1080,7 @@ async def preco(termo_id: int, corpo: dict,
 
 @router.post("/termo/{termo_id}/cancelar")
 async def cancelar(termo_id: int, corpo: dict,
-                   usuario: dict = Depends(requer_aba("contas_receber"))):
+                   usuario: dict = Depends(requer_aba("financeiro"))):
     """Interrompe a COBRANÇA a partir da competência. Motivo obrigatório.
 
     🚨 NÃO MEXE EM PLACA. Rescisão de placa é evento da CTR e sai do documento.
@@ -1098,7 +1104,7 @@ async def cancelar(termo_id: int, corpo: dict,
 
 @router.post("/termo/{termo_id}/renovar")
 async def renovar(termo_id: int, corpo: dict,
-                  usuario: dict = Depends(requer_aba("contas_receber"))):
+                  usuario: dict = Depends(requer_aba("financeiro"))):
     """A vigência recomeça nesta competência."""
     comp = _competencia((corpo or {}).get("competencia"))
     por = _autor(usuario)
@@ -1118,7 +1124,7 @@ async def renovar(termo_id: int, corpo: dict,
 
 @router.post("/termo/{termo_id}/excecao")
 async def excecao(termo_id: int, corpo: dict,
-                  usuario: dict = Depends(requer_aba("contas_receber"))):
+                  usuario: dict = Depends(requer_aba("financeiro"))):
     """A negociação do mês: outro valor nesta competência, ou nada a cobrar.
 
     🚨 VALE SÓ NO MÊS LANÇADO (decisão de 28/10). Desconto permanente é `PRECO`
@@ -1145,7 +1151,7 @@ async def excecao(termo_id: int, corpo: dict,
 
 @router.post("/evento/{evento_id}/anular")
 async def anular(evento_id: int, corpo: dict,
-                 usuario: dict = Depends(requer_aba("contas_receber"))):
+                 usuario: dict = Depends(requer_aba("financeiro"))):
     """Anula um evento da CAR **sem apagá-lo**: o errado continua visível.
 
     ⚠️ Anular duas vezes responde 409, não 400: não é entrada inválida, é um
@@ -1166,7 +1172,7 @@ async def anular(evento_id: int, corpo: dict,
 
 @router.post("/lote/preco")
 async def lote_preco(corpo: dict,
-                     usuario: dict = Depends(requer_aba("contas_receber"))):
+                     usuario: dict = Depends(requer_aba("financeiro"))):
     """Um `PRECO` por contrato, para vários contratos de uma vez.
 
     `termos` é uma lista de `termo_id`; o CNPJ de cada um sai desta base, não do
@@ -1219,3 +1225,44 @@ async def lote_preco(corpo: dict,
         r["pedidos"] = len(ids)
         return r
     return await _exec(_grava)
+
+
+# ── P8: a conferencia CAR x planilha (03/12) ────────────────────────────────
+# 🔵 Pela D23 a CAR nao gera titulo: ela e contraprova do Harmonit. Contraprova
+# e mais exigente que cobranca -- so vale se bater com o que ja se cobra. Entao
+# esta lista de divergencias E o produto, nao uma checagem de seguranca.
+#
+# 🚨 A GERACAO VEM DE `car_prefatura.montar()`, o motor que a CAR_1.2 usa; a
+# regra inteira esta em `painel/car_conferencia.py`. Reescrever a regra aqui
+# daria uma conferencia que confere a minha copia contra a planilha, e passaria
+# verde no unico dia que importa: o dia em que as duas regras divergirem.
+
+@router.get("/conferencia/competencias")
+async def p8_competencias():
+    """As competencias que a planilha tem, e quantas linhas sao futuras."""
+    from .. import car_conferencia as cf
+    return await _exec(cf.competencias)
+
+
+@router.get("/conferencia/{competencia}")
+async def p8_conferencia(competencia: str, cnpj: str | None = Query(None)):
+    """O que a `CAR_1.2` geraria x o que a planilha diz, por cliente.
+
+    🚨 A LISTA NAO FILTRA PELO CORTE. A P8 exige que *"um cliente cuja soma
+    difere da parcela apareca na lista, nao passe"*; o corte de R$ 2,05 vira
+    uma CONTAGEM ao lado, e qual dos dois numeros a tela destaca e a
+    pendencia 11.
+
+    ⚠️ Os cinco desfechos vem nomeados: 📏 na competencia 2026-11, **268** dos
+    478 clientes caem em `fpsl_sem_preco` -- o FPSL tem as placas e nao tem o
+    preco. Jogar esses 268 no mesmo balaio de quem tem divergencia de dinheiro
+    manda olhar o lugar errado.
+    """
+    from .. import car_conferencia as cf
+    from .. import car_motor as motor
+    try:
+        motor.validar_competencia(competencia)
+    except Exception as e:
+        raise HTTPException(400, f"competencia invalida: {e}")
+    return await _exec(cf.conferir, competencia,
+                       cnpj=(cnpj or "").strip() or None)

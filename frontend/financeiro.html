@@ -96,6 +96,18 @@
                 border-bottom:1px solid var(--border); display:flex; justify-content:space-between;
                 align-items:center; gap:12px; position:sticky; top:0; z-index:2; }
   .modal-corpo { padding:20px; }
+  /* 🆕 03/12: a barra de busca e exportacao. ⚠️ `.barra-lista` e scoped
+     por tela como todo controle do painel; o nome nao existe noutra folha. */
+  .barra-lista { display:flex; justify-content:space-between; align-items:center;
+                 gap:12px; margin:0 0 12px; flex-wrap:wrap; }
+  .barra-lista input { font-family:inherit; font-size:16px; padding:8px 11px;
+                       border-radius:8px; border:1px solid var(--border);
+                       background:var(--card); color:var(--text); min-width:230px; }
+  .barra-lista .btn-baixar { font-family:inherit; font-size:.82rem; font-weight:600;
+                  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+                  background:var(--card); color:var(--text2); cursor:pointer;
+                  display:inline-flex; align-items:center; gap:6px; }
+  .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
   @media (max-width:760px) { .main { padding:18px 16px; } .modal { padding:0; } .modal-caixa { border-radius:0; } }
 </style>
 </head>
@@ -125,6 +137,10 @@
       <div class="msg" id="msg"></div>
     </div>
 
+    <div class="barra-lista">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><span class="nota"></span></div>
+      <button class="btn-baixar" onclick="baixarTabela('cardSerie','financeiro_serie')"><i class="bi bi-download"></i> Baixar</button>
+    </div>
     <div class="card tabela" id="cardSerie">
       <div class="vazio">Carregando…</div>
     </div>
@@ -133,10 +149,11 @@
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/baixar_lista.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
-montarSidebar('receita');
+montarSidebar('financeiro');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
 function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function showMsg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
@@ -147,9 +164,10 @@ function cent(txt) {
   return isNaN(n) ? 0 : n;
 }
 
-// 🚨 `null` na API vira "não sabemos" na tela, NUNCA R$ 0,00: zero afirma que
-// ninguém pagou, e em 02/12 a verdade é que o espelho do ERP está parado.
-function dinOuNada(v) { return v ? ('R$ ' + v) : 'não sabemos'; }
+// 🚨 `null` vira TRAVESSÃO, nunca R$ 0,00: zero afirmaria que ninguém pagou.
+// ⚠️ A palavra era "não sabemos" até 03/12. Ele pediu que saísse: a tela mostra
+// o dado, e explicação sobre o dado não é papel do cartão.
+function dinOuNada(v) { return v ? ('R$ ' + v) : '—'; }
 
 async function carregar() {
   try {
@@ -168,12 +186,13 @@ function pintarTopo(t) {
   const e = t.espelho || {};
   const ex = t.executado || {}, ag = t.agendado || {};
   const tiles = [
+    // ⚠️ O 3º campo de cada cartão é o pé. Ele carrega CONTAGEM ou
+    // COMPETÊNCIA -- fato medido --, nunca juízo sobre o dado.
     ['Executado · ' + (ex.competencia || '—'), dinOuNada(ex.total),
      (ex.linhas || 0) + ' linhas', ''],
     ['Agendado · ' + (ag.competencia || '—'), dinOuNada(ag.total),
-     'carnê, não previsão', 'color:var(--amber)'],
-    ['Recebido', (e.lido && e.rotina_ativa) ? '—' : 'não sabemos',
-     e.sincronizado_em ? ('espelho de ' + String(e.sincronizado_em).slice(0, 10)) : 'sem espelho', ''],
+     (ag.linhas || 0) + ' linhas', ''],
+    ['Recebido', dinOuNada(e.recebido), (e.linhas == null ? '' : e.linhas + ' linhas'), ''],
     ['Cobertura de preço', (t.cobertura == null ? '—' : t.cobertura + '%'),
      t.placas_cobraveis + ' de ' + (t.placas_ativas_na_ctr || 0) + ' ativas na CTR', ''],
   ];

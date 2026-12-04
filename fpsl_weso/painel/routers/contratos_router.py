@@ -492,6 +492,56 @@ async def cliente(cnpj: str):
     return await registro.ficha_do_cliente(cnpj_limpo)
 
 
+# ── As 3 telas de leitura do modulo (CTR_2.x, 03/12) ────────────────────────
+# Estrutura pedida por ele: Contratos > Resumo · Fichas Contratuais ·
+# Movimentacao · Auditoria. A `CTR_1.1` ja era Fichas Contratuais.
+#
+# 🚨 SO LEITURA. A regra inteira esta em `contratos_visao.py`, que recebe a
+# conexao e nao abre nenhuma: o dono da escrita continua sendo o motor de
+# eventos, e tela de resumo nao corrige o que esta medindo.
+
+async def _ler_visao(funcao, *a, **kw):
+    """Roda uma leitura de `contratos_visao` na conexao do registro."""
+    import asyncio
+    from .. import contratos_registro as reg
+
+    def _run():
+        with reg._connect() as conn:
+            return funcao(conn, *a, **kw)
+    return await asyncio.get_running_loop().run_in_executor(None, _run)
+
+
+@router.get("/visao/resumo")
+async def visao_resumo():
+    """Os numeros do modulo, medidos na hora. CTR_2.1."""
+    from .. import contratos_visao as visao
+    return await _ler_visao(visao.resumo)
+
+
+@router.get("/visao/movimentacao")
+async def visao_movimentacao(desde: str | None = Query(None),
+                             ate: str | None = Query(None),
+                             cnpj: str | None = Query(None),
+                             acao: str | None = Query(None)):
+    """O que se mexeu, por mes. CTR_2.2.
+
+    🚨 O MES SAI DA DATA DE ASSINATURA DO TERMO, nao de `criado_em`: 📏 os
+    12.132 eventos tem `criado_em` em 2026-10, que e a data da carga. E os
+    📏 3.772 eventos sem data de termo vem contados em `fora_do_grafico`,
+    porque grafico que descarta um terco dos dados calado mente.
+    """
+    from .. import contratos_visao as visao
+    return await _ler_visao(visao.movimentacao, desde=desde, ate=ate,
+                            cnpj=cnpj, acao=acao)
+
+
+@router.get("/visao/auditoria-por-cliente")
+async def visao_auditoria_por_cliente():
+    """Os achados somados por cliente -- com quem falar primeiro. CTR_2.3."""
+    from .. import contratos_visao as visao
+    return await _ler_visao(visao.auditoria_por_cliente)
+
+
 # ── Rotina de auditoria (C6) ─────────────────────────────────────────────────
 
 @router.get("/auditoria/interruptor")
@@ -571,3 +621,80 @@ async def achados(tipo: str | None = Query(None), limite: int = Query(200, le=20
         with reg._connect() as conn:
             return _ler(conn)
     return await asyncio.get_running_loop().run_in_executor(None, _run)
+
+
+# ── FASE 2: a ficha contratual — o que ELE decide, por contrato ────────────
+#
+# 🔵 Decisao 4 dele, 03/12: *"o campo dele manda, o medido fica a vista"*. Cada
+# leitura devolve a ficha **e** o retrato medido na base ao lado, e o medido
+# nunca e gravado nem usado como padrao.
+#
+# 🚨 A ficha e por CONTRATO, nao por termo: 📏 4.599 termos para 800 contratos,
+# porque aditivo e substituicao tem numero proprio.
+
+
+@router.get("/ficha-ligados")
+async def ficha_ligados(_=Depends(requer_aba("contratos"))):
+    """Quantos contratos tem pro rata ligado, e quais.
+
+    🚨 Existe para o Resumo poder DIZER que a regra vale para alguns, em vez de
+    a tela parecer que vale para todos. 📏 Hoje: **0** fichas gravadas em
+    **800** contratos da carteira.
+    """
+    from .. import contratos_ficha as ficha_mod
+    return await _ler_visao(ficha_mod.ligados)
+
+
+@router.get("/ficha/{cnpj}/{numero}")
+async def ler_ficha(cnpj: str, numero: str,
+                    _=Depends(requer_aba("contratos"))):
+    """A ficha do contrato, com o medido ao lado.
+
+    ⚠️ **Nunca 404.** Contrato sem ficha devolve o PADRAO marcado como
+    `gravada: false` -- 📏 e o caso de **todos os 800** hoje. Erro aqui
+    obrigaria a tela a tratar o estado normal como falha.
+    """
+    from .. import contratos_ficha as ficha_mod
+    doc = "".join(c for c in (cnpj or "") if c.isdigit())
+    return await _ler_visao(ficha_mod.ler, doc, (numero or "").strip())
+
+
+@router.put("/ficha/{cnpj}/{numero}")
+async def gravar_ficha(cnpj: str, numero: str, corpo: dict,
+                       usuario: dict = Depends(requer_aba("contratos"))):
+    """Grava a ficha e devolve o estado RELIDO.
+
+    🚨 **A resposta e releitura, nao eco.** Devolver o que recebi provaria so
+    que a rota foi chamada; a releitura prova que o banco mudou -- e `ok` sem
+    releitura ja custou uma escrita perdida.
+
+    🚨 **ISTO MUDA DINHEIRO.** Ligar o pro rata faz a proxima geracao fracionar
+    o valor das placas deste contrato que entrarem no meio do mes. Por isso a
+    recusa e explicita e com motivo, nunca um ajuste silencioso.
+    """
+    from .. import contratos_ficha as ficha_mod
+    doc = "".join(c for c in (cnpj or "") if c.isdigit())
+    num = (numero or "").strip()
+    if len(doc) not in (11, 14):
+        raise HTTPException(400, "CNPJ/CPF invalido.")
+    if not num:
+        raise HTTPException(400, "numero do contrato vazio")
+
+    def _gravar(conn):
+        # 🚨 CONTRATO FORA DA CARTEIRA NAO GANHA FICHA. A ficha existe para a
+        # geracao le-la, e a geracao resolve a placa pelo
+        # `carteira_placa.numero`: ficha de contrato que nao esta na carteira
+        # ficaria gravada **sem nunca ter efeito**, e a tela diria que o pro
+        # rata esta ligado. Tela que mente e defeito.
+        if not conn.execute(
+                "SELECT 1 FROM carteira_contrato WHERE cnpj = ? AND numero = ?",
+                (doc, num)).fetchone():
+            raise ValueError(
+                f"o contrato {num} nao esta na carteira deste cliente: a "
+                f"ficha nao teria efeito na geracao")
+        return ficha_mod.gravar(conn, doc, num, corpo,
+                                usuario.get("login") or "?")
+    try:
+        return await _ler_visao(lambda conn: _gravar(conn))
+    except ValueError as e:
+        raise HTTPException(400, str(e))

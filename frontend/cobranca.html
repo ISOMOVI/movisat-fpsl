@@ -140,7 +140,7 @@
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
-montarSidebar('cobranca');
+montarSidebar('financeiro');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
 function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function showMsg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
@@ -154,7 +154,7 @@ function cent(txt) {
 // 🚨 `null` vira "não sabemos", NUNCA R$ 0,00. Três das quatro macros desta
 // tela dependem do espelho do ERP, e ele está parado: zero afirmaria que
 // ninguém pagou.
-function dinOuNada(v) { return v ? ('R$ ' + v) : 'não sabemos'; }
+function dinOuNada(v) { return v ? ('R$ ' + v) : '—'; }
 
 async function carregar() {
   const comp = document.getElementById('comp').value;
@@ -175,9 +175,9 @@ function pintar(d) {
   const t1 = [
     ['O contrato diz', dinOuNada(d.contrato_diz), (d.linhas_do_mes || 0) + ' linhas'],
     ['O ERP cobrou', dinOuNada(d.erp_cobrou),
-     e.sincronizado_em ? ('espelho de ' + String(e.sincronizado_em).slice(0, 10)) : 'sem espelho'],
-    ['Recebido', dinOuNada(d.recebido), e.rotina_ativa ? 'rotina ligada' : 'rotina desligada'],
-    ['Em aberto', dinOuNada(d.em_aberto), 'depende do espelho'],
+     (e.linhas == null ? '' : e.linhas + ' linhas')],
+    ['Recebido', dinOuNada(d.recebido), ''],
+    ['Em aberto', dinOuNada(d.em_aberto), ''],
   ];
   document.getElementById('macro1').innerHTML = t1.map(function (x) {
     return '<div><div class="nota" style="text-transform:uppercase; letter-spacing:.03em; font-weight:600">'

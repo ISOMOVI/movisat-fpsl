@@ -349,6 +349,87 @@ def faturado_do_mes(conn, competencia: str) -> dict:
     }
 
 
+def fichas_dos_contratos(conn) -> dict:
+    """`{(cnpj, numero): ficha}` -- os campos que ELE decidiu, por contrato.
+
+    ⚠️ Tabela ausente devolve mapa vazio, e nao erro: `contrato_ficha` nasceu
+    em 03/12 e base antiga ou de teste pode nao ter passado por `criar()`.
+    Sem ficha, nenhum contrato rateia -- que e o padrao.
+    """
+    try:
+        linhas = conn.execute(
+            "SELECT cnpj, numero, pro_rata, pro_rata_base, aviso_previo_dias, "
+            "forma_pagamento, dia_pagamento FROM contrato_ficha").fetchall()
+    except Exception:
+        return {}
+    return {(c, n): {"pro_rata": bool(pr), "pro_rata_base": base,
+                     "aviso_previo_dias": apd, "forma_pagamento": fp,
+                     "dia_pagamento": dp}
+            for c, n, pr, base, apd, fp, dp in linhas}
+
+
+def contratos_das_placas(conn) -> dict:
+    """`{(cnpj, placa_chave): numero do contrato}`, pela CARTEIRA.
+
+    🚨 PELA CARTEIRA, E NAO PELO `termo_vigente` DA PLACA. 📏 Medido em 03/12:
+    o `termo_vigente` casa com um contrato da carteira em **1.310 de 2.815**
+    placas cobraveis (47%); o `carteira_placa.numero` casa em **1.650 de
+    1.650** COBRAVEL (100%). Pelo caminho errado, ligar o pro rata num contrato
+    nao faria efeito em metade das placas dele -- calado.
+    """
+    try:
+        linhas = conn.execute(
+            "SELECT cnpj, placa_chave, numero FROM carteira_placa").fetchall()
+    except Exception:
+        return {}
+    return {(c, k): n for c, k, n in linhas}
+
+
+def inicios_das_placas(conn) -> dict:
+    """`{(cnpj, placa_chave): [datas de inicio distintas, ordenadas]}`.
+
+    ⚠️ LISTA, NAO DATA. 📏 529 placas tem 2+ itens com data; em 5 delas as
+    datas sao DISTINTAS dentro do mesmo mes, e nessas nao ha resposta unica.
+    Devolver uma data so aqui obrigaria esta funcao a escolher, e a escolha
+    muda dinheiro -- ela pertence a quem compara com a competencia.
+    """
+    por_placa: dict = {}
+    for c, k, inicio in conn.execute(
+            "SELECT cnpj, placa_chave, inicio FROM contrato_item "
+            "WHERE inicio IS NOT NULL AND inicio <> ''"):
+        por_placa.setdefault((c, k), set()).add(str(inicio)[:10])
+    return {k: sorted(v) for k, v in por_placa.items()}
+
+
+def inicio_na_competencia(datas, competencia: str) -> dict:
+    """Qual data de inicio vale nesta competencia. `{"data", "motivo"}`.
+
+    🚨 A DATA QUE CAI NO MES, nunca a primeira da lista: 📏 152 placas tem
+    inicio em meses distintos (reentrada), e pegar a primeira rateria um mes
+    antigo em cima da competencia de hoje.
+
+    🚨 DUAS DATAS DISTINTAS NO MESMO MES = RECUSA, com motivo. 📏 Sao 5 placas,
+    3 cobraveis hoje. Escolher a mais cedo cobraria mais dias; a mais tarde,
+    menos. As duas sao decisao de dinheiro, e nao e minha -- a regra da casa e
+    dizer "nao sabemos" em vez de adivinhar.
+    """
+    if not datas:
+        return {"data": None, "motivo": "a placa nao tem data de inicio no "
+                                        "termo: nao da para ratear"}
+    no_mes = [d for d in datas if d[:7] == competencia]
+    if not no_mes:
+        # ⚠️ Nenhuma entrada neste mes: mes cheio, e isto e o caso normal de
+        # qualquer placa que ja estava la. A data mais recente vai junto para
+        # `dias_cobrados` concluir "antes da competencia" sozinho.
+        return {"data": max(datas), "motivo": None}
+    if len(no_mes) > 1:
+        return {"data": None,
+                "motivo": f"a placa tem {len(no_mes)} datas de inicio "
+                          f"distintas em {competencia} ({', '.join(no_mes)}): "
+                          f"nao da para dizer de qual dia ratear"}
+    return {"data": no_mes[0], "motivo": None}
+
+
 def eventos_por_termo(conn) -> dict:
     """Os eventos da CAR, por `termo_id`. Uma consulta."""
     por_termo: dict = {}
@@ -391,6 +472,12 @@ def montar(conn, competencia: str, cnpj: str | None = None,
     carteira = valores_da_carteira(conn)
     eventos_car = eventos_por_termo(conn)
     faturado = faturado_do_mes(conn, competencia)
+    # 🆕 FASE 2 (03/12): o que e preciso para o rateio proporcional. ⚠️ Lidos
+    # UMA vez, fora do laco: em 800 contratos e 2.138 placas, uma consulta por
+    # linha seriam milhares de idas ao banco por geracao.
+    fichas = fichas_dos_contratos(conn)
+    contrato_da_placa = contratos_das_placas(conn)
+    inicios = inicios_das_placas(conn)
 
     def _em_uso(chave):
         """`True/False/None`. 🚨 `None` NUNCA VIRA `False`: sem o cache da WESO
@@ -436,6 +523,27 @@ def montar(conn, competencia: str, cnpj: str | None = None,
                 v = motor.valor_da_placa(eventos, competencia, chave,
                                          valor_do_item=itens.get((doc, chave)),
                                          valor_carteira=carteira.get((doc, chave)))
+                # 🆕 FASE 2: rateia SO se a ficha daquele contrato pedir.
+                # 🚨 O contrato vem da CARTEIRA (100% de cobertura medida), nao
+                # do `termo_vigente` (47%). Sem ficha, sem pro rata, ou sem
+                # data utilizavel, o valor sai CHEIO e o motivo diz por que.
+                _num = contrato_da_placa.get((doc, chave))
+                _f = fichas.get((doc, _num)) if _num else None
+                if _f and _f["pro_rata"]:
+                    _ini = inicio_na_competencia(
+                        inicios.get((doc, chave)) or [], competencia)
+                    if _ini["data"] is None:
+                        rat = {"valor": v["valor"], "cheio": v["valor"],
+                               "rateado": False, "dias": None,
+                               "dias_no_mes": None, "motivo": _ini["motivo"]}
+                    else:
+                        rat = ratear(v["valor"], competencia,
+                                           _ini["data"],
+                                           base=_f["pro_rata_base"])
+                else:
+                    rat = {"valor": v["valor"], "cheio": v["valor"],
+                           "rateado": False, "dias": None, "dias_no_mes": None,
+                           "motivo": None}
                 linhas.append({
                     "tipo": "mensalidade",          # decisão 6: 1 por placa
                     "placa": sit.get("placa") or chave,
@@ -448,7 +556,16 @@ def montar(conn, competencia: str, cnpj: str | None = None,
                     # dentro do mês não aparecer só na soma.
                     "entrou_no_mes": chave in entrou,
                     "saiu_no_mes": chave in saiu,
-                    "valor": v["valor"],
+                    # 🆕 FASE 2 (03/12): o rateio proporcional, e ele
+                    # substitui `valor` de propósito -- e esse o campo que
+                    # `_somar` soma. O cheio fica em `valor_cheio`: fracionar
+                    # sem mostrar o cheio esconde a conta de quem confere.
+                    "valor": rat["valor"],
+                    "valor_cheio": rat["cheio"],
+                    "rateado": rat["rateado"],
+                    "rateio_dias": rat["dias"],
+                    "rateio_dias_no_mes": rat["dias_no_mes"],
+                    "rateio_motivo": rat["motivo"],
                     "fonte_do_valor": v["fonte"],
                     "motivo": v["motivo"],
                     # F3: a régua dele. `situacao_weso` carrega o NOME do que a
@@ -611,6 +728,54 @@ def _somar(clientes) -> str | None:
     if not achou:
         return None
     return f"{centavos // 100},{centavos % 100:02d}"
+
+
+def ratear(valor_texto, competencia: str, inicio,
+           base: str = motor.BASE_DIAS_DO_MES) -> dict:
+    """Fraciona o valor mensal pelos dias cobrados. So leitura, funcao pura.
+
+    🚨 MORA AQUI, E NAO NO `car_motor`, porque a conversao de dinheiro da casa
+    mora aqui (`_centavos`). `teste_car_motor` mede por AST que o motor importa
+    apenas `calendar`, `re` e `datetime` -- ele e aritmetica pura, sem camada de
+    leitura --, e a primeira versao desta funcao quebrou essa trava. A divisao
+    certa: o calendario (`dias_cobrados`) e do motor, o dinheiro e daqui.
+
+    Devolve `{"valor", "rateado", "dias", "dias_no_mes", "cheio", "motivo"}`.
+    `valor` sai em TEXTO brasileiro, como entrou.
+
+    🚨 `rateado=False` COM `valor` IGUAL AO QUE ENTROU e o caminho normal, e a
+    tela precisa dessa distincao: "nao rateou porque entrou dia 1" e "nao
+    rateou porque nao sei a data" levam a lugares diferentes, e as duas
+    devolvem o mesmo valor.
+
+    ⚠️ ARREDONDA UMA VEZ, NO FIM. Dividir em centavos inteiros e arredondar a
+    cada passo acumularia erro; e arredondar antes de multiplicar perderia os 4
+    decimais que `carteira_placa.valor_vigente` guarda (`'61,9745'`).
+    """
+    if base != motor.BASE_DIAS_DO_MES:
+        return {"valor": valor_texto, "rateado": False, "dias": None,
+                "dias_no_mes": None, "cheio": valor_texto,
+                "motivo": f"base de rateio desconhecida: {base!r}. O valor "
+                          f"vai CHEIO, sem adivinhar outra base"}
+
+    d = motor.dias_cobrados(competencia, inicio)
+    if not d["rateia"]:
+        return {"valor": valor_texto, "rateado": False, "dias": d["dias"],
+                "dias_no_mes": d["dias_no_mes"], "cheio": valor_texto,
+                "motivo": d["motivo"]}
+
+    centavos = _centavos(valor_texto)
+    if centavos is None:
+        return {"valor": valor_texto, "rateado": False, "dias": d["dias"],
+                "dias_no_mes": d["dias_no_mes"], "cheio": valor_texto,
+                "motivo": f"valor nao numerico, sem rateio: {valor_texto!r}"}
+
+    # A conta: centavos * dias / dias_no_mes, arredondando uma vez.
+    parte = int(round(centavos * d["dias"] / d["dias_no_mes"]))
+    return {"valor": f"{parte // 100},{parte % 100:02d}",
+            "rateado": True, "dias": d["dias"], "dias_no_mes": d["dias_no_mes"],
+            "cheio": valor_texto,
+            "motivo": f"{d['motivo']}: {d['dias']} de {d['dias_no_mes']} dias"}
 
 
 def somar_textos(valores) -> str | None:
