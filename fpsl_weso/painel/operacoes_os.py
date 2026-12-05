@@ -1066,6 +1066,79 @@ def montar_ressarcimento(body: MontarInput, perfil: dict,
     }]
 
 
+def montar_venda(body: MontarInput, perfil: dict,
+                 cliente_nome: str = "") -> list[dict]:
+    """UMA OS de entrega de material por termo de venda. 2026-12-04.
+
+    🔵 Ele, 04/12, dictou a descrição inteira: *"ENTREGA MATERIAL: 05 CARTÕES
+    RFID | VENDA 349 | MAGARIO DISTRIBUIDORA DE FRUTAS LTDA | O.S: 17197"*. O
+    `| O.S: nnnnn` do fim NÃO sai daqui: ele é anexado depois que o Harmonit
+    devolve o número (`numero_na_descricao`), porque antes disso o número não
+    existe.
+
+    🚨 SEM PLACA, E É A NATUREZA DELA. Uma venda entrega material; não há
+    veículo, não há comodato, não há financeira (a venda já é cobrada no
+    sistema de vendas -- o termo real traz "Boleto 09/12/2026 200,00", e pôr
+    cobrança aqui cobraria duas vezes).
+
+    🚨 UM ITEM POR TERMO, E MAIS DE UM É RECUSA, não escolha minha. 🔵 Decisão
+    dele, 04/12: *"Mais de 1 item no termo -> para e avisa"*. Escolher "o
+    primeiro" poria no cabeçalho um produto que o operador não viu.
+
+    📏 OS DOIS MATERIAIS SÃO OS DA OS REAL. A 17197 tem `n_materiais = 2`, e
+    `materiais_operacional([], ...)` produz exatamente dois: a linha do
+    Produto/Serviço do cabeçalho e o ENTREGA OS fixo. ⚠️ A ponte devolve só a
+    CONTAGEM, não as duas linhas -- então se a composição dela for outra, a
+    diferença aparece na primeira venda gerada, visível, e não calada.
+
+    ⚠️ O NOME DO PRODUTO SAI LITERAL DO TERMO. Ele escreveu "CARTÕES" e o termo
+    diz "CARTAO RFID": pluralizar seria inventar dado. O que se formata é só a
+    quantidade, com o zero à esquerda que ele escreveu ("05").
+    """
+    itens = list(body.itens or [])
+    if len(itens) != 1:
+        raise HTTPException(400,
+            "A Venda gera uma OS por termo, com UM item. Este termo tem "
+            f"{len(itens)} item(ns) — confira o documento. Qual produto vai no "
+            "cabeçalho é decisão de quem lê o termo, não minha.")
+    item = itens[0]
+    # 🚨 `parse_valor`, NÃO `parse_qtd`: a quantidade do termo vem "5,000" e o
+    # `parse_qtd` faz `int("5,000")`, que estoura e devolve ZERO -- a OS sairia
+    # "00 CARTAO RFID" sem erro nenhum.
+    quantidade = int(parse_valor(item.quantidade))
+    if quantidade <= 0:
+        raise HTTPException(400,
+            f"O item do termo ({item.descricao or 'sem descrição'}) está com "
+            f"quantidade {item.quantidade!r}, que não dá um número maior que "
+            "zero. Confira o documento antes de gerar.")
+    if not body.termo:
+        raise HTTPException(400,
+            "A Venda precisa do número da venda, que sai do termo. "
+            "🔵 Decisão dele, 04/12: o número vem do termo, sempre.")
+
+    partes = [f"{perfil['descricao_prefixo']}: {quantidade:02d} "
+              f"{item.descricao}".rstrip(),
+              f"VENDA {body.termo}"]
+    # ⚠️ CLIENTE VAZIO NÃO VIRA "None" NEM SEGMENTO VAZIO: a descrição fica mais
+    # curta. Escrever um separador sem conteúdo é a tela mentindo em miniatura.
+    if (cliente_nome or "").strip():
+        partes.append(cliente_nome.strip())
+    return [{
+        "cliente_id": body.cliente_id,
+        "placa": "", "veiculo": "",
+        "tipo_id": perfil["tipo_id"],
+        "problema_id": perfil["problema_id"],
+        "situacao_id": perfil.get("situacao_id", cfg.SITUACAO_NOVA_ID),
+        "produto_servico_id": body.produto_servico_id,
+        "prioridade_id": body.prioridade_id,
+        "tecnico_id": perfil.get("tecnico_id"),
+        "rotulo": "Venda (entrega de material)",
+        "checklist": perfil.get("checklist", ""),
+        "descricao": " | ".join(partes),
+        "materiais": materiais_operacional([], body.produto_servico_id),
+    }]
+
+
 # ── A montagem ───────────────────────────────────────────────────────────────
 
 def _op_por_placa(body: MontarInput, perfil: dict, p: PlacaOS,
@@ -1180,14 +1253,22 @@ def montar_transf_novo(body: MontarInput, perfil: dict, resolvidos: list[dict],
 def montar(body: MontarInput, perfil: dict, alocacao: list[list[dict]],
            itens_financeiro: list[dict], resolvidos: list[dict],
            seriais: dict | None = None, recipientes: dict | None = None,
-           dados: dict | None = None) -> list[dict]:
+           dados: dict | None = None, cliente_nome: str = "") -> list[dict]:
     """1 operação = 1 OS a criar. Devolve a lista completa, operacionais e
-    financeira, na ordem em que serão gravadas."""
+    financeira, na ordem em que serão gravadas.
+
+    🆕 04/12: `cliente_nome` existe só para a descrição da Venda, que ele
+    dictou com a razão social dentro. ⚠️ Ele vem RESOLVIDO PELO SERVIDOR, do
+    espelho do Harmonit, nunca da tela -- nome que viaja da tela é nome que
+    pode não ser o do `cliente_id` que vai na OS.
+    """
     seriais = seriais or {}
     recipientes = recipientes or {}
     dados = dados or {}
 
     # ── perfis agregados: uma OS por termo, não por placa ────────────────────
+    if perfil.get("venda"):
+        return montar_venda(body, perfil, cliente_nome)
     if perfil.get("hibrida"):
         return montar_ressarcimento(body, perfil, resolvidos, dados)
     if perfil.get("titularidade") == "novo":

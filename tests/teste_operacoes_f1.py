@@ -10,7 +10,7 @@ O que a F1 prende:
      seria dependência num arquivo com data de validade, e o defeito só
      apareceria no dia da remoção.
 
-  2. **Os 12 perfis existem (11 até 23/09) e são coerentes.** Perfil sem termo não pode exigir
+  2. **Os 14 perfis existem (11 até 23/09, 12 até 04/12) e são coerentes.** Perfil sem termo não pode exigir
      termo; perfil com recipiente tem de ter sufixo; `etapa_placas` só aceita
      os três valores conhecidos.
 
@@ -96,16 +96,28 @@ checar("e nenhuma folha das telas que vão sair",
        not any("gerar_os" in f or "cadastro_placas" in f for f in folhas),
        f"folhas: {folhas}")
 
-# ── 2. os 12 perfis ──────────────────────────────────────────────────────────
-print("\n[2] os 11 perfis")
+# ── 2. os 14 perfis ──────────────────────────────────────────────────────────
+print("\n[2] os 14 perfis")
 # 🆕 23/09: o 12º é o termo novo de transferência (com termo).
-checar("são 12", len(cfg.PERFIS) == 12, f"são {len(cfg.PERFIS)}")
-checar("9 com termo, 3 sem",
-       (len(cfg.com_termo()), len(cfg.sem_termo())) == (9, 3),
+# 🆕 04/12: o 13º é a Manutenção com Upgrade de tecnologia (sem termo, gêmea da
+# troca) e o 14º é a Venda (com termo -- o termo dela é o comprovante de venda).
+checar("são 14", len(cfg.PERFIS) == 14, f"são {len(cfg.PERFIS)}")
+checar("10 com termo, 4 sem",
+       (len(cfg.com_termo()), len(cfg.sem_termo())) == (10, 4),
        f"{len(cfg.com_termo())} / {len(cfg.sem_termo())}")
-checar("2 com recipiente", len(cfg.com_recipiente()) == 2)
+checar("3 com recipiente", len(cfg.com_recipiente()) == 3,
+       f"são {len(cfg.com_recipiente())}: {cfg.com_recipiente()}")
 
 for nome, p in cfg.PERFIS.items():
+    # 🚨 PERFIL SEM PLACA NÃO TEM ETAPA DE PLACA, e a Venda é o primeiro
+    # (04/12): ela entrega material, não mexe em veículo. Exigir etapa dela
+    # seria exigir cadastro de uma coisa que ela não faz -- e aceitar `None`
+    # para TODOS afrouxaria a trava dos outros 13.
+    if p.get("sem_placas"):
+        checar(f"{nome}: sem placas, e então sem etapa de placa",
+               bool(p.get("label")) and not p.get("etapa_placas"),
+               f"etapa_placas={p.get('etapa_placas')!r}")
+        continue
     checar(f"{nome}: tem label e etapa_placas",
            bool(p.get("label")) and p.get("etapa_placas") in cfg.ETAPA_PLACAS,
            f"etapa_placas={p.get('etapa_placas')!r}")

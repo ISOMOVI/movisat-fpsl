@@ -32,7 +32,8 @@ falha visível; id fixo apodreceria em silêncio, como o `tipo = 55`.
 import re
 import unicodedata
 
-from .pdf_extractor import _ler_paginas, _valor_ativo
+from .pdf_extractor import (_achar_linha_header_com_todos, _ler_paginas,
+                             _valor_ativo)
 
 # O rótulo, como fica depois de tirar acento, espaço e a duplicação de letras.
 ROTULO_TOTAL_MIGRACAO = "TOTALDAMIGRACAO"
@@ -344,5 +345,185 @@ def ler_termo_transf_novo(fonte) -> dict:
         "veiculos_sem_placa": sem_placa,
         "itens": itens,
         "termo_relacionado": termo_relacionado,
+        "avisos_extracao": avisos,
+    }
+
+
+# ── O COMPROVANTE DE VENDA (04/12) ──────────────────────────────────────────
+#
+# 🔵 Pedido dele, 04/12: *"Tambem precisamos de um novo tipo chamado 'Venda',
+# que será enviado o termo da venda"* · *"o campo produto ou serviço do
+# cabeçalho deve ser escolhido pelos dados do termo"*.
+#
+# 🚨 ESTE DOCUMENTO NÃO É TERMO DE CONTRATO, e é por isso que mora aqui: não
+# tem placa, não tem veículo, não tem comodato. Tem uma tabela de ITENS DE
+# PRODUTO e um cabeçalho com o número da venda.
+#
+# 📏 MEDIDO NO TERMO REAL (Venda 439, 02/12/2026, MAGARIO) com o MESMO
+# `pdfplumber` e o MESMO `_ler_paginas` da VPS. O que a medição derrubou da
+# minha primeira versão, e que teria subido quebrado:
+#
+#   1. O CABEÇALHO DOS ITENS ESTÁ NA LINHA 2, não na 0 -- a linha 0 é o
+#      cabeçalho da Movisat e a 1 é o bloco do cliente. Ler `tabela[0]` dava
+#      ZERO itens e `eh_termo_venda` dava False. Por isso aqui se usa o
+#      `_achar_linha_header_com_todos`, que já existe para exatamente isto.
+#   2. O PRIMEIRO CNPJ DO TEXTO É O DA MOVISAT (12.585.917/0001-84), não o do
+#      cliente. Pegar "o primeiro" trocava vendedor por comprador, calado. O
+#      documento do cliente se lê pelo RÓTULO `Documento:`.
+#   3. O NOME DO CLIENTE VEM PICADO entre rótulos de outros campos
+#      (`16 - MAGARIO DISTRIBUIDORA DE FRUTAS Pendente\nCliente: Nome
+#      Fantasia:...\nLTDA`). Remontá-lo seria inventar. **O nome não sai
+#      daqui**: a descrição da OS usa a razão social do CADASTRO, que é
+#      canônica e é exatamente o que ele dictou.
+#
+# 🚨 O NÚMERO VEM NUMA CÉLULA DE QUATRO LINHAS: `"Venda\n439\nData\n02/12/2026"`.
+# Rótulo e valor se leem DENTRO da célula, por posição de linha.
+# ⚠️ E É ESTE NÚMERO QUE VALE, não o do nome do arquivo: o arquivo dele se
+# chama "venda 349.pdf" e o documento diz **439**. Nome de arquivo não é dado.
+#
+# ⚠️ FRETE, VENDEDOR E CONDIÇÃO DE PAGAMENTO NÃO SÃO LIDOS: ele listou o que
+# quer na descrição da OS e nenhum deles está lá.
+
+_ITENS_VENDA_GRUPOS = ("CODIGO", "DESCRICAO", "QTDE")
+_ROTULO_VENDA_RE = re.compile(r"^\s*VENDA\s*$", re.IGNORECASE)
+_ROTULO_DATA_RE = re.compile(r"^\s*DATA\s*$", re.IGNORECASE)
+_SO_NUMERO_RE = re.compile(r"^\d+$")
+_DATA_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
+_QTDE_RE = re.compile(r"^\d+(?:[.,]\d+)?$")
+# 🚨 PELO RÓTULO, não pelo primeiro CNPJ do texto -- ver o item 2 acima.
+_DOCUMENTO_CLIENTE_RE = re.compile(
+    r"Documento\s*:?\s*(\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2})",
+    re.IGNORECASE)
+
+
+def _valor_sob_rotulo(celula, rotulo_re, valor_re) -> str | None:
+    """O valor que vem na LINHA DE BAIXO do rótulo, dentro da mesma célula.
+
+    🚨 `Venda\\n439\\nData\\n02/12/2026` é UMA célula. Procurar o número "em
+    algum lugar" dela acharia a data quando o número faltasse, e o inverso. A
+    posição relativa ao rótulo é o que amarra um ao outro.
+    """
+    linhas = [l.strip() for l in str(celula or "").split("\n")]
+    for i, linha in enumerate(linhas[:-1]):
+        if rotulo_re.match(linha) and valor_re.match(linhas[i + 1]):
+            return linhas[i + 1]
+    return None
+
+
+def _cabecalho_dos_itens(tabela) -> tuple[int, list[str]] | None:
+    """A linha do cabeçalho dos itens, onde ela estiver nas 4 primeiras."""
+    return _achar_linha_header_com_todos(tabela, *_ITENS_VENDA_GRUPOS)
+
+
+def eh_termo_venda(fonte) -> bool:
+    """O documento é um comprovante de venda?
+
+    🚨 OS DOIS JUNTOS: o rótulo `Venda` com número no cabeçalho **e** a tabela
+    de itens de produto. Só o rótulo faria qualquer PDF com a palavra "venda"
+    passar; só a tabela casaria com nota de outro sistema.
+    """
+    paginas = _ler_paginas(fonte)
+    if not paginas:
+        return False
+    tem_numero = any(
+        _valor_sob_rotulo(c, _ROTULO_VENDA_RE, _SO_NUMERO_RE)
+        for p in paginas for t in p["tabelas"] if t
+        for l in t for c in (l or []))
+    if not tem_numero:
+        return False
+    return any(_cabecalho_dos_itens(t)
+               for p in paginas for t in p["tabelas"] if t)
+
+
+def ler_termo_venda(fonte) -> dict:
+    """Os campos do comprovante de venda, para o perfil `venda`.
+
+    Devolve `numero`, `data`, `cliente_documento` e `itens` (cada um com
+    `codigo`, `descricao`, `unidade`, `quantidade`, `valor_unitario`,
+    `valor_total`), mais `avisos_extracao`.
+
+    🚨 NENHUM ID DO HARMONIT SAI DAQUI, pela mesma régua de `itens_extras`: o
+    item sai com o CÓDIGO e a DESCRIÇÃO do termo, e quem diz qual produto do
+    Harmonit ele é é a busca no catálogo, na geração. Id fixo apodreceria
+    calado.
+    🚨 E NENHUM NOME DE CLIENTE: ver o item 3 do comentário acima.
+    """
+    paginas = _ler_paginas(fonte)
+    avisos: list[str] = []
+    numero = data = cliente_documento = None
+    itens: list[dict] = []
+
+    for pagina in paginas:
+        if cliente_documento is None:
+            m = _DOCUMENTO_CLIENTE_RE.search(pagina["texto"] or "")
+            if m:
+                cliente_documento = m.group(1)
+        for tabela in pagina["tabelas"]:
+            if not tabela:
+                continue
+            for linha in tabela:
+                for celula in (linha or []):
+                    if numero is None:
+                        numero = _valor_sob_rotulo(
+                            celula, _ROTULO_VENDA_RE, _SO_NUMERO_RE)
+                    if data is None:
+                        data = _valor_sob_rotulo(
+                            celula, _ROTULO_DATA_RE, _DATA_RE)
+
+            achado = _cabecalho_dos_itens(tabela)
+            if not achado:
+                continue
+            idx_cab, header = achado
+
+            def _coluna(marca: str) -> int | None:
+                return next((i for i, h in enumerate(header) if marca in h), None)
+
+            ic = _coluna("CODIGO")
+            idesc = _coluna("DESCRICAO")
+            iun = _coluna("UN")
+            iq = _coluna("QTDE")
+            iv = _coluna("VLR. UNIT")
+            it = _coluna("VLR TOTAL")
+
+            def _em(linha, idx):
+                return (_cel(linha[idx])
+                        if idx is not None and idx < len(linha) else "")
+
+            for linha in tabela[idx_cab + 1:]:
+                codigo = _em(linha, ic)
+                descricao = _em(linha, idesc)
+                if not codigo or not _SO_NUMERO_RE.match(codigo):
+                    # Linha de rodapé ("Vlr Bruto: ... Frete: ...") cai aqui e
+                    # é descartada sem aviso: ela não é item, e nunca foi.
+                    continue
+                quantidade = _em(linha, iq)
+                if not _QTDE_RE.match(quantidade or ""):
+                    # 🚨 APARECE, NÃO SOME (regra 13): item sem quantidade
+                    # legível é item que pode não entrar na OS.
+                    avisos.append(
+                        f"O item {codigo} ({descricao or 'sem descrição'}) está "
+                        "com a quantidade ilegível no termo. Confira o "
+                        "documento antes de gerar.")
+                    continue
+                itens.append({
+                    "codigo": codigo,
+                    "descricao": descricao,
+                    "unidade": _em(linha, iun),
+                    "quantidade": quantidade,
+                    "valor_unitario": _em(linha, iv),
+                    "valor_total": _em(linha, it),
+                })
+
+    if numero is None:
+        avisos.append("Não achei o número da venda no termo.")
+    if not itens:
+        avisos.append(
+            "Não achei nenhum item de produto no termo. A OS de Venda precisa "
+            "do item para escolher o produto do cabeçalho.")
+    return {
+        "numero": numero,
+        "data": data,
+        "cliente_documento": cliente_documento,
+        "itens": itens,
         "avisos_extracao": avisos,
     }

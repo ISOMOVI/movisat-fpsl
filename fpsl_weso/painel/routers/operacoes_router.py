@@ -34,6 +34,22 @@ from pathlib import Path
 # somente-leitura: quem escreve é o cron, e a troca lá é atômica -- leitor
 # nunca vê meio caminho.
 CACHE_HARMONIT = Path("/home/claude/harmonit_cache/harmonit.db")
+# 🆕 04/12: o banco do próprio FPSL, onde vive o espelho `harmonit_clientes`.
+#
+# 🚨 VEM DO `storage`, NÃO RECALCULADO AQUI. Montar o caminho com
+# `parents[n]` daria um erro silencioso: o `storage.py` fica um nível acima
+# deste arquivo, então o `n` certo não é o óbvio -- e caminho errado em SQLite
+# com `mode=ro` não cria arquivo nenhum, só falha a leitura e o nome do cliente
+# sairia vazio para sempre, sem ninguém ver erro.
+#
+# ⚠️ É FUNÇÃO, NÃO CONSTANTE, e isso não é estilo: constante aqui é avaliada
+# ANTES da linha que importa o `storage`, lá embaixo -- foi exatamente o
+# `NameError` que isto derrubou.
+#
+# ⚠️ E NÃO É O `CACHE_HARMONIT` acima: aquele é o cache diário de VEÍCULOS, em
+# outro arquivo e com outro esquema. Ler clientes de lá devolveria vazio sempre.
+def _banco_do_fpsl():
+    return storage.DB_PATH
 
 from fastapi import (APIRouter, Depends, File, HTTPException, Query,
                      Request, UploadFile)
@@ -46,6 +62,7 @@ from .. import operacoes_conferencia as conf
 from .. import operacoes_espera as esp
 from .. import operacoes_registro as reg
 from .. import operacoes_rotina as rot
+from ... import storage
 from ...client import weso_get, weso_post
 from ...harmonit_client import harmonit_get, harmonit_post
 from ... import placas as regra_placa
@@ -137,6 +154,24 @@ async def extrair(pedido: Request,
         # e no 8880) e a etapa 3 trava sem dizer por quê -- então o perfil
         # errado é recusado aqui, com o nome do certo. E o contrário também:
         # termo velho no perfil novo leria três tabelas que não existem.
+        # 🆕 04/12: A VENDA TEM LEITOR PRÓPRIO, pelo mesmo motivo do termo novo
+        # de transferência: o extrator compartilhado não conhece o termo de
+        # venda. Lido por ele, dá ZERO item -- e a etapa seguinte travaria sem
+        # dizer por quê. Então o perfil errado é recusado AQUI, com o nome do
+        # certo, nos dois sentidos.
+        eh_venda = extracao.eh_termo_venda(io.BytesIO(conteudo))
+        if p.get("venda") and not eh_venda:
+            raise HTTPException(400,
+                "Este documento não é um termo de venda (não achei o cabeçalho "
+                "de itens com CÓDIGO, DESCRIÇÃO e QTDE). Escolha o tipo de "
+                "operação do documento.")
+        if eh_venda and not p.get("venda"):
+            certo = next((q["label"] for q in cfg.PERFIS.values()
+                          if q.get("venda")), "Venda")
+            raise HTTPException(400,
+                f"Este documento é um termo de VENDA. Escolha {certo!r} no "
+                f"tipo de operação.")
+
         eh_novo = extracao.eh_termo_transf_novo(io.BytesIO(conteudo))
         if p.get("leitor_proprio") and not eh_novo:
             raise HTTPException(400,
@@ -148,8 +183,12 @@ async def extrair(pedido: Request,
             raise HTTPException(400,
                 f"Este documento é o termo NOVO de transferência. Escolha "
                 f"\"{certo}\" no tipo de operação.")
-        campos = (extracao.ler_termo_transf_novo(io.BytesIO(conteudo))
-                  if eh_novo else extrair_campos(io.BytesIO(conteudo), perfil))
+        if p.get("venda"):
+            campos = extracao.ler_termo_venda(io.BytesIO(conteudo))
+        elif eh_novo:
+            campos = extracao.ler_termo_transf_novo(io.BytesIO(conteudo))
+        else:
+            campos = extrair_campos(io.BytesIO(conteudo), perfil)
     except HTTPException:
         raise
     except Exception as exc:
@@ -162,6 +201,15 @@ async def extrair(pedido: Request,
                       arquivo.filename, perfil, len(conteudo),
                       type(exc).__name__)
         raise HTTPException(422, f"Não foi possível ler o PDF: {exc}")
+
+    # ---- A VENDA SAI AQUI, e não segue para a lógica de placa ---------------
+    #
+    # 🚨 VENDA NÃO TEM VEÍCULO. O perfil é `sem_placas`, e todo o resto deste
+    # endpoint fala de placa, par de placas, modelo e conferência contra o que o
+    # termo declara. Passar a Venda por ali devolveria "0 veículos" num
+    # documento que não tem nenhum -- e o operador leria isso como defeito.
+    if p.get("venda"):
+        return await _extrair_venda(campos, avisos_extras)
 
     # 🚨 O QUE SÓ ESTA ABA LÊ. Vive em `operacoes_extracao` e NÃO no
     # `pdf_extractor`, que é compartilhado com a tela velha de Gerar OS e com o
@@ -299,6 +347,61 @@ async def extrair(pedido: Request,
 
 
 # ── etapa 2: o cliente ───────────────────────────────────────────────────────
+
+async def _nome_do_cliente(cliente_id) -> str:
+    """A razão social do cliente, pelo id do Harmonit. Vazio quando não sei.
+
+    🔵 04/12: a descrição da Venda que ele ditou leva o nome do cliente dentro
+    (*"... | VENDA 349 | MAGARIO DISTRIBUIDORA DE FRUTAS LTDA | O.S: 17197"*).
+
+    🚨 RESOLVIDO AQUI, NO SERVIDOR, e nunca aceito da tela. O `cliente_id` é o
+    que vai gravado na OS; se o nome viajasse da tela, bastaria a tela estar com
+    um cliente antigo em memória para a OS sair com o `cliente_id` de um e o
+    nome de outro -- e nada acusaria, porque os dois campos são texto livre no
+    Harmonit.
+
+    📏 Medido em 04/12: `harmonit_clientes` tem 960 linhas e é o espelho do
+    cadastro do ERP, carregado pela mesma rotina que o módulo Cadastros usa.
+
+    ⚠️ VAZIO É RESPOSTA VÁLIDA, não erro. `montar_venda` só acrescenta o nome à
+    descrição quando ele existe: a OS sai sem o nome, o que é honesto, em vez de
+    sair com "None" no meio da frase ou de a geração falhar por causa de um
+    espelho que não tem aquele cliente.
+    """
+    if not cliente_id:
+        return ""
+    try:
+        with sqlite3.connect(f"file:{_banco_do_fpsl()}?mode=ro", uri=True) as c:
+            r = c.execute("SELECT nome FROM harmonit_clientes WHERE id = ?",
+                          (str(cliente_id),)).fetchone()
+    except Exception as exc:
+        log.info("operacoes: nome do cliente %s indisponivel no espelho: %s",
+                 cliente_id, exc)
+        r = None
+    if r and (r[0] or "").strip():
+        return r[0].strip()
+
+    # 🚨 A RESERVA AO VIVO existe porque o espelho é diário: cliente cadastrado
+    # hoje à tarde não está lá, e a Venda de hoje é justamente a do cliente que
+    # acabou de comprar. ⚠️ Falha de rede devolve vazio, não estoura: a OS sai
+    # sem o nome em vez de a geração morrer.
+    try:
+        r = await harmonit_get("/Cliente/ObterClientePorId",
+                               params={"id": cliente_id})
+    except Exception as exc:
+        log.info("operacoes: nome do cliente %s nao veio do Harmonit: %s",
+                 cliente_id, exc)
+        return ""
+    d = r.get("data", r) if isinstance(r, dict) else r
+    if isinstance(d, list):
+        d = d[0] if d else {}
+    if not isinstance(d, dict):
+        return ""
+    for campo in ("nome", "razaoSocial", "razao_social", "nomeRazaoSocial"):
+        if (d.get(campo) or "").strip():
+            return d[campo].strip()
+    return ""
+
 
 async def _no_harmonit(doc: str) -> dict | None:
     """Cliente por CNPJ/CPF no Harmonit, ou None.
@@ -836,6 +939,100 @@ async def _lista_do_harmonit(path: str) -> list[dict] | None:
     return list(d or [])
 
 
+def _achar_por_codigo(lista: list[dict], codigo: str) -> dict | None:
+    """O produto cujo CÓDIGO é o do termo, ou None.
+
+    🔵 Decisão dele, 04/12: *"busca pelo código do termo"*, com a nota *"se nao
+    encontrar, operador escolhe na tela mas informa ele"*.
+
+    🚨 COMPARA TEXTO NORMALIZADO, NÃO NÚMERO. O termo traz `300031`, e o
+    Harmonit já devolveu código como texto com zero à esquerda em outras listas
+    desta aba. `int()` nos dois lados estouraria num código com letra, e
+    comparar `"300031" == 300031` dá False calado -- que é o defeito de sempre:
+    a busca não acha, ninguém vê erro, e o operador escolhe na mão achando que
+    o termo não tinha código.
+    """
+    alvo = str(codigo or "").strip().lstrip("0").upper()
+    if not alvo:
+        return None
+    for x in lista:
+        for campo in ("codigo", "codigoProduto", "codigo_produto", "sku"):
+            bruto = x.get(campo)
+            if bruto is None:
+                continue
+            if str(bruto).strip().lstrip("0").upper() == alvo:
+                return x
+    return None
+
+
+async def _extrair_venda(campos: dict, avisos: list[str]) -> dict:
+    """A etapa 1 da Venda: o que o termo diz, e qual produto casou.
+
+    🚨 UM ITEM, SEMPRE. 🔵 Ele descreveu a OS com um produto e uma quantidade
+    (*"ENTREGA MATERIAL: 05 CARTÕES RFID | VENDA 349 | ..."*). Termo com dois
+    itens não tem resposta certa: escolher um seria eu decidindo o que vai na OS
+    do cliente. Então PARA e avisa.
+
+    ⚠️ NÃO ESCREVE NADA e não cruza cliente -- mesma régua do resto do
+    endpoint: a etapa 2 pede o cliente quando chegar nela.
+    """
+    itens = list(campos.get("itens") or [])
+    avisos = list(avisos)
+
+    if not itens:
+        raise HTTPException(422,
+            "Li o termo de venda e não achei nenhum item na tabela de "
+            "CÓDIGO / DESCRIÇÃO / QTDE. Confira o documento.")
+    if len(itens) > 1:
+        quais = ", ".join(f"{i.get('codigo')} {i.get('descricao')}"
+                          for i in itens[:4])
+        raise HTTPException(400,
+            f"Este termo tem {len(itens)} itens ({quais}). A OS de entrega "
+            "leva UM produto e uma quantidade — não escolho qual. Gere uma "
+            "venda por item, ou diga qual deve ir.")
+
+    item = itens[0]
+    produto = None
+    # 🚨 `None` É "A LISTA NÃO RESPONDEU", e não é o mesmo que "não achei".
+    # A primeira não autoriza dizer que o código não existe.
+    lista = await _lista_do_harmonit("/Produto/ObterProdutos")
+    if lista is None:
+        avisos.append(
+            "A lista de produtos do Harmonit não respondeu, então não pude "
+            f"casar o código {item.get('codigo')!r} do termo. Escolha o produto "
+            "na tela.")
+    else:
+        achado = _achar_por_codigo(lista, item.get("codigo"))
+        if achado is None:
+            avisos.append(
+                f"Não achei no Harmonit nenhum produto com o código "
+                f"{item.get('codigo')!r} que está no termo "
+                f"({item.get('descricao')!r}). Escolha o produto na tela — e "
+                "vale conferir o cadastro, porque o código vem do documento.")
+        else:
+            produto = {"id": achado.get("id"),
+                       "codigo": achado.get("codigo"),
+                       "descricao": achado.get("descricao") or achado.get("nome")}
+
+    return {
+        "perfil": "venda",
+        # 🔵 *"Do termo, sempre"*: o número da venda sai do DOCUMENTO, não do
+        # nome do arquivo. ⚠️ No exemplo dele o arquivo se chama "venda 349" e o
+        # termo diz 439 -- e quem decide qual está certo é ele, não o código.
+        "termo": campos.get("numero"),
+        "data": campos.get("data"),
+        "cliente_documento": campos.get("cliente_documento"),
+        "item": item,
+        # 🚨 O QUE CASOU APARECE NA TELA. 🔵 *"operador escolhe na tela mas
+        # informa ele"*: sem mostrar qual produto casou, o operador gera a OS
+        # sem saber se o código do termo virou o produto certo.
+        "produto": produto,
+        "itens": [],
+        "sem_placas": True,
+        "avisos_extracao": avisos,
+    }
+
+
 def _achar_por_nome(lista: list[dict], nome: str) -> int | None:
     alvo = oos.norm_desc(nome)
     for x in lista:
@@ -999,6 +1196,38 @@ async def _preparar(body: "oos.MontarInput"):
     if body.perfil not in cfg.PERFIS:
         raise HTTPException(400, f"Tipo de operação desconhecido: {body.perfil}")
     perfil = cfg.PERFIS[body.perfil]
+
+    # ---- A VENDA NÃO PASSA PELA MÁQUINA DE CONTRATO -------------------------
+    #
+    # 🚨 DOIS MOTIVOS MEDIDOS, e cada um sozinho já bastaria:
+    #
+    #   1. `sem_placas`. A Venda é o único perfil sem veículo. A guarda logo
+    #      abaixo recusa lote sem placa, e `alocar_itens_por_placa` distribui
+    #      item POR PLACA -- sem nenhuma, não há onde alocar.
+    #   2. O item dela não é item de termo de contrato. `resolver_vinculos`
+    #      casa a descrição contra o catálogo de serviços para decidir
+    #      comodato, cobrança e vínculo. "CARTAO RFID" não é serviço
+    #      contratado: ele voltaria como PENDENTE, e a tela mandaria o operador
+    #      consertar um vínculo que não existe.
+    #
+    # ⚠️ O CABEÇALHO CONTINUA SENDO RESOLVIDO PELO NOME, igual a todos os
+    # outros: é ele que impede o perfil de gravar um `tipo_id` que apodreceu no
+    # Harmonit, e a Venda não tem isenção disso.
+    if perfil.get("venda"):
+        cabecalho, avisos_cab = {}, []
+        if perfil.get("tipo_nome") or perfil.get("problema_nome"):
+            cabecalho, avisos_cab = await _resolver_cabecalho_por_nome(perfil)
+        return {"perfil": perfil, "alocacao": [], "itens_financeiro": [],
+                "resolvidos": [], "ctx": {"seriais": {}, "recipientes": {},
+                                          "dados": {}, "falhas": []},
+                "avisos": [oos.aviso(t) for t in avisos_cab],
+                "pendentes": [], "descartados": [], "ocultados": [],
+                "cabecalho": cabecalho,
+                # 🔵 A descrição que ele ditou leva a razão social do cliente.
+                # 🚨 RESOLVIDA PELO SERVIDOR, nunca pela tela: nome que viaja da
+                # tela pode não ser o do `cliente_id` que vai na OS.
+                "cliente_nome": await _nome_do_cliente(body.cliente_id)}
+
     if not body.placas:
         raise HTTPException(400, "Nenhuma placa foi informada.")
 
@@ -1087,7 +1316,10 @@ def _montar_tudo(body: "oos.MontarInput", pre: dict) -> list[dict]:
     operacoes = oos.montar(body, pre["perfil"], pre["alocacao"],
                            pre["itens_financeiro"], pre["resolvidos"],
                            pre["ctx"]["seriais"], pre["ctx"]["recipientes"],
-                           pre["ctx"]["dados"])
+                           pre["ctx"]["dados"],
+                           # 🆕 04/12: só a Venda usa; os outros 13 perfis
+                           # recebem vazio e nada muda para eles.
+                           pre.get("cliente_nome", ""))
     _aplicar_cabecalho(operacoes, pre["perfil"], pre["cabecalho"], body)
     # 🔵 17/11, DECISÃO DELE: *"nenhuma OS de retirada pode ter item de comodato
     # flegado"*. A regra mora no `operacoes_retirada` porque a tela velha

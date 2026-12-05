@@ -758,7 +758,60 @@ async function lerTermo() {
   }
 }
 
+/* ====== O QUE O TERMO DE VENDA DIZ, e qual produto casou ======
+   🚨 O PRODUTO QUE CASOU APARECE COM O CÓDIGO DO TERMO AO LADO. Mostrar só o
+   nome faria o operador acreditar no de-para sem poder conferi-lo -- e o
+   de-para é por CÓDIGO, que é o que ele escolheu: *"busca pelo código do
+   termo"*. */
+function desenharLeituraDaVenda(d) {
+  const it = d.item || {};
+  const partes = [`venda <strong>${escapeHtml(String(d.termo || '—'))}</strong>`];
+  if (d.data) partes.push(escapeHtml(String(d.data)));
+  if (d.cliente_documento) partes.push(`doc <code>${escapeHtml(String(d.cliente_documento))}</code>`);
+  if (it.quantidade) {
+    partes.push(`<strong>${escapeHtml(String(it.quantidade))}</strong> ` +
+                escapeHtml(String(it.descricao || 'item sem descrição')));
+  }
+  document.getElementById('leituraResumo').innerHTML = partes.join(' · ');
+
+  /* 🚨 ACHOU × NÃO ACHOU, e os dois dizem o código. Caixa vazia quando não
+     acha é indistinguível de "não fui ver". */
+  const alvo = document.getElementById('leituraNaoLidos');
+  if (d.produto && d.produto.id) {
+    alvo.innerHTML =
+      `<div class="msg bloco">` +
+      `<strong>Produto do cabeçalho:</strong> ` +
+      `${escapeHtml(String(d.produto.descricao || ''))} ` +
+      `<span class="nota">(código <code>${escapeHtml(String(it.codigo || '—'))}</code> ` +
+      `do termo → id ${escapeHtml(String(d.produto.id))} no Harmonit)</span>` +
+      `</div>`;
+  } else {
+    /* 🔵 *"operador escolhe na tela mas informa ele"*: o aviso do servidor já
+       traz o código que não casou, e o campo "Produto/Serviço do cabeçalho" da
+       etapa 2 é onde ele escolhe. A tela DIZ onde escolher -- senão o operador
+       lê "não achei" e não sabe o que fazer com isso. */
+    alvo.innerHTML =
+      `<div class="msg msg-erro bloco">` +
+      `<strong>Não casei o produto do termo.</strong> ` +
+      `Código do termo: <code>${escapeHtml(String(it.codigo || '—'))}</code>` +
+      (it.descricao ? ` — ${escapeHtml(String(it.descricao))}` : '') +
+      `<br>Escolha o produto no campo <em>Produto/Serviço do cabeçalho</em>, ` +
+      `na etapa seguinte.` +
+      `</div>`;
+  }
+}
+
 function desenharLeitura(d) {
+  /* ====== A VENDA NÃO TEM VEÍCULO (04/12) ======
+     🔵 Ele descreveu a Venda como *"será enviado o termo da venda"* → OS de
+     entrega de material, com UM produto e uma quantidade.
+
+     🚨 O RESUMO DE BAIXO CONTA VEÍCULO, e num termo de venda não há nenhum:
+     ele mostraria "0 veículo(s)" e nada do que importa -- nem o produto, nem a
+     quantidade, nem qual produto do Harmonit casou com o código do termo.
+     🔵 *"se nao encontrar, operador escolhe na tela mas informa ele"*: sem esta
+     tela o operador geraria a OS sem saber se o código virou o produto certo. */
+  if (d.perfil === 'venda') { desenharLeituraDaVenda(d); return; }
   const r = d.resumo || {};
   const partes = [`termo <strong>${escapeHtml(d.termo || '—')}</strong>`,
                   `<strong>${r.veiculos}</strong> veículo(s)`];

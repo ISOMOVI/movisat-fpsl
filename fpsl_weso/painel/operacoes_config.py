@@ -34,6 +34,25 @@ TIPO_CONTRATO_ID = 2
 SITUACAO_NOVA_ID = 38           # "Nova sollicitação" -- OS operacional
 SITUACAO_FINANCEIRO_ID = 15746  # OS financeira
 
+# "Pendente de ação da Movisat" -- uma das 17 colunas do painel da Operação.
+#
+# 🔵 DECISÃO DELE, 04/12, sobre o card do ressarcimento: *"nasce nos dois ja
+# disse, é hibirda o checklist é só para o card do OP. Mas como tem OS, a do OP
+# deve ir para 'pendente movisat'"*.
+#
+# 🚨 POR QUE A SITUAÇÃO DE NASCIMENTO MUDOU, e não a coluna do painel. O
+# checklist do card é chaveado pela situação REAL da OS (`checklist.do_card`,
+# migração 128: situação 16487 + problema 7524). Nascendo em 15746, os quatro
+# itens que ele pediu em 03/12 -- "Desativar placa na Weso / na Oficina /
+# Central 24h / Chip de Dados" -- nunca podiam aparecer: 📏 medido em 04/12, os
+# 4 modelos existem e `checklist_item` para 16487 é ZERO.
+#
+# ⚠️ A OS DEIXA DE CONSTAR COMO "Financeiro" NO HARMONIT, e isso é consequência
+# aceita por ele. O card do painel Financeiro continua nascendo -- o que passou
+# a levá-lo lá é `recebe_situacao` 16487 **com escopo de problema** 7524
+# (migração 130 do MoviZap), e não mais a situação sozinha.
+SITUACAO_PENDENTE_MOVISAT_ID = 16487
+
 FINANCEIRO_PROBLEMA_ID = 11701          # Problema "FINANCEIRO"
 FINANCEIRO_PRODUTO_SERVICO_ID = 606037  # serviço "FINANCEIRO" (cabeçalho)
 FINANCEIRO_TECNICO_ID = 9617            # técnico Karla Alves (só na financeira)
@@ -45,6 +64,30 @@ PRIORIDADE_NORMAL_ID = 382
 # ── Ids dos perfis novos (conferidos ao vivo em 2026-08-19) ──────────────────
 RESSARCIMENTO_SERVICO_ID = 48028   # serviço "RESSARCIMENTO" -- nome bate exato
 RESSARCIMENTO_PROBLEMA_ID = 7524   # problema "RESSARCIMENTO" -- nome bate exato
+
+# ── A Venda (04/12) ─────────────────────────────────────────────────────────
+# 📏 Os dois ids saíram da OS 17197, a venda real que ELE mandou usar de
+# modelo -- lidos ao vivo, não escolhidos por nome parecido.
+#
+# 🔵 ELE DECIDIU O PROBLEMA EM 04/12. Ele havia escrito *"Problema = 'VENDA'"*,
+# e o problema "VENDA" existe (10281); a OS real está em **ENTREGA MATERIAL**,
+# e a descrição que ele dictou começa com "ENTREGA MATERIAL:". Perguntado,
+# escolheu o da OS real -- *"ENTREGA MATERIAL (7549)"*.
+#
+# 🚨 `VENDA_TIPO_ID` NÃO É 1783, E O NOME NÃO É O QUE PARECIA. 📏 Medido no
+# catálogo do ERP (`tipos_os`, 04/12): **1783 = "Solicitação de Cliente"** e
+# **1784 = "Ordem de Serviço"**. "Solicitação do Cliente", que ele escreveu,
+# NÃO EXISTE no catálogo -- o nome dele casa com o 1783, e a OS real usa o 1784.
+# 🔵 Perguntado em 04/12 com os dois nomes medidos à vista, ele escolheu o
+# **1784**, o da OS real.
+# ⚠️ Eu havia afirmado que 1784 se chamava "Solicitação do Cliente". Era falso,
+# e a correção está aqui para ninguém a refazer pelo nome.
+#
+# ⚠️ NÃO HÁ `VENDA_SERVICO_ID`, de propósito: o produto do cabeçalho sai do
+# CÓDIGO DO ITEM DO TERMO, por busca no catálogo do Harmonit (decisão dele,
+# 04/12). Id fixo aqui faria toda venda sair com o mesmo produto, calada.
+VENDA_TIPO_ID = 1784       # "Solicitação do Cliente" (não é o 1783)
+VENDA_PROBLEMA_ID = 7549   # problema "ENTREGA MATERIAL"
 
 # 🚨 PENDENTE DO USUÁRIO, E FALHA ALTO DE PROPÓSITO.
 #
@@ -595,6 +638,42 @@ PERFIS = {
         "libera_serie": True,
         "descricao_template": "MANUTENÇÃO COM TROCA: {placa} | {veiculo} | SAIRÁ: {serie} ({modelo_saida}) | ENTRARÁ: {serie_entrada} ({modelo})",
     },
+    # ── 13. MANUTENÇÃO COM UPGRADE DE TECNOLOGIA (04/12) ─────────────────────
+    #
+    # 🔵 Pedido dele, 04/12: *"É identico ao 'Manutenção com troca', porém, no
+    # texto que vai na descrição deve ir 'Manutenção com Upgrade'"*.
+    #
+    # 🚨 IDÊNTICO QUER DIZER IDÊNTICO: tipo 1783, problema 7384, produto
+    # MANUTENÇÃO, uma OS por placa, recipiente criado pela tela, sem termo, sem
+    # flags, sem financeira, série liberada no fim. Nada aqui é escolha minha
+    # além das DUAS linhas que ele nomeou -- `label` e `descricao_template`.
+    #
+    # ⚠️ O SUFIXO É O ÚNICO EXTRA, e é para não colidir no NOME do recipiente:
+    # a mesma placa em manutenção e em upgrade geraria dois recipientes com o
+    # mesmo nome. A `placa_teste_descricao` fica **"MANUTENCAO"**, igual à da
+    # troca, de propósito: mudá-la mudaria a força da trava, que é regra dele e
+    # já está documentada como fraca no perfil acima.
+    "manutencao_upgrade": {
+        "checklist": CHECKLIST_MANUTENCAO_TROCA,
+        "label": "Manutenção com Upgrade de tecnologia",
+        "tipo_nome": "Solicitação de Cliente",
+        "tipo_id": 1783,
+        "problema_nome": "MANUTENÇÃO",
+        "problema_id": 7384,
+        "produto_servico_nome": "MANUTENÇÃO",
+        "os_por_placa": 1,
+        "etapa_placas": "cria",
+        "sem_termo": True,
+        "sem_flags": True,
+        "sem_financeira": True,
+        "numero_na_descricao": True,
+        "placa_teste_sufixo": "-UPGRADE",
+        "recipiente_so_weso": True,
+        "placa_teste_descricao": "MANUTENCAO",
+        "modelo_origem": "placa_teste",
+        "libera_serie": True,
+        "descricao_template": "MANUTENÇÃO COM UPGRADE: {placa} | {veiculo} | SAIRÁ: {serie} ({modelo_saida}) | ENTRARÁ: {serie_entrada} ({modelo})",
+    },
 
     # ── 10 e 11 — ressarcimento (novos em 19/08) ──────────────────────────────
     # 🚨 HÍBRIDA: COBRANÇA + OFICINA, SEM COMODATO. Não confundir com a híbrida
@@ -617,7 +696,8 @@ PERFIS = {
         "sem_termo": True,
         "agregada": True,
         "hibrida": True,          # cobrança + oficina na mesma OS
-        "situacao_id": SITUACAO_FINANCEIRO_ID,
+        # 🔵 04/12: 16487, não 15746 -- ver o comentário da constante.
+        "situacao_id": SITUACAO_PENDENTE_MOVISAT_ID,
         "tecnico_id": FINANCEIRO_TECNICO_ID,
         # Valor nasce zero e o operador digita. Zero mantém `cobrar`
         # DESMARCADO, pela regra 4 -- sem exceção (usuário, 19/08).
@@ -640,13 +720,58 @@ PERFIS = {
         "etapa_placas": "confere",
         "agregada": True,
         "hibrida": True,
-        "situacao_id": SITUACAO_FINANCEIRO_ID,
+        # 🔵 04/12: 16487, não 15746 -- ver o comentário da constante.
+        "situacao_id": SITUACAO_PENDENTE_MOVISAT_ID,
         "tecnico_id": FINANCEIRO_TECNICO_ID,
         # Aqui o valor final vem do termo, não é digitado.
         "valor_do_termo": True,
         "desativa_apos_oficina": True,
         "modelo_origem": "placa",
         "descricao_prefixo": "RESSARCIMENTO",
+    },
+    # ── 15. VENDA (04/12) ────────────────────────────────────────────────────
+    #
+    # 🔵 Pedido dele, 04/12: *"Tambem precisamos de um novo tipo chamado
+    # 'Venda', que será enviado o termo da venda; tipo dela é 'Solicitação do
+    # Cliente' -- Problema = ... o campo produto ou serviço do cabeçalho deve
+    # ser escolhido pelos dados do termo"*.
+    #
+    # 🚨 É O PRIMEIRO PERFIL SEM PLACA, e isso é a natureza dele: uma venda
+    # entrega MATERIAL (5 cartões RFID), não mexe em veículo. Por isso
+    # `sem_placas` e `agregada`: UMA OS por termo, e o laço por placa de
+    # `montar` nunca a vê -- ela sai pelo `montar_venda`, como a híbrida do
+    # ressarcimento sai pelo `montar_ressarcimento`.
+    #
+    # 🚨 SEM `produto_servico_id` FIXO. O cabeçalho vem do CÓDIGO do item do
+    # termo, buscado no catálogo do Harmonit na extração. 🔵 E a nota dele,
+    # 04/12, para quando a busca falha: *"se nao encontrar, operador escolhe na
+    # tela mas informa ele"* -- a tela avisa qual código não casou e pede a
+    # escolha; a geração não adivinha.
+    #
+    # ⚠️ SEM FINANCEIRA: a venda já é cobrada no sistema de vendas (o termo real
+    # traz "Boleto 09/12/2026 200,00"). Pôr item de cobrança aqui cobraria duas
+    # vezes.
+    # ⚠️ `numero_na_descricao` porque ele dictou `| O.S: 17197` no fim da linha,
+    # e o número só existe DEPOIS que o Harmonit cria a OS.
+    "venda": {
+        "checklist": "",
+        "label": "Venda",
+        # 📏 O nome é o do catálogo do ERP, não o que eu supus: 1784 é
+        # "Ordem de Serviço". Ver o comentário de `VENDA_TIPO_ID`.
+        "tipo_nome": "Ordem de Serviço",
+        "tipo_id": VENDA_TIPO_ID,
+        "problema_nome": "ENTREGA MATERIAL",
+        "problema_id": VENDA_PROBLEMA_ID,
+        "os_por_placa": 1,
+        "etapa_placas": None,
+        "sem_placas": True,
+        "venda": True,
+        "agregada": True,
+        "sem_flags": True,
+        "sem_financeira": True,
+        "numero_na_descricao": True,
+        "situacao_id": SITUACAO_NOVA_ID,
+        "descricao_prefixo": "ENTREGA MATERIAL",
     },
 }
 
