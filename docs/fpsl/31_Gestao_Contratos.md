@@ -1350,3 +1350,21 @@ A varredura é `tests/conferir_prosa_na_tela.py`:
 aprovados; elas pedem **código de tela novo**, **permissão própria** e movem as
 contagens exatas de `teste_perfis` e `teste_barra_status` — que se medem, nunca
 se copiam.
+
+## 08/12/2026 — as quatro telas de Contratos no padrão novo
+
+🔵 Dele: o padrão da proposta 3 do mockup em Cadastros, Contratos e Financeiro
+(ver `docs/fpsl/35_Cadastros_e_Padrao_de_Tela.md`), *"Nenhuma delas precisam dos
+comentários mais"* e *"todos os botões de subir termo direciona para tela de
+'Movimentação'"*.
+
+| tela | o que ficou |
+|---|---|
+| `CTR_1.1` Gestão | grid de ENTIDADE (Nome fantasia · Razão social · CNPJ/CPF · Responsável = contato principal do Harmonit) — `contratos_grid` anexa `fantasia/razao/email/telefone` de `cadastro_empresa`; filtros no cabeçalho com a **mesma regra do servidor** (`estado`, `aderencia`, empresa) + pendência; placa que a lista não acha vai ao servidor (`?q=`); CSV completo do servidor no recorte; ficha em abas **Contrato** (placas, termos, carteira) e **Auditoria** (os indicadores que ficavam no grid + revisar, achados, fila). Sem modal, sem chips, sem prosa |
+| `CTR_2.2` Movimentação | extrato de `operacoes_lote` (`/visao/extrato-operacoes`): tipo de termo · termo · OS criadas · quem · dia · hora · resultado, ficha do lote. **A subida de termo mora aqui**: os botões da Gestão chamam `abrirModal(ctx)`, que leva para cá com `cnpj/nome/termo` na URL, e o modal abre sozinho |
+| `CTR_2.1` Resumo | ganhou "Movimentos por mês" e "Carteira, por competência" (vindos da Movimentação) e o bloco **Carteira** geral (vindo da Gestão) — funções sem mudança |
+| `CTR_2.3` Auditoria | grid por cliente montado dos achados (a rota entrega ≤ 2.000 por pedido: acima disso, um pedido por tipo — ninguém some pelo teto); tipos como filtro; achados na ficha; **a rotina (interruptor, "Rodar agora") mora aqui**, e some para quem não lê o interruptor |
+
+Testes: `teste_contratos_tela.py` reescrito para as regras novas (114; o antigo
+exigia as frases e os chips que ele mandou tirar); `conferir_prosa_na_tela.py`
+com teto da Gestão 737 → 0 e a autoprova na âncora `#grade`.
