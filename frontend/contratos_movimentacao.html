@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -80,6 +81,24 @@
                   display:inline-flex; align-items:center; gap:6px; }
   .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
   @media (max-width:760px) { .main { padding:18px 16px; } }
+  /* 🆕 08/12: o modal de subir termo, vindo da Gestão */
+  .sub { color:var(--text2); font-size:.84rem; margin-bottom:18px; line-height:1.5; }
+  .linha { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .aviso-item { background:var(--amber-dim); color:#92400E; font-size:.83rem; padding:9px 12px;
+                border-radius:7px; margin-bottom:8px; }
+  .decidir { background:var(--blue-dim); border:1.5px solid var(--blue); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .fechar { background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--text2); line-height:1; }
+  /* Modal: é o antigo assistente de 4 passos, inteiro, sem mudar de tela. */
+  .modal { position:fixed; inset:0; z-index:60; display:none; padding:24px; overflow-y:auto; }
+  .modal.on { display:block; }
+  .modal-caixa { background:var(--bg2); border-radius:14px; max-width:1100px; margin:0 auto;
+                 border:1px solid var(--border); }
+  .modal-topo { padding:16px 20px; background:var(--card); border-radius:14px 14px 0 0;
+                border-bottom:1px solid var(--border); display:flex; justify-content:space-between;
+                align-items:center; gap:12px; position:sticky; top:0; z-index:2; }
+  .modal-corpo { padding:20px; }
+  @media (max-width:760px) { .main { padding:18px 16px; } .modal { padding:0; } .modal-caixa { border-radius:0; } }
 </style>
 </head>
 <body>
@@ -91,197 +110,436 @@
   </aside>
 
   <main class="main">
-    <div class="top">
+    <div class="grd-topo">
       <h1>Movimentação</h1>
-      <span class="nota" id="notaTopo"></span>
+      <button type="button" class="grd-btn" id="btnExportar"><i class="bi bi-download" aria-hidden="true"></i> Exportar</button>
+      <button type="button" class="grd-btn grd-btn-primario" onclick="abrirModal({})"><i class="bi bi-upload" aria-hidden="true"></i> Subir termo</button>
     </div>
-
-    <div class="card">
-      <div class="filtros">
-        <div class="campo"><label for="desde">De (mes)</label><input type="month" id="desde"></div>
-        <div class="campo"><label for="ate">Ate (mes)</label><input type="month" id="ate"></div>
-        <div class="campo"><label for="acao">Movimento</label>
-          <select id="acao"><option value="">Todos</option></select></div>
-        <div class="campo"><label for="cnpj">CNPJ do cliente</label>
-          <input type="text" id="cnpj" placeholder="so digitos" inputmode="numeric"></div>
-        <button class="btn btn-primary" id="btnFiltrar">Filtrar</button>
-        <button class="btn btn-linha" id="btnLimpar">Limpar</button>
-      </div>
-      <div id="avisoDaData" style="margin-top:12px"></div>
-      <div class="msg" id="msg"></div>
-    </div>
-
-    <div class="card"><h2>Por mes</h2>
-      <div class="legenda" id="legenda"></div>
-      <div id="porMes"><div class="vazio">Carregando…</div></div></div>
-
-    <div class="card"><h2>Carteira, por competencia</h2>
-      <div id="carteira"><div class="vazio">Carregando…</div></div></div>
-
-    <div class="card tabela">
-      <div style="padding:16px 16px 0"><h2>Os movimentos, um por linha</h2>
-        <div class="nota" id="notaLista"></div></div>
-    <div class="barra-lista">
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><input id="b9557q" type="search" placeholder="Buscar nesta listaâ€¦" oninput="filtrarTabela('b9557q','lista','b9557n')"><span class="nota" id="b9557n"></span></div>
-      <button class="btn-baixar" onclick="baixarTabela('lista','movimentacao')"><i class="bi bi-download"></i> Baixar</button>
-    </div>
-      <div id="lista"><div class="vazio">Carregando…</div></div>
-    </div>
+    <div id="grade"></div>
   </main>
+<div class="modal" id="modal">
+  <div class="modal-caixa">
+    <div class="modal-topo">
+      <div>
+        <h2 style="margin:0">Subir termo</h2>
+        <span class="nota" id="modalCliente"></span>
+      </div>
+      <button class="fechar" onclick="fecharModal()" title="Fechar">&times;</button>
+    </div>
+    <div class="modal-corpo">
+
+      <div class="card">
+        <h2>1 · O documento</h2>
+        <div class="linha">
+          <div class="campo">
+            <label for="perfil">Tipo de termo</label>
+            <select id="perfil"></select>
+          </div>
+          <div class="campo">
+            <label for="arquivo">PDF assinado</label>
+            <input type="file" id="arquivo" accept="application/pdf">
+          </div>
+          <div class="campo">
+            <label for="arquivoHarmonit">PDF do Harmonit do mesmo termo <span class="nota">(opcional)</span></label>
+            <input type="file" id="arquivoHarmonit" accept="application/pdf">
+          </div>
+          <div><button class="btn btn-primary" id="btnConferir" onclick="conferir()">
+            <i class="bi bi-search"></i> Conferir</button></div>
+        </div>
+        <p class="nota" id="recusados" style="margin-top:12px"></p>
+        <div class="msg" id="msgModal"></div>
+      </div>
+
+      <div id="resultado"></div>
+
+      <div class="card" id="cardGravar" style="display:none">
+        <h2>4 · Gravar no contrato do cliente</h2>
+        <!-- 🚨 O CNPJ VEM DAQUI, NÃO DO PDF. O documento sugere; quem confirma é
+             quem está olhando. A rescisão não traz CNPJ nenhum, e a auditoria
+             achou 33 documentos cujo CNPJ divergia do cliente que o Harmonit
+             aponta — gravar no cliente errado cria ou cancela cobrança no lugar
+             errado. -->
+        <div class="linha">
+          <div class="campo">
+            <label for="cnpj">CNPJ/CPF do cliente <span class="nota">(confirme — o do PDF é sugestão)</span></label>
+            <input type="text" id="cnpj" inputmode="numeric" placeholder="somente números">
+          </div>
+          <div class="campo">
+            <label for="assinadoEm">Assinado em</label>
+            <input type="date" id="assinadoEm">
+          </div>
+          <div class="campo" id="campoSaida" style="display:none">
+            <label for="saida">Qual placa SAI na troca</label>
+            <select id="saida" multiple size="4"></select>
+          </div>
+          <div><button class="btn btn-primary" id="btnGravar" onclick="gravar()">
+            <i class="bi bi-save"></i> Gravar</button></div>
+        </div>
+        <div id="destino"></div>
+        <div class="msg" id="msgGravar"></div>
+      </div>
+    </div>
+  </div>
+</div>
 </div>
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
-<script src="/painel/static/baixar_lista.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
 montarSidebar('contratos');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
-function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const esc = grdEsc;
+function msgModal(t, erro) { const m=document.getElementById('msgModal'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
 
-/* 🚨 OS MOVIMENTOS SAO OS DO SISTEMA, e o que esta tela nao conhece aparece
-   com o proprio nome e cor neutra -- acao nova gravada e acao que alguem
-   precisa ver, mesmo antes desta tela saber o que ela significa. */
-const ACOES = {
-  ENTRA:   { rotulo:'Entra',    tag:'t-entra', barra:'b-entra' },
-  SAI:     { rotulo:'Sai',      tag:'t-sai',   barra:'b-sai' },
-  RESCINDE:{ rotulo:'Rescinde', tag:'t-sai',   barra:'b-sai' },
-  UPGRADE: { rotulo:'Upgrade',  tag:'t-muda',  barra:'b-muda' },
-  ANULA:   { rotulo:'Anula',    tag:'t-muda',  barra:'b-muda' },
-  RESERVA: { rotulo:'Reserva',  tag:'t-info',  barra:'b-muda' },
-  FIM_CARNE:{ rotulo:'Fim de carne', tag:'t-info', barra:'b-muda' },
-  VALOR:   { rotulo:'Valor',    tag:'t-muda',  barra:'b-muda' },
-};
-function daAcao(a) { return ACOES[a] || { rotulo:a, tag:'t-info', barra:'b-muda' }; }
-
-function mesBonito(m) {
-  if (!m || m.length < 7) return m || '';
-  const [a, mm] = m.split('-');
-  return ['','jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+mm] + '/' + a;
-}
-
-function parametros() {
-  const p = new URLSearchParams();
-  for (const id of ['desde','ate','acao','cnpj']) {
-    const v = document.getElementById(id).value.trim();
-    if (v) p.set(id, id === 'cnpj' ? v.replace(/\D/g,'') : v);
-  }
-  return p;
-}
-
-function desenharPorMes(porMes) {
-  const alvo = document.getElementById('porMes');
-  if (!porMes.length) { alvo.innerHTML = '<div class="vazio">Nenhum movimento no periodo.</div>'; return; }
-
-  // Agrupa por mes, mantendo a ordem que a API mandou (mais novo primeiro).
-  const meses = new Map();
-  for (const x of porMes) {
-    if (!meses.has(x.mes)) meses.set(x.mes, { total:0, por:{} });
-    const m = meses.get(x.mes);
-    m.total += x.quantos;
-    m.por[x.acao] = (m.por[x.acao] || 0) + x.quantos;
-  }
-  const maior = Math.max(...[...meses.values()].map(m => m.total));
-
-  // As acoes que de fato apareceram, para a legenda nao prometer o que nao ha.
-  const vistas = [...new Set(porMes.map(x => x.acao))];
-  document.getElementById('legenda').innerHTML = vistas.map(a =>
-    `<span><i class="${daAcao(a).barra}" style="background:var(--${
-      daAcao(a).barra === 'b-entra' ? 'green' : daAcao(a).barra === 'b-sai' ? 'red' : 'amber'})"></i>${esc(daAcao(a).rotulo)}</span>`).join('');
-
-  alvo.innerHTML = `<table><thead><tr><th>Mes</th><th style="width:46%">Movimento</th>
-    <th class="num">Total</th>${vistas.map(a => `<th class="num">${esc(daAcao(a).rotulo)}</th>`).join('')}
-    </tr></thead><tbody>
-    ${[...meses.entries()].map(([mes, m]) => `<tr>
-      <td><b>${esc(mesBonito(mes))}</b></td>
-      <td><div class="barra" style="width:${Math.max(2, Math.round(m.total / maior * 100))}%">
-        ${vistas.filter(a => m.por[a]).map(a =>
-          `<span class="${daAcao(a).barra}" style="width:${Math.round(m.por[a] / m.total * 100)}%"></span>`).join('')}
-      </div></td>
-      <td class="num"><b>${m.total}</b></td>
-      ${vistas.map(a => `<td class="num">${m.por[a] || ''}</td>`).join('')}
-    </tr>`).join('')}
-    </tbody></table>`;
-}
-
-function desenharCarteira(linhas) {
-  const alvo = document.getElementById('carteira');
-  if (!linhas.length) { alvo.innerHTML = '<div class="vazio">Nenhum lancamento no periodo.</div>'; return; }
-  const meses = new Map();
-  for (const x of linhas) {
-    if (!meses.has(x.mes)) meses.set(x.mes, {});
-    meses.get(x.mes)[x.acao] = x.quantos;
-  }
-  const vistas = [...new Set(linhas.map(x => x.acao))];
-  alvo.innerHTML = `<table><thead><tr><th>Competencia</th>
-    ${vistas.map(a => `<th class="num">${esc(daAcao(a).rotulo)}</th>`).join('')}
-    <th class="num">Total</th></tr></thead><tbody>
-    ${[...meses.entries()].map(([mes, m]) => `<tr><td><b>${esc(mesBonito(mes))}</b></td>
-      ${vistas.map(a => `<td class="num">${m[a] || ''}</td>`).join('')}
-      <td class="num"><b>${Object.values(m).reduce((s,v) => s+v, 0)}</b></td></tr>`).join('')}
-    </tbody></table>`;
-}
+/* 🔵 08/12, dele: "o grid é um extrato dessa movimentação da aba 'Operações'
+   da Operação. Os termos enviados pelo painel que geram OS devem compor os
+   dados" -- tipo de termo · OS criadas · quem · dia · hora · resultado.
+   E "todos os botões de subir termo direciona para tela de 'Movimentação'". */
+/* o extrato manda `dia` como DD/MM/AAAA; para filtrar, vira AAAA-MM-DD */
+const diaIso = d => (d || '').split('/').reverse().join('-');
+const grade = criarGrade({
+  alvo: 'grade',
+  placeholder: 'Tipo de termo, termo ou quem enviou',
+  rotuloTotal: 'lotes',
+  colunas: [
+    { rotulo: 'Tipo de termo', largura: '26%', classe: 'grd-forte', valor: l => l.perfil },
+    { rotulo: 'Termo', largura: '10%', valor: l => l.termo },
+    { rotulo: 'OS criadas', largura: '10%', classe: 'grd-num', valor: l => l.os_criadas },
+    { rotulo: 'Quem', largura: '14%', valor: l => l.quem },
+    { rotulo: 'Dia', largura: '10%', valor: l => l.dia },
+    { rotulo: 'Hora', largura: '8%', valor: l => l.hora },
+    { rotulo: 'Resultado', largura: '14%', valor: l => l.resultado },
+  ],
+  filtros: [
+    { chave: 'perfil', rotulo: 'Tipo de termo', tipo: 'select',
+      opcoes: ls => [...new Set(ls.map(l => l.perfil).filter(Boolean))].sort().map(v => [v, v]),
+      testar: (l, v) => l.perfil === v },
+    { chave: 'resultado', rotulo: 'Resultado', tipo: 'select',
+      opcoes: ls => [...new Set(ls.map(l => l.resultado).filter(Boolean))].sort().map(v => [v, v]),
+      testar: (l, v) => l.resultado === v },
+    { chave: 'quem', rotulo: 'Quem', tipo: 'select',
+      opcoes: ls => [...new Set(ls.map(l => l.quem).filter(Boolean))].sort().map(v => [v, v]),
+      testar: (l, v) => l.quem === v },
+    { chave: 'de', rotulo: 'De', tipo: 'data', testar: (l, v) => diaIso(l.dia) >= v },
+    { chave: 'ate', rotulo: 'Até', tipo: 'data', testar: (l, v) => diaIso(l.dia) <= v },
+  ],
+  ordens: [
+    { rotulo: 'Mais recentes', comparar: (a, b) => String(b.criado_em || '').localeCompare(String(a.criado_em || '')) },
+    { rotulo: 'Mais antigos', comparar: (a, b) => String(a.criado_em || '').localeCompare(String(b.criado_em || '')) },
+    { rotulo: 'Mais OS criadas', comparar: (a, b) => (b.os_criadas || 0) - (a.os_criadas || 0) },
+  ],
+  texto: l => [l.perfil, l.termo, l.quem, l.resultado].join(' '),
+  aoAbrir: l => abrirLote(l),
+});
+const gaveta = criarGaveta();
 
 async function carregar() {
-  let d;
   try {
-    const r = await fetch('/painel/api/contratos/visao/movimentacao?' + parametros(), { headers: auth() });
+    const r = await fetch('/painel/api/contratos/visao/extrato-operacoes', { headers: auth() });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    d = await r.json();
-  } catch (e) {
-    const m = document.getElementById('msg');
-    m.textContent = 'Nao deu para ler a movimentacao: ' + e.message;
-    m.className = 'msg msg-erro';
-    return;
-  }
-
-  /* 🚨 OS QUE FICARAM DE FORA DO GRAFICO APARECEM, SEMPRE. 📏 Sao 3.772 dos
-     12.132 eventos (31%) sem data de assinatura no termo: nao da para dizer em
-     que mes eles aconteceram. Um grafico que descarta um terco dos dados e
-     parece completo e tela que mente (`M12`), e esta e a frase que impede. */
-  document.getElementById('avisoDaData').innerHTML = `
-    <span class="tag t-info">o mes e a data de assinatura do termo</span>
-    ${d.fora_do_grafico ? `<span class="tag t-aviso" style="margin-left:6px">${d.fora_do_grafico} fora do grafico</span>
-      <div class="nota" style="margin-top:6px">${esc(d.por_que_fora)}.</div>` : ''}
-    <div class="nota" style="margin-top:6px">${esc(d.sem_valor)}.</div>`;
-
-  desenharPorMes(d.por_mes || []);
-  desenharCarteira(d.carteira_por_mes || []);
-
-  // As acoes do seletor saem do proprio dado, nao de uma lista escrita a mao.
-  const sel = document.getElementById('acao');
-  if (sel.options.length <= 1) {
-    for (const a of [...new Set((d.por_mes || []).map(x => x.acao))].sort()) {
-      const o = document.createElement('option');
-      o.value = a; o.textContent = daAcao(a).rotulo;
-      sel.appendChild(o);
-    }
-  }
-
-  const linhas = d.linhas || [];
-  document.getElementById('notaLista').textContent =
-    `${d.total_eventos_no_filtro} movimentos no filtro; mostrando os ${d.mostrando} mais recentes (teto ${d.teto}).`;
-  document.getElementById('lista').innerHTML = linhas.length ? `
-    <table><thead><tr><th>Assinado</th><th>Movimento</th><th>Placa</th>
-      <th>Cliente</th><th>Termo</th><th>Tipo</th></tr></thead><tbody>
-    ${linhas.map(x => `<tr>
-      <td>${esc((x.quando || '').split('-').reverse().join('/'))}</td>
-      <td><span class="tag ${daAcao(x.acao).tag}">${esc(daAcao(x.acao).rotulo)}</span></td>
-      <td>${esc(x.placa || '')}</td>
-      <td>${esc(x.cliente || '')}<div class="nota">${esc(x.cnpj || '')}</div></td>
-      <td>${esc(x.termo || '')}</td><td class="nota">${esc(x.tipo || '')}</td></tr>`).join('')}
-    </tbody></table>` : '<div class="vazio">Nenhum movimento no periodo.</div>';
-
-  document.getElementById('notaTopo').textContent = d.total_eventos_no_filtro + ' movimentos';
+    grade.dados((await r.json()).itens);
+  } catch (e) { grade.erro('Não deu para ler o extrato: ' + e.message); }
 }
 
-document.getElementById('btnFiltrar').onclick = carregar;
-document.getElementById('btnLimpar').onclick = () => {
-  for (const id of ['desde','ate','acao','cnpj']) document.getElementById(id).value = '';
-  carregar();
-};
+function abrirLote(l) {
+  gaveta.abrir(l.perfil, (l.termo ? 'Termo ' + l.termo + ' · ' : '') + (l.dia || '') + ' ' + (l.hora || ''));
+  const d = (rot, v) => `<dt>${rot}</dt><dd>${v === '' || v == null ? '—' : esc(v)}</dd>`;
+  criarAbas(gaveta.corpo, [{ id: 'lote', rotulo: 'Lote', render: () => `
+    <div class="grd-cartao"><dl class="grd-dados">
+      ${d('Tipo de termo', l.perfil)}${d('Termo', l.termo)}${d('Quem', l.quem)}
+      ${d('Dia', l.dia)}${d('Hora', l.hora)}${d('OS criadas', l.os_criadas)}
+      ${d('OS incompletas', l.os_incompletas)}${d('OS que falharam', l.os_falharam)}
+      ${d('Etapa', l.etapa)}${d('Resultado', l.resultado)}${d('Encerrado em', l.encerrado_em ? l.encerrado_em.slice(0, 16).replace('T', ' ') : '')}
+    </dl></div>` }]);
+}
+
+let termoAlvo = null;
+
+function abrirModal(ctx) {
+  ctx = ctx || {};
+  termoAlvo = ctx.termoId || null;
+  document.getElementById('modalCliente').textContent = ctx.cnpj
+    ? `${ctx.nome || ''} · ${ctx.cnpj}` + (termoAlvo ? ` · anexando ao termo ${ctx.numero || termoAlvo}` : '')
+    : 'O cliente é confirmado no passo 4.';
+  document.getElementById('cnpj').value = ctx.cnpj || '';
+  document.getElementById('resultado').innerHTML = '';
+  document.getElementById('destino').innerHTML = '';
+  document.getElementById('cardGravar').style.display = termoAlvo ? '' : 'none';
+  document.getElementById('msgModal').className = 'msg';
+  document.getElementById('msgGravar').className = 'msg';
+  document.getElementById('modal').classList.add('on');
+  if (!document.getElementById('perfil').options.length) carregarPerfis();
+}
+
+function fecharModal() {
+  document.getElementById('modal').classList.remove('on');
+  document.getElementById('arquivo').value = '';
+  document.getElementById('arquivoHarmonit').value = '';
+  document.getElementById('resultado').innerHTML = '';
+  document.getElementById('destino').innerHTML = '';
+  document.getElementById('cardGravar').style.display = 'none';
+  termoAlvo = null;
+  ultimaConferencia = null;
+}
+
+async function carregarPerfis() {
+  try {
+    const r = await fetch('/painel/api/contratos/perfis', { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    document.getElementById('perfil').innerHTML =
+      d.aceitos.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+    // Os recusados aparecem COM O MOTIVO: sem isso o operador procura o tipo
+    // que não está na lista e não descobre por quê.
+    document.getElementById('recusados').innerHTML = 'Não entram aqui: ' +
+      d.recusados.map(p => `<strong>${esc(p.id)}</strong> (${esc(p.motivo)})`).join(' · ');
+  } catch (e) { msgModal('Não foi possível carregar os tipos de termo: ' + e.message, true); }
+}
+
+async function conferir() {
+  const btn = document.getElementById('btnConferir');
+  const arq = document.getElementById('arquivo').files[0];
+  const arqH = document.getElementById('arquivoHarmonit').files[0];
+  if (!arq) { msgModal('Escolha o PDF assinado.', true); return; }
+
+  const fd = new FormData();
+  fd.append('arquivo', arq);
+  if (arqH) fd.append('arquivo_harmonit', arqH);
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Lendo…';
+  document.getElementById('resultado').innerHTML = '';
+  try {
+    const perfil = encodeURIComponent(document.getElementById('perfil').value);
+    const r = await fetch(`/painel/api/contratos/conferir?perfil=${perfil}`,
+                          { method: 'POST', headers: auth(), body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    pintar(d);
+    prepararGravacao(d);
+    await verDestino(d);
+    msgModal('Documento lido. Nada foi gravado — confira abaixo e use o passo 4 para gravar.', false);
+  } catch (e) {
+    msgModal('Erro: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-search"></i> Conferir';
+  }
+}
+
+function pintar(d) {
+  const partes = [];
+
+  partes.push(`<div class="card"><h2>2 · O termo</h2>
+    <table><tr><th>Termo</th><th>Tipo</th><th>CNPJ/CPF no documento</th><th>Cliente no documento</th></tr>
+    <tr><td class="mono"><strong>${esc(d.numero || '—')}</strong></td><td>${esc(d.tipo)}</td>
+        <td class="mono">${esc(d.cnpj || '—')}</td><td>${esc(d.cliente_nome_sugerido || '—')}</td></tr></table></div>`);
+
+  if ((d.avisos || []).length) {
+    partes.push(`<div class="card"><h2>Confira antes de seguir</h2>` +
+      d.avisos.map(a => `<div class="aviso-item"><i class="bi bi-exclamation-triangle"></i> ${esc(a)}</div>`).join('') +
+      `</div>`);
+  }
+
+  // 🚨 A troca diz quem ENTRA, nunca quem SAI -- e isto não se adivinha.
+  // A tela pede a confirmação em vez de tirar a placa errada do contrato.
+  if (d.troca_confirmar) {
+    const t = d.troca_confirmar;
+    partes.push(`<div class="card decidir"><h2>Troca de placa — falta dizer quem sai</h2>
+      <p class="sub" style="margin-bottom:10px">Anotação no PDF do Harmonit:<br>
+         <em>“${esc(t.anotacao)}”</em></p>
+      <p class="sub" style="margin-bottom:0"><strong>Entra:</strong>
+         <span class="mono">${t.entram.map(esc).join(', ')}</span>.
+         A anotação não diz qual placa sai, e o sistema não inventa:
+         enquanto você não disser, o termo fica com uma placa a mais.</p></div>`);
+  }
+
+  if ((d.vagas || []).length) {
+    partes.push(`<div class="card"><h2>Vaga aguardando placa</h2>
+      <p class="sub" style="margin-bottom:0">Este termo foi assinado com <strong>“a definir”</strong> em
+      ${d.vagas.length} veículo(s). A vaga não entra no contrato como placa; ela aparece na WESO como
+      <span class="mono">${esc((d.vagas[0] || {}).apelido_sugerido || '')}</span> até a placa real ser preenchida.</p></div>`);
+  }
+
+  // 🚨 O VALOR DO TERMO É POR ITEM DE SERVIÇO, NÃO POR PLACA. A tela mostra o
+  // que leu e quantas placas ficaram sem valor; ratear o total seria inventar
+  // número, e a cobrança sairia em cima dele.
+  const v = d.valores || {};
+  if ((v.itens || []).length || (v.sem_valor || []).length) {
+    const itens = (v.itens || []).map(i =>
+      `<tr><td>${esc(i.descricao || '')}</td><td class="num">${esc(i.quantidade || '')}</td>
+           <td class="num mono">${esc(i.valor_unitario || '')}</td></tr>`).join('');
+    const ligados = Object.entries(v.por_placa || {}).map(([p, val]) =>
+      `<tr><td class="mono"><strong>${esc(p)}</strong></td><td class="mono">${esc(val)}</td></tr>`).join('');
+    partes.push(`<div class="card"><h2>Valor que o documento traz</h2>
+      ${itens ? `<table><tr><th>Item</th><th class="num">Qtd</th><th class="num">Valor</th></tr>${itens}</table>` : ''}
+      ${ligados ? `<p class="sub" style="margin:14px 0 6px">Ligado à placa, sem dúvida:</p>
+                   <table><tr><th>Placa</th><th>Valor mensal</th></tr>${ligados}</table>` : ''}
+      ${(v.sem_valor || []).length ? `<div class="aviso-item" style="margin-top:12px">
+          ${v.sem_valor.length} placa(s) ficam <strong>sem valor</strong>: o termo cobra por item de serviço e não
+          diz quanto é de cada veículo. Elas entram no contrato e o valor é confirmado depois —
+          ratear o total aqui seria inventar número.</div>` : ''}
+    </div>`);
+  }
+
+  const linhas = (d.placas || []).map(p => {
+    const [cls, rotulo] = TAG[p.situacao] || ['t-info', p.situacao];
+    return `<tr><td class="mono"><strong>${esc(p.placa)}</strong></td>
+      <td><span class="tag ${cls}">${esc(rotulo)}</span></td>
+      <td>${esc(p.base || '—')}</td>
+      <td>${esc(p.aviso_ate || '—')}</td>
+      <td class="nota">${esc(p.obs || '')}</td></tr>`;
+  }).join('');
+
+  partes.push(`<div class="card tabela">
+    <div style="padding:16px 16px 0"><h2>3 · O que o termo faz com cada placa</h2>
+      <p class="sub">Base da conferência: <strong>${esc(d.base_de_comparacao)}</strong>.
+         Pelo que está neste documento, ele sustenta <strong>${(d.sustentadas || []).length} placa(s)</strong>.</p></div>
+    ${linhas ? `<table><tr><th>Placa</th><th>Situação</th><th>Base</th><th>Aviso até</th><th>Observação</th></tr>${linhas}</table>`
+             : `<div class="vazio">O documento não trouxe nenhuma placa.</div>`}
+  </div>`);
+
+  if ((d.veiculos_sem_placa || []).length) {
+    partes.push(`<div class="card"><h2>Veículos sem placa no documento</h2>
+      <p class="sub" style="margin-bottom:0">${d.veiculos_sem_placa.length} linha(s) do termo têm veículo e não têm
+      placa. Ficam aqui para alguém olhar, em vez de desaparecer da contagem.</p></div>`);
+  }
+
+  document.getElementById('resultado').innerHTML = partes.join('');
+}
+
+// O que a última conferência leu, para a gravação não reler nada diferente.
+let ultimaConferencia = null;
+
+function prepararGravacao(d) {
+  ultimaConferencia = d;
+  const campoCnpj = document.getElementById('cnpj');
+  // ⚠️ O CNPJ da linha GANHA do PDF, e a diferença é dita em voz alta: a
+  // auditoria achou 33 documentos cujo CNPJ divergia do cliente do Harmonit.
+  if (!campoCnpj.value) campoCnpj.value = d.cnpj || '';
+  const campo = document.getElementById('campoSaida');
+  const sel = document.getElementById('saida');
+  if (d.troca_confirmar) {
+    sel.innerHTML = d.troca_confirmar.candidatas_saida
+      .map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    campo.style.display = '';
+  } else {
+    sel.innerHTML = '';
+    campo.style.display = 'none';
+  }
+  document.getElementById('cardGravar').style.display = '';
+}
+
+// 🚨 ONDE ESTE PDF VAI PARAR: num termo que já existe, ou num termo novo?
+// A carga gravou 4.599 termos SEM hash de PDF, e `/gravar` só deduplica por
+// hash. Sem esta pergunta, subir o assinado do 2649 criaria um SEGUNDO 2649 e
+// o primeiro seguiria contado como "sem assinatura".
+async function verDestino(d) {
+  const alvo = document.getElementById('destino');
+  alvo.innerHTML = '';
+  const cnpj = (document.getElementById('cnpj').value || '').replace(/\D/g, '');
+  if (!d.numero || cnpj.length < 11) return;
+  try {
+    const r = await fetch(`/painel/api/contratos/cliente/${cnpj}/candidatos?numero=${encodeURIComponent(d.numero)}`,
+                          { headers: auth() });
+    const j = await r.json();
+    if (!r.ok) return;
+    const cands = j.candidatos || [];
+    if (!cands.length) {
+      alvo.innerHTML = `<p class="nota" style="margin-top:12px">Este cliente não tem termo
+        <strong>${esc(d.numero)}</strong> sem documento — vai entrar como <strong>termo novo</strong>.</p>`;
+      termoAlvo = null;
+      return;
+    }
+    const opcoes = cands.map(c => `<option value="${c.id}" ${termoAlvo === c.id ? 'selected' : ''}>
+        termo ${esc(c.numero)} · ${esc(c.empresa)} · ${esc(c.tipo || 'tipo não reconhecido')}
+        ${c.assinado ? '· já marcado assinado' : '· sem assinatura'} (id ${c.id})</option>`).join('');
+    alvo.innerHTML = `<div class="card decidir" style="margin-top:12px">
+      <h2>Onde este documento entra</h2>
+      <p class="sub">O cliente já tem <strong>${cands.length}</strong> termo(s) <strong>${esc(d.numero)}</strong>
+         sem PDF guardado. Anexar ao que existe é o certo — gravar como novo duplicaria o contrato.</p>
+      <div class="linha">
+        <div class="campo"><label for="destinoTermo">Anexar a</label>
+          <select id="destinoTermo" onchange="termoAlvo = parseInt(this.value) || null">
+            ${opcoes}<option value="">— gravar como termo novo —</option>
+          </select></div>
+      </div></div>`;
+    termoAlvo = cands.length === 1 ? cands[0].id : (termoAlvo || cands[0].id);
+    const sel = document.getElementById('destinoTermo');
+    if (sel) sel.value = String(termoAlvo);
+  } catch (e) { /* o destino é uma ajuda; sem ela, o fluxo antigo segue valendo */ }
+}
+
+async function gravar() {
+  const btn = document.getElementById('btnGravar');
+  const m = document.getElementById('msgGravar');
+  const arq = document.getElementById('arquivo').files[0];
+  const arqH = document.getElementById('arquivoHarmonit').files[0];
+  const cnpj = (document.getElementById('cnpj').value || '').replace(/\D/g, '');
+  if (!arq) { m.textContent = 'O PDF assinado saiu do formulário — escolha de novo.'; m.className = 'msg msg-erro'; return; }
+  if (cnpj.length !== 14 && cnpj.length !== 11) {
+    m.textContent = 'Informe o CNPJ (14 dígitos) ou CPF (11).'; m.className = 'msg msg-erro'; return;
+  }
+  if (ultimaConferencia && ultimaConferencia.cnpj && ultimaConferencia.cnpj !== cnpj) {
+    if (!confirm(`O documento traz o CNPJ ${ultimaConferencia.cnpj} e você vai gravar em ${cnpj}.\n\n`
+      + 'A auditoria achou 33 documentos com CNPJ divergente do cliente do Harmonit. Confirma?')) return;
+  }
+  const saidas = Array.from(document.getElementById('saida').selectedOptions).map(o => o.value);
+
+  const fd = new FormData();
+  fd.append('arquivo', arq);
+  if (arqH) fd.append('arquivo_harmonit', arqH);
+  fd.append('cnpj', cnpj);
+  const quando = document.getElementById('assinadoEm').value;
+  if (quando) fd.append('assinado_em', quando);
+  if (saidas.length) fd.append('saida_confirmada', JSON.stringify(saidas));
+  if (termoAlvo) fd.append('termo_id', String(termoAlvo));
+
+  btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Gravando…';
+  try {
+    const perfil = encodeURIComponent(document.getElementById('perfil').value);
+    const r = await fetch(`/painel/api/contratos/gravar?perfil=${perfil}`,
+                          { method: 'POST', headers: auth(), body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    const onde = d.modo === 'anexado'
+      ? `Anexado ao termo ${d.gravado.numero} (id ${d.gravado.termo_id}).`
+      : `Gravado no termo ${d.gravado.termo_id}.`;
+    const diff = (d.gravado.eventos_novos || []).length
+      ? ` Entraram ${d.gravado.eventos_novos.length} evento(s) que a base não tinha: ${d.gravado.eventos_novos.join(', ')}.`
+      : (d.modo === 'anexado' ? ' Nenhum evento novo — o documento confirma o que já estava gravado.' : '');
+    const nao = (d.gravado.nao_confirmados || []).length
+      ? ` ⚠️ O assinado não confirma: ${d.gravado.nao_confirmados.join(', ')} — nada foi apagado, o termo ficou a revisar.`
+      : '';
+    m.innerHTML = esc(onde + diff + nao
+      + ` O contrato do cliente sustenta ${d.ficha.sustentadas.length} placa(s).`)
+      + (d.a_revisar ? `<br><strong>Marcado para revisão:</strong> ${esc(d.revisar_motivo || '')}` : '');
+    m.className = 'msg ' + (d.a_revisar ? 'msg-erro' : 'msg-ok');
+    carregar();
+  } catch (e) {
+    m.textContent = 'Erro: ' + e.message; m.className = 'msg msg-erro';
+  } finally {
+    btn.disabled = false; btn.innerHTML = '<i class="bi bi-save"></i> Gravar';
+  }
+}
+
+document.getElementById('btnExportar').onclick = () => grade.exportar('movimentacao');
 carregar();
+/* 🔵 a subida que começou na Gestão chega aqui com o cliente (e o termo, se
+   for anexar) na URL -- e o modal abre sozinho. */
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('subir')) return;
+  const ctx = {};
+  if (q.get('cnpj')) ctx.cnpj = q.get('cnpj');
+  if (q.get('nome')) ctx.nome = q.get('nome');
+  if (q.get('termo')) { ctx.termoId = parseInt(q.get('termo'), 10); ctx.numero = q.get('numero') || ''; }
+  abrirModal(ctx);
+  history.replaceState(null, '', location.pathname);
+})();
 </script>
 </body>
 </html>

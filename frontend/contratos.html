@@ -1165,7 +1165,20 @@ function exportar() {
 // ── Modal: o fluxo de input ────────────────────────────────────────────────
 let termoAlvo = null;
 
+/* 🔵 08/12, dele: "todos os botões de subir termo direciona para tela de
+   'Movimentação'". Os 4 botões desta tela continuam chamando `abrirModal`, e
+   ela leva o cliente (e o termo, se for anexar) para lá -- onde o modal abre
+   sozinho. O modal antigo abaixo fica inerte até a Gestão ir para o padrão. */
 function abrirModal(ctx) {
+  ctx = ctx || {};
+  const q = new URLSearchParams({ subir: '1' });
+  if (ctx.cnpj) q.set('cnpj', ctx.cnpj);
+  if (ctx.nome) q.set('nome', ctx.nome);
+  if (ctx.termoId) { q.set('termo', ctx.termoId); q.set('numero', ctx.numero || ''); }
+  window.location.href = '/painel/contratos/movimentacao?' + q.toString();
+}
+
+function abrirModalAntigo(ctx) {
   ctx = ctx || {};
   termoAlvo = ctx.termoId || null;
   document.getElementById('modalCliente').textContent = ctx.cnpj

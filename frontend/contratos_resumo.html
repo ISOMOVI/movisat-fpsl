@@ -69,6 +69,15 @@
                   display:inline-flex; align-items:center; gap:6px; }
   .barra-lista .btn-baixar:hover { border-color:var(--blue); color:var(--blue); }
   @media (max-width:760px) { .main { padding:18px 16px; } }
+  /* 🆕 08/12: o gráfico e a carteira, vindos da Movimentação */
+  .t-entra { background:var(--green-dim); color:var(--green); }
+  .t-sai   { background:var(--red-dim); color:var(--red); }
+  .t-muda  { background:var(--amber-dim); color:var(--amber); }
+  .barra { height:18px; border-radius:4px; display:flex; overflow:hidden; min-width:2px; }
+  .barra span { display:block; height:100%; }
+  .b-entra { background:var(--green); } .b-sai { background:var(--red); } .b-muda { background:var(--amber); }
+  .legenda { display:flex; gap:14px; flex-wrap:wrap; font-size:.78rem; color:var(--text2); margin-bottom:12px; }
+  .legenda i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
 </style>
 </head>
 <body>
@@ -98,6 +107,11 @@
     </div>
 
     <div class="card" id="cardAuditoria"></div>
+    <div class="card"><h2>Movimentos por mês</h2>
+      <div class="legenda" id="legenda"></div>
+      <div id="porMes"><div class="vazio">Carregando…</div></div></div>
+    <div class="card"><h2>Carteira, por competência</h2>
+      <div id="carteira"><div class="vazio">Carregando…</div></div></div>
   </main>
 </div>
 
@@ -223,6 +237,96 @@ async function carregar() {
   document.getElementById('notaTopo').textContent = t.total + ' termos · ' + d.clientes + ' clientes';
 }
 carregar();
+
+/* 🔵 08/12, dele: o gráfico da Movimentação "deve ir para o 'resumo' de
+   contratos". As duas funções abaixo vieram de lá sem mudança; a rota é a
+   mesma (`/visao/movimentacao`), sem filtro. */
+const ACOES = {
+  ENTRA:   { rotulo:'Entra',    tag:'t-entra', barra:'b-entra' },
+  SAI:     { rotulo:'Sai',      tag:'t-sai',   barra:'b-sai' },
+  RESCINDE:{ rotulo:'Rescinde', tag:'t-sai',   barra:'b-sai' },
+  UPGRADE: { rotulo:'Upgrade',  tag:'t-muda',  barra:'b-muda' },
+  ANULA:   { rotulo:'Anula',    tag:'t-muda',  barra:'b-muda' },
+  RESERVA: { rotulo:'Reserva',  tag:'t-info',  barra:'b-muda' },
+  FIM_CARNE:{ rotulo:'Fim de carne', tag:'t-info', barra:'b-muda' },
+  VALOR:   { rotulo:'Valor',    tag:'t-muda',  barra:'b-muda' },
+};
+function daAcao(a) { return ACOES[a] || { rotulo:a, tag:'t-info', barra:'b-muda' }; }
+
+function mesBonito(m) {
+  if (!m || m.length < 7) return m || '';
+  const [a, mm] = m.split('-');
+  return ['','jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+mm] + '/' + a;
+}
+
+function desenharPorMes(porMes) {
+  const alvo = document.getElementById('porMes');
+  if (!porMes.length) { alvo.innerHTML = '<div class="vazio">Nenhum movimento no periodo.</div>'; return; }
+
+  // Agrupa por mes, mantendo a ordem que a API mandou (mais novo primeiro).
+  const meses = new Map();
+  for (const x of porMes) {
+    if (!meses.has(x.mes)) meses.set(x.mes, { total:0, por:{} });
+    const m = meses.get(x.mes);
+    m.total += x.quantos;
+    m.por[x.acao] = (m.por[x.acao] || 0) + x.quantos;
+  }
+  const maior = Math.max(...[...meses.values()].map(m => m.total));
+
+  // As acoes que de fato apareceram, para a legenda nao prometer o que nao ha.
+  const vistas = [...new Set(porMes.map(x => x.acao))];
+  document.getElementById('legenda').innerHTML = vistas.map(a =>
+    `<span><i class="${daAcao(a).barra}" style="background:var(--${
+      daAcao(a).barra === 'b-entra' ? 'green' : daAcao(a).barra === 'b-sai' ? 'red' : 'amber'})"></i>${esc(daAcao(a).rotulo)}</span>`).join('');
+
+  alvo.innerHTML = `<table><thead><tr><th>Mes</th><th style="width:46%">Movimento</th>
+    <th class="num">Total</th>${vistas.map(a => `<th class="num">${esc(daAcao(a).rotulo)}</th>`).join('')}
+    </tr></thead><tbody>
+    ${[...meses.entries()].map(([mes, m]) => `<tr>
+      <td><b>${esc(mesBonito(mes))}</b></td>
+      <td><div class="barra" style="width:${Math.max(2, Math.round(m.total / maior * 100))}%">
+        ${vistas.filter(a => m.por[a]).map(a =>
+          `<span class="${daAcao(a).barra}" style="width:${Math.round(m.por[a] / m.total * 100)}%"></span>`).join('')}
+      </div></td>
+      <td class="num"><b>${m.total}</b></td>
+      ${vistas.map(a => `<td class="num">${m.por[a] || ''}</td>`).join('')}
+    </tr>`).join('')}
+    </tbody></table>`;
+}
+
+function desenharCarteira(linhas) {
+  const alvo = document.getElementById('carteira');
+  if (!linhas.length) { alvo.innerHTML = '<div class="vazio">Nenhum lancamento no periodo.</div>'; return; }
+  const meses = new Map();
+  for (const x of linhas) {
+    if (!meses.has(x.mes)) meses.set(x.mes, {});
+    meses.get(x.mes)[x.acao] = x.quantos;
+  }
+  const vistas = [...new Set(linhas.map(x => x.acao))];
+  alvo.innerHTML = `<table><thead><tr><th>Competencia</th>
+    ${vistas.map(a => `<th class="num">${esc(daAcao(a).rotulo)}</th>`).join('')}
+    <th class="num">Total</th></tr></thead><tbody>
+    ${[...meses.entries()].map(([mes, m]) => `<tr><td><b>${esc(mesBonito(mes))}</b></td>
+      ${vistas.map(a => `<td class="num">${m[a] || ''}</td>`).join('')}
+      <td class="num"><b>${Object.values(m).reduce((s,v) => s+v, 0)}</b></td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+async function carregarMovimento() {
+  try {
+    const r = await fetch('/painel/api/contratos/visao/movimentacao', { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    desenharPorMes(d.por_mes || []);
+    desenharCarteira(d.carteira_por_mes || []);
+    if (d.fora_do_grafico) document.getElementById('legenda').insertAdjacentHTML('beforeend',
+      `<span class="tag t-aviso">${d.fora_do_grafico} sem data de assinatura</span>`);
+  } catch (e) {
+    document.getElementById('porMes').innerHTML = '<div class="vazio">Não deu para ler: ' + esc(e.message) + '</div>';
+    document.getElementById('carteira').innerHTML = '';
+  }
+}
+carregarMovimento();
 </script>
 </body>
 </html>
