@@ -388,7 +388,8 @@ TELAS = [
     {
         "codigo": "REC_1.1",
         "modulo": "Financeiro", "ordem": 1,
-        "titulo": "Financeiro",
+        # 🔵 08/12, dele: *"A primeira aba deve se chamar 'Resumo' como as demais"*.
+        "titulo": "Resumo",
         "rota": "/painel/financeiro",
         "icone": "bi-graph-up-arrow",
         "descricao": "Quanto entrou e quanto falta entrar, por competência.",
