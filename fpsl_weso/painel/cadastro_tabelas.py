@@ -27,7 +27,7 @@ Harmonit nao tem `/Fornecedor` nem `/Parceiro`. Nao ha com quem sincronizar, e
 inventar um espelho seria inventar uma fonte.
 """
 
-TABELAS = ("cadastro_empresa", "cadastro_parceiro", "cadastro_envio")
+TABELAS = ("cadastro_empresa", "cadastro_parceiro", "cadastro_envio", "cadastro_interno")
 
 
 def criar(conn) -> None:
@@ -137,6 +137,33 @@ def criar(conn) -> None:
     """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_cad_envio_cnpj "
                  "ON cadastro_envio(cnpj, em DESC)")
+
+    # 🆕 08/12/2026 — A FICHA INTERNA DO COLABORADOR (`CAD_2.4`). 🔵 Dele: *"aqui
+    # manteremos os cadastros dos colaboradores, então é uma Ficha, só que
+    # interna. Para guardar os dados, e-mails, acessos"* e, sobre "acessos",
+    # *"isso mesmo!"* -- quais sistemas e e-mails a pessoa tem, SEM SENHA.
+    #
+    # 🚨 A CHAVE É O E-MAIL, em minúscula: é o mesmo cruzamento medido da tela
+    # (9 de 9 contas casam pelo e-mail; por login, 7 de 9). Uma pessoa pode ter
+    # conta no FPSL, atendente no MoviZap, os dois ou nenhum -- e a ficha existe
+    # nos quatro casos.
+    #
+    # 🚨 NADA AQUI DÁ ACESSO. Conceder permissão continua na `CFG_2.1`, guardada
+    # por `get_owner_painel`; esta tabela é só registro de controle. Por isso
+    # quem tem `cadastros` pode gravar nela sem poder se promover.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS cadastro_interno (
+            email           TEXT PRIMARY KEY,
+            nome            TEXT,
+            setor           TEXT,
+            sistemas        TEXT,     -- texto livre, um por linha
+            emails          TEXT,     -- os e-mails além do principal, um por linha
+            observacao      TEXT,
+            criado_em       TEXT NOT NULL,
+            atualizado_em   TEXT NOT NULL,
+            atualizado_por  TEXT
+        )
+    """)
 
 
 def migrar(conn) -> None:

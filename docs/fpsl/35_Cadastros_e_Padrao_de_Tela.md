@@ -26,7 +26,7 @@ CSV da lista filtrada inteira** (não só a página). `criarAbas` e `criarGaveta
 montam a ficha. Busca, filtro e página rodam no navegador sobre a lista toda
 (`?todos=1`): ~1.000 linhas não pedem paginação no servidor.
 
-**No padrão:** `CAD_2.2 Empresas e Pessoas` e `CAD_2.3 Parceiros` (08/12).
+**No padrão (08/12):** `CAD_2.1 Resumo`, `CAD_2.2 Empresas e Pessoas`, `CAD_2.3 Parceiros` e `CAD_2.4 Interno`.
 O resto segue a sequência da seção 7 do plano.
 
 ## 2. Empresas e Pessoas — as rotas (`/painel/api/cadastros`)
@@ -55,3 +55,31 @@ contato principal por telefone e e-mail. O espelho `harmonit_clientes` ainda
 é o passo em paralelo da seção 7 do plano.
 
 Testes: `tests/teste_cadastros.py` (146), seções [15] e [16].
+
+## 3. Interno — a ficha do colaborador (08/12/2026)
+
+🔵 Dele: *"aqui manteremos os cadastros dos colaboradores, então é uma Ficha,
+só que interna"* e *"la ficarão controle de logs ocultos por botões com caixa
+de dialogo de hora de login e logout por dia e se possivel dados de MicroSIP e
+IP e nome maquina"*.
+
+- **Grid:** uma linha por PESSOA — conta do FPSL, atendente do MoviZap ou os
+  dois, cruzados pelo e-mail. Colunas Nome · E-mail · Setor · Situação; filtros
+  Situação, Sistemas (FPSL e MoviZap / só um), Setor, Time.
+- **Ficha (gaveta):** aba **Dados** (logins, estado, times, jornada, ramal +
+  setor e observação editáveis) e aba **Acessos** (permissões do FPSL só para
+  ler; sistemas e e-mails editáveis, **sem senha**) com os botões **Entradas e
+  saídas** e **Máquina e ramal**, que abrem diálogos.
+- **Tabela nova `cadastro_interno`** (chave: e-mail em minúscula). 🚨 Não dá
+  acesso a ninguém: conceder continua na `CFG_2.1`.
+- **Rotas:** `GET/POST /interno/ficha` e `GET /interno/acessos/{atendente_id}?dias=`
+  (1 a 90), esta lida do MoviZap pela ponte.
+- **De onde vem o log:** o MoviZap não guardava histórico (só o último
+  `logou_em`). A **migração 132** criou `atendente_dia` — uma linha por pessoa
+  e por dia: 1º login, último login, nº de logins, 1º e último sinal da aba
+  (`painel_visto_em`, a cada 55 s) e o IP do login por senha. "Saída" é o
+  **último sinal do painel** (não há logout explícito) e a tela a chama de
+  "Última atividade". **O histórico começa em 08/12/2026.** Máquina, IP e
+  versão vêm do agente do MicroSIP (`agente_ligacao`).
+- Testes: `teste_cadastros` seção [17] (158 no total), `teste_roteadores_painel`
+  (182), `teste_ponte_interno_0812` no MoviZap.

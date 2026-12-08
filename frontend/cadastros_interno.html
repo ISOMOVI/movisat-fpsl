@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -80,218 +81,212 @@
   </aside>
 
   <main class="main">
-    <div class="top">
+    <div class="grd-topo">
       <h1>Interno</h1>
-      <span class="nota" id="notaTopo"></span>
+      <button type="button" class="grd-btn" id="btnExportar"><i class="bi bi-download" aria-hidden="true"></i> Exportar</button>
     </div>
-
-    <div class="cartoes" id="cartoes"></div>
-    <div id="cardAchados"></div>
-
-    <div class="barra">
-      <div class="pilulas" id="filtros"></div>
-      <button class="btn" onclick="baixarCsv()">
-        <i class="bi bi-download"></i> Baixar a lista</button>
-    </div>
-
-    <div class="card tabela" id="grid"><div class="vazio">Carregando…</div></div>
-    <div class="msg" id="msg"></div>
+    <div id="grade"></div>
   </main>
+  <dialog class="grd-dialogo" id="dlg">
+    <div class="grd-dialogo-topo"><span id="dlgTitulo"></span>
+      <button type="button" class="grd-gaveta-fechar" aria-label="Fechar" onclick="document.getElementById('dlg').close()">×</button></div>
+    <div class="grd-dialogo-corpo" id="dlgCorpo"></div>
+  </dialog>
 </div>
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
 montarSidebar('cadastros');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
-function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function authJson() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+const esc = grdEsc;
+const porNome = (a, b) => (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-/* 🔵 03/12, dele: *"a tela de interno deve ser baseada no Movizap -- ajuste e
-   cruze os dados"*. O MoviZap é a fonte de quem trabalha aqui; o FPSL tem a
-   conta de PAINEL. Uma linha por pessoa, com os dois lados.
-
-   🚨 O CRUZAMENTO É PELO E-MAIL, e foi MEDIDO: 📏 nas 9 contas do painel contra
-   os 11 atendentes, e-mail casa 9 de 9 e login casa 7 de 9. */
-
-const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-
-/* Os rótulos de estado do MoviZap. O que não estiver aqui aparece com o id
-   cru em vez de sumir: estado novo lá é estado que alguém precisa ver aqui. */
-const ESTADOS = { disponivel:'disponível', ausente:'ausente', nao_perturbe:'não perturbe' };
-
-let dados = null;
-let filtro = 'todos';
-
-function cartoes(d) {
-  const mz = d.movizap || {};
-  const semPerm = d.pessoas.filter(p => !p.owner && !p.permissoes.length).length;
-  return `
-    <div class="cartao"><div class="rot">Pessoas</div>
-      <div class="val">${d.pessoas.length + (d.so_no_movizap || []).length}</div>
-      <div class="pe">${d.pessoas.length} com conta no painel · ${(d.so_no_movizap||[]).length} só no MoviZap</div></div>
-    <div class="cartao"><div class="rot">Atendimento</div>
-      <div class="val">${mz.ligada ? mz.ativos : '—'}</div>
-      <div class="pe">${mz.ligada ? mz.total + ' no MoviZap' : esc(mz.motivo || '')}</div></div>
-    <div class="cartao"><div class="rot">Sem permissão no FPSL</div>
-      <div class="val" style="color:${semPerm ? 'var(--amber)' : 'var(--green)'}">${semPerm}</div>
-      <div class="pe">conta nova nasce assim</div></div>
-    <div class="cartao"><div class="rot">Desencontros</div>
-      <div class="val" style="color:${(d.achados||[]).length ? 'var(--red)' : 'var(--green)'}">${(d.achados||[]).length}</div>
-      <div class="pe">cadastro que não bate entre os dois</div></div>`;
-}
-
-/* 🚨 OS DESENCONTROS SÃO O VALOR DA TELA, e vão em cima do grid: conta sem
-   atendente, atendente sem conta, e-mail repetido em duas contas, e ativo de
-   um lado e inativo do outro. Os quatro passavam calados enquanto as duas
-   listas viviam em telas separadas. */
-function achados(d) {
-  const a = d.achados || [];
-  if (!a.length) return '';
-  const porTipo = {};
-  a.forEach(x => { (porTipo[x.tipo] = porTipo[x.tipo] || []).push(x); });
-  return `<div class="card">
-    <h2>O cadastro não bate em ${a.length} ponto${a.length > 1 ? 's' : ''}</h2>
-    <table><thead><tr><th>O quê</th><th>Quem</th><th>Detalhe</th></tr></thead><tbody>
-    ${a.map(x => `<tr>
-      <td><span class="tag t-aviso">${esc(x.tipo)}</span></td>
-      <td><b>${esc(x.quem)}</b></td>
-      <td class="nota">${esc(x.detalhe)}</td></tr>`).join('')}
-    </tbody></table></div>`;
-}
-
-/* As pessoas das DUAS fontes numa lista só. Quem só existe no MoviZap entra
-   com `fpsl: null` -- e aparece, em vez de ficar de fora porque a tela nasceu
-   do lado do FPSL. */
-function unir(d) {
-  const linhas = d.pessoas.map(p => ({ fpsl:p, mz:p.movizap || null }));
-  (d.so_no_movizap || []).forEach(a => linhas.push({ fpsl:null, mz:a }));
-  return linhas;
-}
-
-function passa(l) {
-  if (filtro === 'todos') return true;
-  if (filtro === 'ativos') return (l.fpsl ? l.fpsl.ativo : false) || (l.mz ? l.mz.ativo : false);
-  if (filtro === 'sem_conta') return !l.fpsl;
-  if (filtro === 'sem_atendente') return l.fpsl && !l.mz;
-  if (filtro === 'sem_permissao') return l.fpsl && !l.fpsl.owner && !l.fpsl.permissoes.length;
-  return true;
-}
-
-function grid(d) {
-  const linhas = unir(d).filter(passa);
-  if (!linhas.length) return '<div class="vazio">Nenhuma pessoa neste filtro.</div>';
-  return `<table><thead><tr>
-      <th>Pessoa</th><th>E-mail</th><th>Conta no painel</th>
-      <th>O que alcança no FPSL</th><th>No MoviZap</th><th>Time</th><th>Escala</th>
-    </tr></thead><tbody>
-    ${linhas.map(l => {
-      const p = l.fpsl, m = l.mz;
-      const nome = (m && m.nome) || (p && p.login) || '—';
-      return `<tr>
-      <td><b>${esc(nome)}</b>${(p && p.owner) || (m && m.owner) ? ' <span class="tag t-info">owner</span>' : ''}
-          ${m && m.ramal ? `<div class="nota">ramal ${esc(m.ramal)}</div>` : ''}</td>
-      <td class="nota">${esc((p && p.email) || (m && m.email) || '—')}</td>
-      <td>${p
-            ? `<span class="tag ${p.ativo ? 't-ativa' : 't-fora'}">${p.ativo ? 'ativa' : 'inativa'}</span>
-               <div class="nota">${esc(p.login)}</div>`
-            : '<span class="tag t-aviso">não tem</span>'}</td>
-      <td>${!p ? '<span class="nota">—</span>'
-            : p.owner ? '<span class="nota">todas as telas</span>'
-            : (p.permissoes.length
-                ? p.permissoes.map(x => `<span class="tag ${x.conhecida ? 't-ativa' : 't-aviso'}">` +
-                    esc(x.nome) + (x.conhecida ? '' : ' (não existe mais)') + '</span>').join('')
-                : '<span class="nota">nenhuma</span>')}</td>
-      <td>${m
-            ? `<span class="tag ${m.ativo ? 't-ativa' : 't-fora'}">${m.ativo ? 'ativo' : 'inativo'}</span>
-               <div class="nota">${esc(ESTADOS[m.estado] || m.estado || '')}</div>`
-            : '<span class="tag t-aviso">não atende</span>'}</td>
-      <td class="nota">${m && m.times && m.times.length
-            ? m.times.map(t => `<span class="tag t-info">${esc(t)}</span>`).join('')
-            : '—'}</td>
-      <td class="nota">${m && m.jornada_faixas
-            ? m.jornada_faixas + ' faixa' + (m.jornada_faixas > 1 ? 's' : '') +
-              (m.jornada_dias && m.jornada_dias.length
-                ? '<div class="nota">' + m.jornada_dias.map(x => DIAS[x] || x).join(' ') + '</div>' : '')
-            : '—'}</td>
-    </tr>`; }).join('')}
-    </tbody></table>`;
-}
-
-const FILTROS = [
-  ['todos', 'Todas as pessoas'],
-  ['ativos', 'Ativas'],
-  ['sem_conta', 'Sem conta no painel'],
-  ['sem_atendente', 'Sem atendente no MoviZap'],
-  ['sem_permissao', 'Sem permissão no FPSL'],
-];
-
-function pintarFiltros() {
-  document.getElementById('filtros').innerHTML = FILTROS.map(([id, rot]) => {
-    const n = unir(dados).filter(l => { const g = filtro; filtro = id;
-                                        const r = passa(l); filtro = g; return r; }).length;
-    return `<button class="pilula${filtro === id ? ' on' : ''}" onclick="mudarFiltro('${id}')">` +
-           `${esc(rot)} <b>${n}</b></button>`;
-  }).join('');
-}
-
-function mudarFiltro(id) {
-  filtro = id;
-  pintarFiltros();
-  document.getElementById('grid').innerHTML = grid(dados);
-}
-
-/* O CSV sai do que ESTÁ NA TELA, filtro incluído -- baixar a lista inteira
-   quando o filtro mostra 2 pessoas seria entregar outra coisa. */
-function baixarCsv() {
-  const linhas = unir(dados).filter(passa);
-  const cab = ['nome', 'email', 'conta_painel', 'conta_ativa', 'permissoes',
-               'movizap', 'movizap_ativo', 'estado', 'ramal', 'times',
-               'jornada_faixas'];
-  const corpo = linhas.map(l => {
-    const p = l.fpsl, m = l.mz;
-    return [ (m && m.nome) || (p && p.login) || '',
-             (p && p.email) || (m && m.email) || '',
-             p ? p.login : '', p ? (p.ativo ? 'sim' : 'nao') : 'nao tem',
-             p ? (p.owner ? 'todas' : p.permissoes.map(x => x.nome).join(' / ')) : '',
-             m ? m.login : 'nao tem', m ? (m.ativo ? 'sim' : 'nao') : '',
-             m ? (m.estado || '') : '', m ? (m.ramal || '') : '',
-             m ? (m.times || []).join(' / ') : '',
-             m ? (m.jornada_faixas || 0) : '' ];
-  });
-  /* `;` e BOM: é o que o Excel brasileiro abre sem pedir nada. */
-  const txt = '﻿' + [cab].concat(corpo)
-    .map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([txt], { type:'text/csv;charset=utf-8' }));
-  a.download = 'interno_' + new Date().toISOString().slice(0, 10) + '.csv';
-  a.click();
-}
+/* 🔵 08/12, dele: "a mesma tela padrão das demais. Com fichas tbm, aqui
+   manteremos os cadastros dos colaboradores, então é uma Ficha, só que interna".
+   Uma linha por PESSOA: conta do FPSL, atendente do MoviZap, ou os dois
+   (cruzados pelo e-mail). As permissões só se leem aqui -- quem concede é a
+   tela de Configurações. */
+let setores = {};
+const grade = criarGrade({
+  alvo: 'grade',
+  placeholder: 'Nome, e-mail ou login',
+  rotuloTotal: 'pessoas',
+  colunas: [
+    { rotulo: 'Nome', largura: '26%', classe: 'grd-forte', valor: l => l.nome },
+    { rotulo: 'E-mail', largura: '30%', valor: l => l.email || '' },
+    { rotulo: 'Setor', largura: '18%', valor: l => setores[(l.email || '').toLowerCase()] || '' },
+    { rotulo: 'Situação', largura: '14%', valor: l => (l.ativo ? 'Ativo' : 'Inativo') },
+  ],
+  filtros: [
+    { chave: 'situacao', rotulo: 'Situação', tipo: 'select', opcoes: [['ativo', 'Ativo'], ['inativo', 'Inativo']],
+      testar: (l, v) => (v === 'ativo') === !!l.ativo },
+    { chave: 'onde', rotulo: 'Sistemas', tipo: 'select',
+      opcoes: [['ambos', 'FPSL e MoviZap'], ['fpsl', 'Só FPSL'], ['movizap', 'Só MoviZap']],
+      testar: (l, v) => (v === 'ambos' ? (l.fpsl && l.mz) : v === 'fpsl' ? (l.fpsl && !l.mz) : (!l.fpsl && l.mz)) },
+    { chave: 'setor', rotulo: 'Setor', tipo: 'select',
+      opcoes: () => [...new Set(Object.values(setores).filter(Boolean))].sort().map(s => [s, s]),
+      testar: (l, v) => setores[(l.email || '').toLowerCase()] === v },
+    { chave: 'time', rotulo: 'Time', tipo: 'select',
+      opcoes: ls => [...new Set(ls.flatMap(l => (l.mz && l.mz.times) || []))].sort().map(t => [t, t]),
+      testar: (l, v) => !!(l.mz && (l.mz.times || []).includes(v)) },
+  ],
+  ordens: [
+    { rotulo: 'Nome (A→Z)', comparar: (a, b) => porNome(a.nome, b.nome) },
+    { rotulo: 'Nome (Z→A)', comparar: (a, b) => porNome(b.nome, a.nome) },
+  ],
+  texto: l => [l.nome, l.email, l.fpsl && l.fpsl.login, l.mz && l.mz.login].join(' '),
+  aoAbrir: l => abrir(l),
+});
+const gaveta = criarGaveta();
 
 async function carregar() {
   try {
     const r = await fetch('/painel/api/cadastros/interno', { headers: auth() });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    dados = await r.json();
-  } catch (e) {
-    const m = document.getElementById('msg');
-    m.textContent = 'Não deu para ler: ' + e.message; m.className = 'msg msg-erro';
-    return;
-  }
-  document.getElementById('cartoes').innerHTML = cartoes(dados);
-  document.getElementById('cardAchados').innerHTML = achados(dados);
-  pintarFiltros();
-  document.getElementById('grid').innerHTML = grid(dados);
-
-  /* ⚠️ A ponte caída se DIZ numa linha, e a tela segue servindo o que tem. Ela
-     não vira um cartão de explicação: ele pediu em 03/12 que a tela não
-     comentasse os dados. */
-  const mz = dados.movizap || {};
-  document.getElementById('notaTopo').textContent = mz.ligada
-    ? (mz.total + ' pessoas no MoviZap · cruzado por e-mail')
-    : ('MoviZap: ' + (mz.motivo || 'indisponível'));
+    const d = await r.json();
+    setores = d.setores || {};
+    const linhas = (d.pessoas || []).map(p => ({
+      nome: (p.movizap && p.movizap.nome) || p.login, email: p.email,
+      ativo: p.ativo, fpsl: p, mz: p.movizap || null,
+    })).concat((d.so_no_movizap || []).map(a => ({
+      nome: a.nome || a.login, email: a.email, ativo: a.ativo, fpsl: null, mz: a,
+    })));
+    grade.dados(linhas);
+  } catch (e) { grade.erro('Não deu para ler a lista: ' + e.message); }
 }
+
+function linhaDado(rot, val) { return `<dt>${rot}</dt><dd>${val === '' || val == null ? '—' : val}</dd>`; }
+function campo(rot, id, valor, area) {
+  return area
+    ? `<label class="grd-rotulo" for="f_${id}">${rot}<textarea id="f_${id}" style="font:inherit; font-size:16px; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; min-height:84px">${esc(valor || '')}</textarea></label>`
+    : `<label class="grd-rotulo" for="f_${id}">${rot}<input class="grd-campo-f" id="f_${id}" value="${esc(valor || '')}"></label>`;
+}
+
+async function abrir(l) {
+  gaveta.abrir(l.nome, l.email || '');
+  gaveta.corpo.innerHTML = '<div class="grd-vazio">Carregando…</div>';
+  let ficha = { email: l.email };
+  if (l.email) {
+    try {
+      const r = await fetch('/painel/api/cadastros/interno/ficha?email=' + encodeURIComponent(l.email), { headers: auth() });
+      if (r.ok) ficha = await r.json();
+    } catch (e) { /* a ficha abre vazia */ }
+  }
+  const f = l.fpsl, m = l.mz;
+  criarAbas(gaveta.corpo, [
+    { id: 'dados', rotulo: 'Dados', render: () => `
+      <div class="grd-cartao"><dl class="grd-dados">
+        ${linhaDado('Nome', esc(l.nome))}
+        ${linhaDado('E-mail', esc(l.email || ''))}
+        ${linhaDado('Situação', l.ativo ? 'Ativo' : 'Inativo')}
+        ${linhaDado('Login FPSL', f ? esc(f.login) : '')}
+        ${linhaDado('Login MoviZap', m ? esc(m.login) : '')}
+        ${linhaDado('Estado no MoviZap', m ? esc(m.estado || '') : '')}
+        ${linhaDado('Times', m ? esc((m.times || []).join(', ')) : '')}
+        ${linhaDado('Jornada', m && m.jornada_dias && m.jornada_dias.length ? m.jornada_dias.map(d => DIAS_SEMANA[d] || d).join(', ') : '')}
+        ${linhaDado('Ramal', m ? esc(m.ramal || '') : '')}
+      </dl></div>
+      ${l.email ? `<div class="grd-cartao"><div class="grd-form">
+        ${campo('Setor', 'setor', ficha.setor)}
+      </div>${campo('Observação', 'observacao', ficha.observacao, true)}
+      <div class="grd-acoes-ficha"><button type="button" class="grd-btn grd-btn-primario" id="btnSalvar">Salvar</button></div>
+      <div class="grd-msg" id="msgFicha" hidden></div></div>` : ''}`,
+      aoMostrar: () => { const b = document.getElementById('btnSalvar'); if (b) b.onclick = ev => salvar(ev, l, ficha); } },
+    { id: 'acessos', rotulo: 'Acessos', render: () => `
+      <div class="grd-cartao">
+        <dl class="grd-dados">${linhaDado('Permissões no FPSL', f
+          ? (f.owner ? 'Todas' : esc((f.permissoes || []).map(p => p.nome).join(', ')))
+          : '')}</dl>
+        ${l.email ? `<div class="grd-form" style="margin-top:12px">
+          ${campo('Sistemas', 'sistemas', ficha.sistemas, true)}
+          ${campo('E-mails', 'emails', ficha.emails, true)}
+        </div>
+        <div class="grd-acoes-ficha"><button type="button" class="grd-btn grd-btn-primario" id="btnSalvarAc">Salvar</button></div>
+        <div class="grd-msg" id="msgAcessos" hidden></div>` : ''}
+        ${m ? `<div class="grd-acoes-ficha" style="border-top:1px solid #E2E8F0; padding-top:12px">
+          <button type="button" class="grd-btn" id="btnLogs">Entradas e saídas</button>
+          <button type="button" class="grd-btn" id="btnMaquina">Máquina e ramal</button></div>` : ''}
+      </div>`,
+      aoMostrar: () => {
+        const b = document.getElementById('btnSalvarAc'); if (b) b.onclick = ev => salvar(ev, l, ficha, 'msgAcessos');
+        const g = document.getElementById('btnLogs'); if (g) g.onclick = () => dialogoLogs(l);
+        const q = document.getElementById('btnMaquina'); if (q) q.onclick = () => dialogoMaquina(l);
+      } },
+  ]);
+}
+
+async function salvar(ev, l, ficha, alvoMsg) {
+  ['setor', 'observacao', 'sistemas', 'emails'].forEach(k => {
+    const el = document.getElementById('f_' + k);
+    if (el) ficha[k] = el.value.trim();
+  });
+  const m = document.getElementById(alvoMsg || 'msgFicha');
+  ev.target.disabled = true;
+  try {
+    const r = await fetch('/painel/api/cadastros/interno/ficha', { method: 'POST', headers: authJson(),
+      body: JSON.stringify({ email: l.email, nome: l.nome, setor: ficha.setor, observacao: ficha.observacao,
+                             sistemas: ficha.sistemas, emails: ficha.emails }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    m.textContent = 'Gravado.'; m.className = 'grd-msg grd-msg-ok'; m.hidden = false;
+    setores[(l.email || '').toLowerCase()] = ficha.setor || undefined;
+  } catch (e) {
+    m.textContent = 'Não gravou: ' + e.message; m.className = 'grd-msg grd-msg-erro'; m.hidden = false;
+  } finally { ev.target.disabled = false; }
+}
+
+async function lerAcessos(l, dias) {
+  const r = await fetch(`/painel/api/cadastros/interno/acessos/${l.mz.id}?dias=${dias}`, { headers: auth() });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+function mostrarDialogo(titulo, html) {
+  document.getElementById('dlgTitulo').textContent = titulo;
+  document.getElementById('dlgCorpo').innerHTML = html;
+  const d = document.getElementById('dlg');
+  if (!d.open) d.showModal();
+}
+
+async function dialogoLogs(l, dias) {
+  dias = dias || 30;
+  mostrarDialogo('Entradas e saídas — ' + l.nome, '<div class="grd-vazio">Carregando…</div>');
+  try {
+    const d = await lerAcessos(l, dias);
+    const sel = `<label class="grd-rotulo" style="max-width:180px">Período<select class="grd-campo-f" id="dlgDias">
+      ${[7, 15, 30, 60, 90].map(n => `<option value="${n}"${n === dias ? ' selected' : ''}>Últimos ${n} dias</option>`).join('')}</select></label>`;
+    const corpo = !d.ligada ? `<div class="grd-msg grd-msg-erro">${esc(d.motivo || 'MoviZap indisponível')}</div>`
+      : d.dias.length ? `<table class="grd-t"><thead><tr><th>Dia</th><th>Entrada</th><th>Última atividade</th><th class="grd-num">Logins</th><th>IP</th></tr></thead><tbody>
+        ${d.dias.map(x => `<tr><td>${esc(x.dia.split('-').reverse().join('/'))}</td><td>${esc(x.entrada || '—')}</td>
+          <td>${esc(x.saida || '—')}</td><td class="grd-num">${x.logins}</td><td>${esc(x.ip || '—')}</td></tr>`).join('')}
+        </tbody></table>`
+      : '<div class="grd-vazio">Nenhum registro no período.</div>';
+    mostrarDialogo('Entradas e saídas — ' + l.nome, sel + '<div style="margin-top:12px">' + corpo + '</div>');
+    document.getElementById('dlgDias').onchange = e => dialogoLogs(l, +e.target.value);
+  } catch (e) { mostrarDialogo('Entradas e saídas — ' + l.nome, '<div class="grd-msg grd-msg-erro">' + esc(e.message) + '</div>'); }
+}
+
+async function dialogoMaquina(l) {
+  mostrarDialogo('Máquina e ramal — ' + l.nome, '<div class="grd-vazio">Carregando…</div>');
+  try {
+    const d = await lerAcessos(l, 1);
+    const s = d.microsip;
+    mostrarDialogo('Máquina e ramal — ' + l.nome, !d.ligada
+      ? `<div class="grd-msg grd-msg-erro">${esc(d.motivo || 'MoviZap indisponível')}</div>`
+      : s ? `<dl class="grd-dados">${linhaDado('Ramal', esc(s.ramal || ''))}${linhaDado('Máquina', esc(s.maquina || ''))}
+            ${linhaDado('IP', esc(s.ip || ''))}${linhaDado('Versão do agente', esc(s.versao || ''))}
+            ${linhaDado('Último contato', esc(s.ultimo_contato || ''))}</dl>`
+      : '<div class="grd-vazio">Sem agente do MicroSIP.</div>');
+  } catch (e) { mostrarDialogo('Máquina e ramal — ' + l.nome, '<div class="grd-msg grd-msg-erro">' + esc(e.message) + '</div>'); }
+}
+
+document.getElementById('btnExportar').onclick = () => grade.exportar('interno');
 carregar();
 </script>
 </body>

@@ -235,6 +235,17 @@ ROTAS = [
     # para a base deles. Aqui so a tranca; o resto e `teste_cadastros`.
     ("POST", "/painel/api/cadastros/empresas/00000000000000/enviar",
      "cadastros", None, True),
+    # 🆕 08/12. 🚨 A `conferir` SUBIU DE MANHÃ SEM LINHA AQUI -- a armadilha da
+    # tabela escrita à mão. Ela LÊ, mas fala com o Harmonit ao vivo: por isso
+    # `True` (só a tranca), como o espelho acima. A dos acessos fala com o
+    # MoviZap pelo mesmo motivo. A ficha interna lê e grava só no FPSL.
+    ("GET",  "/painel/api/cadastros/empresas/conferir/11444777000161",
+     "cadastros", None, True),
+    ("GET",  "/painel/api/cadastros/interno/ficha?email=zz.tranca@x.test",
+     "cadastros", None, False),
+    ("POST", "/painel/api/cadastros/interno/ficha", "cadastros",
+     {"email": "zz.tranca@x.test"}, True),
+    ("GET",  "/painel/api/cadastros/interno/acessos/1", "cadastros", None, True),
     # 🆕 As 3 telas de leitura do modulo Contratos (CTR_2.x, 03/12). Todas
     # pedem `contratos`, que ja estava na dependencia do router -- por isso
     # nenhuma permissao nasceu nem morreu com elas.

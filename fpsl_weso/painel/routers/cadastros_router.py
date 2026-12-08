@@ -521,3 +521,66 @@ async def ver_interno():
     """Quem trabalha aqui e o que alcanca. 🚨 SO LEITURA -- a escrita continua
     na `CFG_2.1`, guardada por `get_owner_painel`."""
     return await _exec(leitura.interno, abas_painel.para_frontend())
+
+
+# 🆕 08/12/2026 — A FICHA INTERNA DO COLABORADOR. 🔵 Dele: *"aqui manteremos os
+# cadastros dos colaboradores, então é uma Ficha, só que interna"* e *"la
+# ficarão controle de logs ocultos por botões com caixa de dialogo de hora de
+# login e logout por dia e se possivel dados de MicroSIP e IP e nome maquina"*.
+#
+# 🚨 AS PERMISSÕES CONTINUAM SÓ DE LEITURA AQUI (a `CFG_2.1` concede). O que se
+# grava é a `cadastro_interno`: setor, sistemas, e-mails e observação --
+# registro de controle, que não dá acesso a ninguém.
+def _email_chave(v) -> str:
+    e = str(v or "").strip().lower()
+    if "@" not in e or len(e) > 200:
+        raise HTTPException(422, "informe o e-mail da pessoa")
+    return e
+
+
+@router.get("/interno/ficha")
+async def ver_ficha_interna(email: str = Query(...)):
+    chave = _email_chave(email)
+
+    def _le(conn):
+        r = conn.execute("""SELECT email, nome, setor, sistemas, emails, observacao,
+                                   atualizado_em, atualizado_por
+                              FROM cadastro_interno WHERE email = ?""", (chave,)).fetchone()
+        campos = ("email", "nome", "setor", "sistemas", "emails", "observacao",
+                  "atualizado_em", "atualizado_por")
+        return dict(zip(campos, r)) if r else {"email": chave}
+    return await _exec(_le)
+
+
+@router.post("/interno/ficha")
+async def gravar_ficha_interna(corpo: dict,
+                               usuario: dict = Depends(requer_aba("cadastros"))):
+    chave = _email_chave(corpo.get("email"))
+    por, agora = _por(usuario), _agora()
+    dados = (_texto(corpo.get("nome")), _texto(corpo.get("setor"), 80),
+             _texto(corpo.get("sistemas"), 2000), _texto(corpo.get("emails"), 2000),
+             _texto(corpo.get("observacao"), 2000))
+
+    def _grava(conn):
+        conn.execute("""
+            INSERT INTO cadastro_interno
+                (email, nome, setor, sistemas, emails, observacao,
+                 criado_em, atualizado_em, atualizado_por)
+            VALUES (?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(email) DO UPDATE SET
+                nome=excluded.nome, setor=excluded.setor, sistemas=excluded.sistemas,
+                emails=excluded.emails, observacao=excluded.observacao,
+                atualizado_em=excluded.atualizado_em,
+                atualizado_por=excluded.atualizado_por""",
+            (chave,) + dados + (agora, agora, por))
+        return {"email": chave, "atualizado_em": agora, "atualizado_por": por}
+    return await _exec(_grava)
+
+
+@router.get("/interno/acessos/{atendente_id}")
+async def ver_acessos(atendente_id: int, dias: int = Query(30, ge=1, le=90)):
+    """Entrada e última atividade por dia + MicroSIP, lidos do MoviZap pela
+    ponte (só leitura). O histórico existe a partir de 08/12/2026."""
+    from .. import movizap_ponte
+    return await asyncio.get_running_loop().run_in_executor(
+        None, movizap_ponte.acessos, atendente_id, dias)

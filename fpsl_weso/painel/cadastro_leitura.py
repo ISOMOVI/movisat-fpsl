@@ -296,4 +296,8 @@ def interno(conn, catalogo: list[dict]) -> dict:
         # ativo de um lado e inativo do outro. Os quatro passavam calados
         # enquanto as duas listas viviam em telas separadas.
         "achados": cruz["achados"],
+        # 🆕 08/12: o setor de cada ficha interna (`cadastro_interno`), por
+        # e-mail em minúscula -- a coluna e o filtro "Setor" do grid.
+        "setores": {r[0]: r[1] for r in conn.execute(
+            "SELECT email, setor FROM cadastro_interno WHERE setor IS NOT NULL")},
     }

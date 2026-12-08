@@ -589,6 +589,46 @@ try:
 finally:
     harm.ler_por_documento = _erp_real
 
+print("\n[17] a ficha interna (08/12): grava controle, NAO concede acesso")
+como(["cadastros"])
+checar("ficha sem e-mail e 422", 422,
+       cliente.get(PREFIXO + "/interno/ficha", params={"email": "sem-arroba"}).status_code)
+_f = cliente.get(PREFIXO + "/interno/ficha", params={"email": "ZZ.Pessoa@X.test"}).json()
+checar("ficha que nao existe volta so com a chave, em minuscula", {"email": "zz.pessoa@x.test"}, _f)
+_g = cliente.post(PREFIXO + "/interno/ficha", json={
+    "email": "ZZ.Pessoa@X.test", "setor": "Suporte", "sistemas": "MoviZap\nFPSL",
+    "emails": "zz.outro@x.test", "observacao": "zz"})
+checar("gravar a ficha: 200", 200, _g.status_code)
+checar("o autor sai do token", "zz_teste", _g.json()["atualizado_por"])
+_f = cliente.get(PREFIXO + "/interno/ficha", params={"email": "zz.pessoa@x.test"}).json()
+checar("a ficha volta com o que se gravou", ("Suporte", "MoviZap\nFPSL"),(_f["setor"], _f["sistemas"]))
+cliente.post(PREFIXO + "/interno/ficha", json={"email": "zz.pessoa@x.test", "setor": "Financeiro"})
+_f = cliente.get(PREFIXO + "/interno/ficha", params={"email": "zz.pessoa@x.test"}).json()
+checar("gravar de novo atualiza, nao duplica", "Financeiro", _f["setor"])
+with sqlite3.connect(DB) as _c:
+    checar("uma linha so por e-mail", 1, _c.execute(
+        "SELECT count(*) FROM cadastro_interno WHERE email='zz.pessoa@x.test'").fetchone()[0])
+    # 🚨 a ficha NAO toca nas permissoes: as `abas` das contas seguem iguais
+    checar("as permissoes das contas nao mudaram", ['[]', '["operacoes","receita"]'],
+           [r[0] for r in _c.execute("SELECT abas FROM painel_usuarios ORDER BY id")])
+como(["operacoes"])
+checar("sem `cadastros`, gravar a ficha e 403", 403,
+       cliente.post(PREFIXO + "/interno/ficha", json={"email": "zz.pessoa@x.test"}).status_code)
+checar("e ler os acessos tambem", 403, cliente.get(PREFIXO + "/interno/acessos/1").status_code)
+como(["cadastros"])
+# os acessos vem do MoviZap pela ponte: aqui a ponte e TROCADA (teste nao fala com a rede)
+_ac_real = mzp.acessos
+try:
+    mzp.acessos = lambda i, d: {"ligada": True, "dias": [{"dia": "2026-12-08", "entrada": "08:01",
+                                "saida": "18:10", "logins": 2, "ip": None}],
+                                "microsip": None, "motivo": None, "_pedido": [i, d]}
+    _a = cliente.get(PREFIXO + "/interno/acessos/7", params={"dias": 15}).json()
+    checar("os acessos repassam id e dias", [7, 15], _a["_pedido"])
+    checar("pedir mais de 90 dias e 422", 422,
+           cliente.get(PREFIXO + "/interno/acessos/7", params={"dias": 91}).status_code)
+finally:
+    mzp.acessos = _ac_real
+
 print(f"\n{'='*52}\n{ok} verificacoes OK, {len(falhas)} falha(s)")
 for f in falhas:
     print("  -", f)

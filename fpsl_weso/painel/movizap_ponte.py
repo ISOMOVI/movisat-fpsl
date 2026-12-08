@@ -86,8 +86,8 @@ def atendentes() -> dict:
         return {**vazio, "motivo": "o MoviZap recusou a chave da ponte "
                                    "(os dois .env estão iguais?)"}
     if r.status_code == 404:
-        # 🚨 O caso de HOJE: a rota de leitura ainda não está no ar do outro
-        # lado. Dizer "404" seria jogar o código na cara de quem olha.
+        # Foi o caso de 07 e 08/12, até a rota voltar ao ar do outro lado.
+        # Dizer "404" seria jogar o código na cara de quem olha.
         return {**vazio, "motivo": "a rota de leitura ainda não existe no "
                                    "MoviZap"}
     if r.status_code != 200:
@@ -99,6 +99,31 @@ def atendentes() -> dict:
     lista = d.get("atendentes") or []
     return {"ligada": True, "atendentes": lista, "total": len(lista),
             "ativos": sum(1 for p in lista if p.get("ativo")),
+            "motivo": None}
+
+
+def acessos(atendente_id: int, dias: int = 30) -> dict:
+    """🆕 08/12: entrada e última atividade por dia + MicroSIP de UMA pessoa do
+    MoviZap (`/api/ponte-fpsl/atendentes/{id}/acessos`). Mesmo contrato de
+    erro de `atendentes()`: nunca estoura, devolve `ligada` + `motivo`."""
+    vazio = {"ligada": False, "dias": [], "microsip": None}
+    if not configurada():
+        return {**vazio, "motivo": "a ponte com o MoviZap não está configurada"}
+    try:
+        import httpx
+        r = httpx.get(f"{_base()}/api/ponte-fpsl/atendentes/{int(atendente_id)}/acessos",
+                      params={"dias": max(1, min(int(dias or 30), 90))},
+                      headers={"X-Ponte-Key": _segredo()}, timeout=TIMEOUT)
+    except Exception as e:
+        log.warning("ponte MoviZap (acessos) indisponível: %s", e)
+        return {**vazio, "motivo": f"o MoviZap não respondeu ({type(e).__name__})"}
+    if r.status_code != 200:
+        return {**vazio, "motivo": f"o MoviZap respondeu {r.status_code}"}
+    try:
+        d = r.json()
+    except Exception:
+        return {**vazio, "motivo": "o MoviZap respondeu algo que não é JSON"}
+    return {"ligada": True, "dias": d.get("dias") or [], "microsip": d.get("microsip"),
             "motivo": None}
 
 
