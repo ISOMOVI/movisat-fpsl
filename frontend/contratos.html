@@ -219,7 +219,9 @@ function selo(s) {
    de busca; a ficha abre em abas, com a "Auditoria". Os filtros abaixo são a
    MESMA regra do servidor (`contratos_grid._passa`): `estado` e `aderencia`
    da linha. */
-const porNome = (a, b) => (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+/* 08/12: o nome vem do Harmonit com espaço nas pontas (" ATENA"): sem trim, ele ia
+   para o topo do A→Z e "1A99" caía depois do V. */
+const porNome = (a, b) => String(a || '').trim().localeCompare(String(b || '').trim(), 'pt-BR', { sensitivity: 'base', numeric: true });
 const nomeF = i => i.fantasia || i.razao || i.nome || '';
 function docFmt(d) {
   const s = String(d || '');

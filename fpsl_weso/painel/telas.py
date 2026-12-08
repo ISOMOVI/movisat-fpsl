@@ -262,7 +262,7 @@ TELAS = [
     {
         "codigo": "CTR_2.1",
         "modulo": "Contratos", "ordem": 1,
-        "titulo": "Resumo de Contratos",
+        "titulo": "Resumo",
         "rota": "/painel/contratos/resumo",
         "icone": "bi-clipboard-data",
         "descricao": "Os numeros do contrato: termos, placas no papel, placas na carteira e achados da auditoria.",

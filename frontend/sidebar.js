@@ -19,6 +19,32 @@
  */
 const CHAVE_ABAS = 'fpsl_painel_abas';
 
+/* 🆕 08/12/2026 — A PÁGINA VELHA NO CACHE DO NAVEGADOR SE TROCA SOZINHA.
+   🚨 Até 08/12 as telas saíam sem `Cache-Control`, e o navegador guardou cópias
+   por conta própria (cache heurístico): ele publicou 12 telas e continuou vendo
+   as antigas -- *"as telas antigas permanecem onde estavam"*. O servidor agora
+   manda `no-cache`, mas a cópia ANTIGA não sabe disso e nem chega a pedir a
+   página. Este arquivo, sim, é pedido em toda tela: então ele busca a versão
+   atual da própria página e, se a lista de scripts e estilos for outra,
+   recarrega UMA vez (a marca na sessão impede laço). */
+(function trocarPaginaVelha() {
+  try {
+    const chave = 'fpsl_conferiu_' + location.pathname;
+    if (sessionStorage.getItem(chave)) return;
+    sessionStorage.setItem(chave, '1');
+    const assinatura = (doc) => [...doc.querySelectorAll('script[src], link[rel="stylesheet"]')]
+      .map((e) => e.getAttribute('src') || e.getAttribute('href')).sort().join('|');
+    fetch(location.pathname + location.search, { cache: 'reload' })
+      .then((r) => (r.ok ? r.text() : null))
+      .then((html) => {
+        if (!html) return;
+        const nova = new DOMParser().parseFromString(html, 'text/html');
+        if (assinatura(nova) !== assinatura(document)) location.reload();
+      })
+      .catch(() => {});
+  } catch (e) { /* sessionStorage bloqueado: fica como está */ }
+})();
+
 /* 🚨 O ESTILO DO TÍTULO DE GRUPO VIAJA COM ESTE ARQUIVO, e é deliberado. As 19
    páginas do painel escrevem o CSS da sidebar cada uma no seu `<style>`, e
    `.sidebar-grupo` é marcação que SÓ este arquivo cria: deixá-la para as

@@ -120,7 +120,9 @@ function msgAud(t, erro) { const m = document.getElementById('msgAuditoria'); m.
    de fora por teto), os achados dele na ficha. A rotina, que morava na
    Gestão, mora aqui. */
 let achados = [], resumo = [], nomes = {}, oQueE = {};
-const porNome = (a, b) => (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+/* 08/12: o nome vem do Harmonit com espaço nas pontas (" ATENA"): sem trim, ele ia
+   para o topo do A→Z e "1A99" caía depois do V. */
+const porNome = (a, b) => String(a || '').trim().localeCompare(String(b || '').trim(), 'pt-BR', { sensitivity: 'base', numeric: true });
 const grade = criarGrade({
   alvo: 'grade',
   placeholder: 'Cliente, CNPJ ou placa',

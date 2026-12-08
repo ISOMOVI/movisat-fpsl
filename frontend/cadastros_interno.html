@@ -104,7 +104,9 @@ montarSidebar('cadastros');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
 function authJson() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
 const esc = grdEsc;
-const porNome = (a, b) => (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+/* 08/12: o nome vem do Harmonit com espaço nas pontas (" ATENA"): sem trim, ele ia
+   para o topo do A→Z e "1A99" caía depois do V. */
+const porNome = (a, b) => String(a || '').trim().localeCompare(String(b || '').trim(), 'pt-BR', { sensitivity: 'base', numeric: true });
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 /* 🔵 08/12, dele: "a mesma tela padrão das demais. Com fichas tbm, aqui
