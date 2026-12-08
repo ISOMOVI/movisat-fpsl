@@ -227,6 +227,17 @@ async def identificar_requisicao(request: Request, call_next):
         )
     ms = (time.perf_counter() - inicio) * 1000
     resposta.headers["X-Request-Id"] = req_id
+    # 🆕 08/12/2026: as TELAS e os ESTÁTICOS do painel saem com `no-cache`.
+    # 🚨 Sem `Cache-Control`, só com `Last-Modified`, o navegador escolhe
+    # sozinho guardar a página por horas (cache heurístico): ele publicou 12
+    # telas novas e viu as velhas -- "as telas não mudaram nada no FPSL".
+    # `no-cache` não é "não guarde": é "pergunte antes de usar". Com o ETag que
+    # o servidor já manda, o que não mudou volta 304, sem corpo.
+    caminho = request.url.path
+    if (request.method == "GET" and caminho.startswith("/painel")
+            and not caminho.startswith("/painel/api")
+            and "cache-control" not in resposta.headers):
+        resposta.headers["Cache-Control"] = "no-cache"
     if ms > 1000 or resposta.status_code >= 400:
         log.info("req=%s %s %s -> %s em %.0fms",
                  req_id, request.method, request.url.path, resposta.status_code, ms)
