@@ -78,6 +78,15 @@
   .b-entra { background:var(--green); } .b-sai { background:var(--red); } .b-muda { background:var(--amber); }
   .legenda { display:flex; gap:14px; flex-wrap:wrap; font-size:.78rem; color:var(--text2); margin-bottom:12px; }
   .legenda i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  /* 🆕 08/12: o bloco da Carteira */
+  .linha { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .campo { flex:1; min-width:240px; }
+  .btn { font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:7px;
+         border:1.5px solid transparent; cursor:pointer; background:#fff; color:var(--text); }
+  .btn-primary { background:var(--blue); color:#fff; } .btn-primary:hover { background:#1d4ed8; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .btn-mini { font-size:.76rem; padding:5px 9px; border-color:var(--border); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
 </style>
 </head>
 <body>
@@ -107,6 +116,33 @@
     </div>
 
     <div class="card" id="cardAuditoria"></div>
+    <div class="card" id="cardCarteira">
+      <h2 style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+        <span>Carteira</span>
+        <span class="nota" id="carteiraSoma"></span>
+      </h2>
+      <div id="carteiraNumeros" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:12px 0"></div>
+      <div id="carteiraMotivos" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px"></div>
+      <div class="linha">
+        <div class="campo">
+          <label for="buscaCarteira">Buscar na carteira</label>
+          <input type="text" id="buscaCarteira" placeholder="placa, contrato, cliente ou CNPJ"
+                 onkeydown="if(event.key==='Enter') carregarCarteira()">
+        </div>
+        <div style="min-width:200px">
+          <label for="filtroCarteira">Situação</label>
+          <select id="filtroCarteira" onchange="carregarCarteira()">
+            <option value="">Todas</option>
+            <option value="COBRAVEL">Cobrável</option>
+            <option value="CALADA">Calada</option>
+            <option value="ENCERRADA">Encerrada</option>
+          </select>
+        </div>
+        <div><button class="btn btn-primary" onclick="carregarCarteira()"><i class="bi bi-search"></i> Buscar</button></div>
+      </div>
+      <div class="msg" id="msgCarteira"></div>
+      <div id="carteiraTabela" style="margin-top:12px"></div>
+    </div>
     <div class="card"><h2>Movimentos por mês</h2>
       <div class="legenda" id="legenda"></div>
       <div id="porMes"><div class="vazio">Carregando…</div></div></div>
@@ -327,6 +363,97 @@ async function carregarMovimento() {
   }
 }
 carregarMovimento();
+
+/* 🆕 08/12: a Carteira geral saiu da Gestão (padrão novo) e mora aqui até
+   o Contas a Receber por cliente (passo 8); funções sem mudança. */
+let ultimaCarteira = null;
+
+async function carregarCarteira() {
+  const p = new URLSearchParams();
+  const q = (document.getElementById('buscaCarteira').value || '').trim();
+  const sit = document.getElementById('filtroCarteira').value;
+  if (q) p.set('q', q);
+  if (sit) p.set('situacao', sit);
+  document.getElementById('carteiraTabela').innerHTML = `<div class="vazio">Carregando…</div>`;
+  try {
+    const r = await fetch('/painel/api/contratos/carteira?' + p.toString(), { headers: auth() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    ultimaCarteira = d;
+    pintarCarteira(d);
+  } catch (e) {
+    document.getElementById('carteiraTabela').innerHTML = `<div class="vazio">Não deu para carregar.</div>`;
+    document.getElementById('msgCarteira').textContent = 'Erro: ' + e.message;
+  }
+}
+
+function pintarCarteira(d) {
+  const num = document.getElementById('carteiraNumeros');
+  const mot = document.getElementById('carteiraMotivos');
+  const tab = document.getElementById('carteiraTabela');
+  const soma = document.getElementById('carteiraSoma');
+  const re = d.resumo || {};
+  if (!re.existe) {
+    num.innerHTML = ''; mot.innerHTML = ''; soma.textContent = '';
+    tab.innerHTML = `<div class="vazio">A carteira não foi carregada.</div>`;
+    document.getElementById('msgCarteira').textContent = '';
+    return;
+  }
+  soma.textContent = re.soma_vigente ? ('Vigente: R$ ' + re.soma_vigente) : 'Vigente: sem valor';
+  const tiles = [
+    ['Contratos', re.contratos, `${re.contratos_ativos} ativos · ${re.contratos_encerrados} encerrados`, ''],
+    ['Cobráveis', re.cobraveis, `de ${re.placas} placas`, ''],
+    ['Reservadas', re.reservadas, 'conferir no termo', 'color:#D97706'],
+    ['Caladas', re.caladas,
+     (re.caladas_valor ? ('R$ ' + re.caladas_valor) : 'sem valor')
+     + (re.caladas_desde ? (' · desde ' + re.caladas_desde) : ''), 'color:#DC2626'],
+  ];
+  num.innerHTML = tiles.map(([t, v, sub, cor]) => `
+    <div style="border:1px solid var(--border); border-radius:9px; padding:11px 13px">
+      <div class="nota" style="text-transform:uppercase; letter-spacing:.03em; font-weight:600">${t}</div>
+      <div style="font-size:1.5rem; font-weight:700; ${cor}">${v}</div>
+      <div class="nota">${sub}</div>
+    </div>`).join('');
+  mot.innerHTML = Object.entries(re.por_motivo || {}).map(([k, v]) =>
+    `<button type="button" class="btn btn-mini" onclick="filtrarMotivo()">${esc(k)}: <strong>${v}</strong></button>`).join('');
+  if (!d.linhas.length) {
+    tab.innerHTML = `<div class="vazio">Nada com esse filtro.</div>`;
+  } else {
+    tab.innerHTML = `<table><thead><tr>
+        <th>Cliente</th><th>Contrato</th><th>Placa</th><th class="num">Vigente</th>
+        <th>Desde</th><th class="num">Parcela</th><th>Situação</th><th>Termo</th></tr></thead><tbody>`
+      + d.linhas.map(l => `<tr>
+          <td>${esc(l.cliente || '')}<div class="nota mono">${esc(l.cnpj)}</div></td>
+          <td class="mono">${esc(l.contrato)}</td>
+          <td>${esc(l.placa)}</td>
+          <td class="num">${esc(l.valor || '—')}</td>
+          <td>${esc(l.desde || '—')}</td>
+          <td class="num">${l.parcela == null ? '—' : l.parcela}</td>
+          <td>${selo(l.situacao)}</td>
+          <td>${l.sem_termo ? '<span class="tag" style="background:var(--amber-dim); color:var(--amber)">fora da CTR</span>'
+                : (l.reserva ? `<span class="tag" style="background:var(--amber-dim); color:var(--amber)">${esc(l.reserva)}</span>`
+                : '<span class="tag" style="background:var(--bg2); color:var(--text2)">ativa</span>')}</td>
+        </tr>`).join('')
+      + `</tbody></table>`;
+  }
+  // 🚨 O CORTE SE DECLARA. Lista que corta calada faz o operador concluir que
+  // o resto não existe.
+  document.getElementById('msgCarteira').textContent =
+    `${d.mostrando} de ${d.de} na carteira.`;
+}
+
+function selo(s) {
+  const cor = { 'cobrável': ['var(--green-dim)', 'var(--green)'],
+                'calada': ['var(--red-dim)', 'var(--red)'],
+                'encerrada': ['var(--bg2)', 'var(--text2)'] }[s] || ['var(--bg2)', 'var(--text2)'];
+  return `<span class="tag" style="background:${cor[0]}; color:${cor[1]}">${s}</span>`;
+}
+
+function filtrarMotivo() {
+  document.getElementById('filtroCarteira').value = '';
+  carregarCarteira();
+}
+carregarCarteira();
 </script>
 </body>
 </html>

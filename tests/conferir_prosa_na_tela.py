@@ -81,7 +81,8 @@ TETOS = {
 # Blocos que nasceram depois da regra e por isso têm teto PRÓPRIO, apertado:
 # dentro deles nenhum parágrafo passa de 120 caracteres.
 BLOCOS_NOVOS = {
-    # 08/12: o bloco `cardCarteira` saiu da Gestão (vai para Contas a Receber).
+    # 08/12: o bloco `cardCarteira` saiu da Gestão e mora no Resumo de Contratos.
+    "contratos_resumo.html": [("cardCarteira", 120)],
     "financeiro.html": [("topoCards", 120)],
     "cobranca.html": [("macro1", 120)],
 }
