@@ -349,19 +349,13 @@ function pintar(d) {
   if (d.troca_confirmar) {
     const t = d.troca_confirmar;
     partes.push(`<div class="card decidir"><h2>Troca de placa — falta dizer quem sai</h2>
-      <p class="sub" style="margin-bottom:10px">Anotação no PDF do Harmonit:<br>
-         <em>“${esc(t.anotacao)}”</em></p>
-      <p class="sub" style="margin-bottom:0"><strong>Entra:</strong>
-         <span class="mono">${t.entram.map(esc).join(', ')}</span>.
-         A anotação não diz qual placa sai, e o sistema não inventa:
-         enquanto você não disser, o termo fica com uma placa a mais.</p></div>`);
+      <p class="nota" style="margin-bottom:10px">Anotação no PDF do Harmonit: <em>“${esc(t.anotacao)}”</em></p>
+      <p class="nota" style="margin-bottom:0"><strong>Entra:</strong> <span class="mono">${t.entram.map(esc).join(', ')}</span> · <strong>Sai:</strong> —</p></div>`);
   }
 
   if ((d.vagas || []).length) {
     partes.push(`<div class="card"><h2>Vaga aguardando placa</h2>
-      <p class="sub" style="margin-bottom:0">Este termo foi assinado com <strong>“a definir”</strong> em
-      ${d.vagas.length} veículo(s). A vaga não entra no contrato como placa; ela aparece na WESO como
-      <span class="mono">${esc((d.vagas[0] || {}).apelido_sugerido || '')}</span> até a placa real ser preenchida.</p></div>`);
+      <p class="nota" style="margin-bottom:0">“A definir” em ${d.vagas.length} veículo(s) · na WESO como <span class="mono">${esc((d.vagas[0] || {}).apelido_sugerido || '')}</span></p></div>`);
   }
 
   // 🚨 O VALOR DO TERMO É POR ITEM DE SERVIÇO, NÃO POR PLACA. A tela mostra o
@@ -376,7 +370,7 @@ function pintar(d) {
       `<tr><td class="mono"><strong>${esc(p)}</strong></td><td class="mono">${esc(val)}</td></tr>`).join('');
     partes.push(`<div class="card"><h2>Valor que o documento traz</h2>
       ${itens ? `<table><tr><th>Item</th><th class="num">Qtd</th><th class="num">Valor</th></tr>${itens}</table>` : ''}
-      ${ligados ? `<p class="sub" style="margin:14px 0 6px">Ligado à placa, sem dúvida:</p>
+      ${ligados ? `<p class="nota" style="margin:14px 0 6px">Ligados à placa:</p>
                    <table><tr><th>Placa</th><th>Valor mensal</th></tr>${ligados}</table>` : ''}
       ${(v.sem_valor || []).length ? `<div class="aviso-item" style="margin-top:12px">
           ${v.sem_valor.length} placa(s) ficam <strong>sem valor</strong>: o termo cobra por item de serviço e não
@@ -396,16 +390,14 @@ function pintar(d) {
 
   partes.push(`<div class="card tabela">
     <div style="padding:16px 16px 0"><h2>3 · O que o termo faz com cada placa</h2>
-      <p class="sub">Base da conferência: <strong>${esc(d.base_de_comparacao)}</strong>.
-         Pelo que está neste documento, ele sustenta <strong>${(d.sustentadas || []).length} placa(s)</strong>.</p></div>
+      <p class="nota">Base da conferência: <strong>${esc(d.base_de_comparacao)}</strong> · <strong>${(d.sustentadas || []).length}</strong> placa(s) sustentada(s)</p></div>
     ${linhas ? `<table><tr><th>Placa</th><th>Situação</th><th>Base</th><th>Aviso até</th><th>Observação</th></tr>${linhas}</table>`
              : `<div class="vazio">O documento não trouxe nenhuma placa.</div>`}
   </div>`);
 
   if ((d.veiculos_sem_placa || []).length) {
     partes.push(`<div class="card"><h2>Veículos sem placa no documento</h2>
-      <p class="sub" style="margin-bottom:0">${d.veiculos_sem_placa.length} linha(s) do termo têm veículo e não têm
-      placa. Ficam aqui para alguém olhar, em vez de desaparecer da contagem.</p></div>`);
+      <p class="nota" style="margin-bottom:0">${d.veiculos_sem_placa.length} linha(s) com veículo e sem placa</p></div>`);
   }
 
   document.getElementById('resultado').innerHTML = partes.join('');
@@ -459,8 +451,7 @@ async function verDestino(d) {
         ${c.assinado ? '· já marcado assinado' : '· sem assinatura'} (id ${c.id})</option>`).join('');
     alvo.innerHTML = `<div class="card decidir" style="margin-top:12px">
       <h2>Onde este documento entra</h2>
-      <p class="sub">O cliente já tem <strong>${cands.length}</strong> termo(s) <strong>${esc(d.numero)}</strong>
-         sem PDF guardado. Anexar ao que existe é o certo — gravar como novo duplicaria o contrato.</p>
+      <p class="nota">O cliente já tem <strong>${cands.length}</strong> termo(s) <strong>${esc(d.numero)}</strong> sem PDF · gravar como novo duplicaria o contrato.</p>
       <div class="linha">
         <div class="campo"><label for="destinoTermo">Anexar a</label>
           <select id="destinoTermo" onchange="termoAlvo = parseInt(this.value) || null">

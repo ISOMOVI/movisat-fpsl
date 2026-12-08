@@ -62,7 +62,8 @@ TETOS = {
     "config.html": 43,
     "contas_receber.html": 407,
     "contas_receber_gerar.html": 90,
-    "contratos.html": 737,
+    # 🆕 08/12: a Gestão foi para o padrão novo (sem comentário em tela) -> 0.
+    "contratos.html": 0,
     "demandas.html": 0,
     "fechamento_tecnicos.html": 216,
     "gerar_os.html": 0,
@@ -80,7 +81,7 @@ TETOS = {
 # Blocos que nasceram depois da regra e por isso têm teto PRÓPRIO, apertado:
 # dentro deles nenhum parágrafo passa de 120 caracteres.
 BLOCOS_NOVOS = {
-    "contratos.html": [("cardCarteira", 120)],
+    # 08/12: o bloco `cardCarteira` saiu da Gestão (vai para Contas a Receber).
     "financeiro.html": [("topoCards", 120)],
     "cobranca.html": [("macro1", 120)],
 }
@@ -139,16 +140,16 @@ if "--provar" in sys.argv:
     enxerto = ('<p class="sub">' + ("Explicação didática que ninguém pediu. " * 6)
                + "</p>")
     depois = sum(len(b) for b in prosa_de(html.replace(
-        '<div class="msg" id="msgCarteira"></div>',
-        enxerto + '<div class="msg" id="msgCarteira"></div>')))
+        '<div id="grade"></div>',
+        enxerto + '<div id="grade"></div>')))
     teto = TETOS["contratos.html"]
     print("  contratos.html: %d agora, %d com a prosa injetada, teto %d"
           % (antes, depois, teto))
     pegou = depois > teto
     bloco_pegou = any(
         len(b) > 120 for b in prosa_de(
-            html.replace('<div class="msg" id="msgCarteira"></div>',
-                         enxerto + '<div class="msg" id="msgCarteira"></div>')
+            html.replace('<div id="grade"></div>',
+                         enxerto + '<div id="grade"></div>')
         )[len(prosa_de(html)):])
     print(("  OK   " if pegou else " FALHA ") + "o teto pega prosa nova")
     print(("  OK   " if bloco_pegou else " FALHA ") + "o parágrafo longo é visto")

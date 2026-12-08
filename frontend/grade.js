@@ -147,6 +147,9 @@
       }).join('') : '<tr><td colspan="' + (cfg.colunas.length + 1) + '" class="grd-vazio">Nenhum resultado.</td></tr>';
       el('faixa').textContent = n ? (ini + 1) + '–' + (st.porPagina ? fim : n) + ' de ' + n : '0 de 0';
       el('ant').disabled = st.pagina <= 1 || !st.porPagina;
+      /* 🆕 08/12: busca sem achado na lista pode ser coisa que só o servidor
+         sabe achar (a placa, na Gestão de Contratos). A tela decide o que fazer. */
+      if (!n && cfg.semResultado && st.busca.trim().length >= 3) cfg.semResultado(st.busca.trim());
       el('prox').disabled = st.pagina >= paginas || !st.porPagina;
     }
 
@@ -208,7 +211,10 @@
         a.download = (nome || 'lista') + '.csv';
         document.body.appendChild(a); a.click(); a.remove();
       },
-      linhasVisiveis: function () { return st.visiveis.slice(); }
+      linhasVisiveis: function () { return st.visiveis.slice(); },
+      /* 🆕 08/12: o que está aplicado, para a tela pedir ao servidor o mesmo recorte */
+      filtrosAplicados: function () { return Object.assign({}, st.aplicados); },
+      busca: function () { return st.busca.trim(); }
     };
   }
 

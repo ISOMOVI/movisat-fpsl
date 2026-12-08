@@ -1,27 +1,35 @@
-"""Contrato da tela da Gestão de Contratos (`contratos.html`).
+"""Contrato das telas de Contratos: Gestão, Movimentação e Auditoria.
 
-Lê o HTML e exige dele o que o painel já exige das outras telas. É o mesmo
-remédio do `teste_contrato_sidebar`: o teste LÊ O CONSUMIDOR em vez de supor.
+🔵 REESCRITO EM 08/12/2026 pelo padrão novo dele (proposta 3 do mockup):
+*"Nenhuma delas precisam dos comentários mais"*, filtros *"no cabeçalho de
+busca... não deve ficar nada solto"*, grid enxuto + "Abrir", ficha em abas, e
+*"todos os botões de subir termo direciona para tela de 'Movimentação'"*.
 
-🚨 `M13` — VARREDURA LÊ A TELA, NÃO O SELETOR. As afirmações abaixo são sobre o
-TEXTO que está na página, porque é o texto que o operador lê. Seletor é
-suposição minha sobre onde a coisa está.
+A versão anterior (104 checagens) exigia do HTML as FRASES de explicação
+("A conferência não grava nada", "Nasce desligada"...), as colunas e os chips
+do grid antigo -- o desenho que ele mandou trocar. Esta mantém as checagens de
+FUNÇÃO e as procura onde a coisa passou a morar:
 
-🚨 `M12` — TELA QUE PROMETE O QUE NÃO FAZ É DEFEITO, e duas telas do painel já
-mentiram. Nesta etapa a aba LÊ e CONFERE: não grava e não cruza os outros
-termos do cliente. A página tem de dizer as duas coisas, com essas palavras.
+- Gestão (`contratos.html`): grid padrão, ficha em abas Contrato/Auditoria.
+- Movimentação (`contratos_movimentacao.html`): o extrato e o modal de subir termo.
+- Auditoria (`contratos_auditoria.html`): os achados e a rotina (que morava na Gestão).
 
-⚠️ O QUE ESTE TESTE NÃO VÊ: altura, flex, quem rola e elemento cobrindo outro
-(`M9`). Isso continua exigindo abrir a tela no navegador.
+🚨 `M13` — o teste LÊ a página. ⚠️ Não vê layout (`M9`): isso continua pedindo
+abrir no navegador.
 
 Roda na VPS:  venv/bin/python tests/teste_contratos_tela.py
 Só leitura.
 """
 import pathlib
+import re
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-TELA = RAIZ / "frontend" / "contratos.html"
+FRONT = RAIZ / "frontend"
+GESTAO = (FRONT / "contratos.html").read_text(encoding="utf-8")
+MOV = (FRONT / "contratos_movimentacao.html").read_text(encoding="utf-8")
+AUD = (FRONT / "contratos_auditoria.html").read_text(encoding="utf-8")
+TELAS = {"gestao": GESTAO, "movimentacao": MOV, "auditoria": AUD}
 ok, falhas = 0, []
 
 
@@ -35,156 +43,101 @@ def checar(nome, esperado, obtido):
         print(f"  FALHA {nome}: esperado {esperado!r}, obtido {obtido!r}")
 
 
-html = TELA.read_text(encoding="utf-8")
+def definida_e_usada(html, fn):
+    """Função órfã deixa o recurso invisível, e `py_compile` não lê JS."""
+    return bool(re.search(r"function\s+" + re.escape(fn) + r"\s*\(", html)) and html.count(fn) >= 2
+
 
 print("\n[1] o esqueleto que toda tela do painel tem")
-checar("a barra de status entra", True, "barra_status.js" in html)
-# ⚠️ ORDEM IMPORTA, e o `teste_barra_status` cobra o mesmo das outras 11: a
-# barra vem ANTES do sidebar.
-checar("barra ANTES do sidebar", True, html.index("barra_status.js") < html.index("sidebar.js"))
-checar("o CSS da barra entra no <head>", True,
-       "barra_status.css" in html and html.index("barra_status.css") < html.index("<body"))
-checar("usa a mesma chave de token do painel", True, "'fpsl_painel_token'" in html)
-checar("sem token, volta para o login", True, "window.location.href = '/painel'" in html)
-checar("monta o menu pela permissao da aba", True, "montarSidebar('contratos')" in html)
+for nome, html in TELAS.items():
+    checar(f"{nome}: barra de status antes do sidebar", True,
+           "barra_status.js" in html and html.index("barra_status.js") < html.index("sidebar.js"))
+    checar(f"{nome}: o CSS da barra no <head>", True,
+           html.index("barra_status.css") < html.index("</head>"))
+    checar(f"{nome}: a chave de token do painel", True, "'fpsl_painel_token'" in html)
+    checar(f"{nome}: sem token, volta ao login", True, "window.location.href = '/painel'" in html)
+    checar(f"{nome}: menu pela permissão da aba", True, "montarSidebar('contratos')" in html)
+    checar(f"{nome}: escapa o que vem do servidor", True, "function esc(" in html or "grdEsc" in html)
 
-print("\n[2] M12 — a tela diz o que faz, e o que NAO faz")
-# ⚠️ ESTA FRASE JÁ MENTIU. Enquanto a tela só conferia, ela dizia "Nada é
-# gravado nesta etapa"; quando a C3 trouxe a gravação, a frase ficou falsa e o
-# texto teve de mudar junto. É o `M12` em ato: entrega seguinte não pode deixar
-# o texto velho vivo.
-checar("declara que a CONFERENCIA nao grava", True, "A conferência não grava nada" in html)
-checar("e que quem grava e o passo 4", True, "só o passo 4 grava" in html)
-checar("declara que a conferencia olha so este documento", True, "só este documento" in html)
-# 🆕 `CTR_1.2` (14/10): a tela virou GRID, e dois textos do assistente tiveram
-# de mudar junto -- é o mesmo `M12` que matou a frase "Nada é gravado nesta
-# etapa". O que a tela afirma agora:
-checar("o grid declara de onde vem o numero", True, "eventos gravados" in html)
-checar("e que aviso previo ainda conta", True, "ainda conta" in html)
-# 🚨 ESTA FRASE JÁ ERA FALSA ANTES DE HOJE, e ninguém a matou: a tela dizia
-# *"Comparar com a WESO ainda não acontece aqui"* no mesmo arquivo em que o
-# card da auditoria C6 compara contrato × WESO desde 13/10. Entrega seguinte
-# deixou o texto velho vivo -- exatamente o defeito que o `M12` nomeia. Saiu.
-checar("nao nega a comparacao com a WESO, que a auditoria faz", False,
-       "Comparar com a WESO ainda não acontece" in html)
-checar("e diz que nao escreve nos outros sistemas", True,
-       "não escreve no Harmonit, na WESO nem na Clicksign" in html)
+print("\n[2] o padrão novo: grade, nada solto, nada de explicação")
+for nome, html in TELAS.items():
+    checar(f"{nome}: carrega a grade padrão", True,
+           "/painel/static/grade.js" in html and "/painel/static/grade.css" in html and "criarGrade(" in html)
+    checar(f"{nome}: nenhum parágrafo de explicação", 0, html.count('class="sub"'))
+    checar(f"{nome}: não promete 'em breve'", False, "em breve" in html.lower())
+    for proibido in ("Gerar termo", "Enviar para assinatura", "Cobrar etapa", "Enviar ao financeiro"):
+        checar(f"{nome}: sem botão de '{proibido}'", False, proibido in html)
+checar("gestão: as colunas que ele pediu", True,
+       all(c in GESTAO for c in ("'Nome fantasia'", "'Razão social'", "'CNPJ/CPF'", "'Responsável'")))
+# 🚨 Os filtros da tela seguem a MESMA regra do servidor (`contratos_grid._passa`).
+checar("gestão: filtro de situação pela regra do servidor", True, "testar: (i, v) => i.estado === v" in GESTAO)
+checar("gestão: filtro de aderência pela regra do servidor", True, "testar: (i, v) => i.aderencia === v" in GESTAO)
+checar("gestão: sem chips nem filtros soltos", True,
+       'id="chips"' not in GESTAO and "pintarChips" not in GESTAO and 'id="filtroEstado"' not in GESTAO)
+checar("gestão: a placa que a lista não acha vai ao servidor", True,
+       "semResultado" in GESTAO and definida_e_usada(GESTAO, "procurarNoServidor"))
+checar("gestão: abre carregando a lista", True, "carregarGrid();\n</script>" in GESTAO)
 
-print("\n[2b] nenhuma funcao da tela fica orfa")
-# 🚨 `prepararGravacao` FICOU DEFINIDA E NUNCA CHAMADA na primeira versão: o
-# passo 4 não aparecia depois de conferir. Nenhum teste de Python vê isso, e
-# `py_compile` não lê JS -- então a checagem é contar as chamadas.
-for fn in ("prepararGravacao", "pintar", "pintarFicha", "gravar", "verFicha", "carregarPerfis",
-           "conferir", "carregarRotina", "mudarRotina", "rodarAgora", "verAchados", "msgAud"):
-    checar(f"{fn} e definida E usada", True, html.count(fn) >= 2)
-# 🚨 "em breve" é a frase que ficou em duas telas e nunca foi matada.
-checar("nao promete 'em breve'", False, "em breve" in html.lower())
+print("\n[3] gestão: a ficha em abas, com as ações e a auditoria")
+for fn in ("carregarGrid", "abrirGaveta", "fecharTudo", "verFicha", "pintarFicha", "mostrarPainel",
+           "acao", "pedirSaida", "revisar", "corrigirNome", "exportar", "abrirPdf",
+           "achadosDoCliente", "filaDoCliente", "aderenciaDoCliente", "celulaEmUso",
+           "carteiraDoCliente", "contratosDaCarteira", "placasDaCarteira", "serieDaCarteira",
+           "movimentoDaCarteira", "selo", "abrirModal"):
+    checar(f"gestão: {fn} definida E usada", True, definida_e_usada(GESTAO, fn))
+checar("gestão: a gaveta da ficha existe", True, 'id="gaveta"' in GESTAO and 'id="ficha"' in GESTAO)
+checar("gestão: abas Contrato e Auditoria", True,
+       'data-painel="contrato"' in GESTAO and 'data-painel="auditoria"' in GESTAO)
+# As abas MOSTRAM/ESCONDEM: as leituras assíncronas escrevem nos painéis depois.
+checar("gestão: achados e fila moram na aba Auditoria", True,
+       GESTAO.index('data-painel-corpo="auditoria"') < GESTAO.index('<div id="achadosCliente">'))
+checar("gestão: ação desabilitada mostra o motivo", True, 'title="${esc(a.motivo || a.label)}"' in GESTAO)
+checar("gestão: as 4 situações da placa com rótulo", 4,
+       sum(1 for s in ("'ATIVA'", "'EM_AVISO_PREVIO'", "'SUBSTITUIDA'", "'RESCINDIDA'") if s in GESTAO))
+checar("gestão: a ficha mostra 'Na WESO' por placa", True, ">Na WESO<" in GESTAO)
+checar("gestão: a ficha marca 'falta assinar'", True, "falta assinar" in GESTAO)
+checar("gestão: a marca do Harmonit não vira assinatura", True, "Harmonit diz" in GESTAO)
+checar("gestão: o PDF só aparece quando existe arquivo", True, "if (t.arquivo)" in GESTAO)
+checar("gestão: o erro do PDF chega ao operador", True, "Não foi possível abrir o PDF" in GESTAO)
+checar("gestão: a fila diz por que parou", True, "Por que parou" in GESTAO)
+checar("gestão: oferece anexar ao termo que existe", True, "Anexar assinado" in GESTAO)
 
-print("\n[3] a decisao que a tela NAO toma sozinha")
-# A troca diz quem entra, nunca quem sai. A tela pede; não inventa.
-checar("pede quem sai, em vez de adivinhar", True, "falta dizer quem sai" in html)
-checar("mostra a anotacao como motivo", True, "troca_confirmar" in html and "anotacao" in html)
-checar("e avisa que o sistema nao inventa", True, "o sistema não inventa" in html)
+print("\n[4] subir termo: os botões da Gestão levam para a Movimentação")
+checar("gestão: abrirModal leva para a Movimentação", True,
+       "window.location.href = '/painel/contratos/movimentacao?' + q.toString()" in GESTAO)
+checar("gestão: leva o termo a anexar junto", True, "q.set('termo', ctx.termoId)" in GESTAO)
+checar("gestão: o modal antigo saiu", True, 'id="modal"' not in GESTAO and "function gravar(" not in GESTAO)
+checar("movimentação: abre o modal com o que veio na URL", True,
+       "new URLSearchParams(location.search)" in MOV and "abrirModal(ctx);" in MOV)
 
-print("\n[4] o que o documento nao resolve vai para a tela")
-checar("veiculo sem placa aparece", True, "veiculos_sem_placa" in html)
-checar("com a razao de aparecer", True, "em vez de desaparecer da contagem" in html)
-checar("a vaga do 'a definir' aparece", True, "Vaga aguardando placa" in html)
-checar("tipo de termo recusado aparece COM o motivo", True,
-       "Não entram aqui" in html and "p.motivo" in html)
+print("\n[5] movimentação: o extrato e o modal de subir termo")
+checar("movimentação: lê o extrato dos lotes", True, "/painel/api/contratos/visao/extrato-operacoes" in MOV)
+checar("movimentação: as colunas que ele pediu", True,
+       all(c in MOV for c in ("'Tipo de termo'", "'OS criadas'", "'Quem'", "'Dia'", "'Hora'", "'Resultado'")))
+checar("movimentação: o assistente mora dentro do modal", True, MOV.index('id="modal"') < MOV.index('id="perfil"'))
+for fn in ("abrirModal", "fecharModal", "msgModal", "carregarPerfis", "conferir", "pintar",
+           "prepararGravacao", "verDestino", "gravar"):
+    checar(f"movimentação: {fn} definida E usada", True, definida_e_usada(MOV, fn))
+checar("movimentação: grava com o termo_id quando anexa", True, "fd.append('termo_id'" in MOV)
+checar("movimentação: avisa que gravar como novo duplicaria", True, "duplicaria o contrato" in MOV)
+checar("movimentação: o botão diz que está trabalhando", True, "Lendo…" in MOV)
+checar("movimentação: pede quem sai em vez de adivinhar", True, "falta dizer quem sai" in MOV)
+checar("movimentação: veículo sem placa aparece", True, "veiculos_sem_placa" in MOV)
+checar("movimentação: a vaga do 'a definir' aparece", True, "Vaga aguardando placa" in MOV)
 
-print("\n[4b] a rotina de auditoria (C6) na propria tela")
-# 🚨 O interruptor mora na tela da rotina (convenção do FPSL, oposta à do
-# MoviZap). A `FIN_1.1` ficou desligada de 02/10 a 08/10 e NADA na tela dizia.
-checar("tem o interruptor da rotina", True, "chaveAuditoria" in html)
-checar("diz que nasce desligada", True, "Nasce desligada" in html)
-checar("e que aponta, nunca corrige", True, "aponta, nunca corrige" in html)
-# ⚠️ Ligar NÃO roda na hora -- o laço relê a flag a cada volta.
-checar("avisa que ligar nao roda na hora", True, "ligar não a faz rodar na hora" in html)
-checar("oferece o 'Rodar agora'", True, "Rodar agora" in html)
-checar("explica a recusa por cache velho", True, "dado velho acusaria problema que não existe" in html)
-checar("diz que achado e retrato do momento", True, "retrato do momento" in html)
-# A prova é o que o servidor RELEU, não o que mandamos gravar.
-checar("rele o estado depois de mudar", True, "d.ativa ? 'true' : 'false'" in html)
-
-print("\n[5] higiene")
-checar("escapa tudo que vem do servidor", True, "function esc(" in html)
-# ⚠️ Padrão visual dos quatro painéis: campo com menos de 16px faz o iOS dar
-# zoom. O FPSL é só PC, mas o padrão é da casa e sai de graça.
-checar("campos com 16px", True, "font-size:16px" in html)
-checar("as 4 situacoes da placa tem rotulo em portugues", 4,
-       sum(1 for s in ("'ATIVA'", "'EM_AVISO_PREVIO'", "'SUBSTITUIDA'", "'RESCINDIDA'") if s in html))
-checar("o botao diz que esta trabalhando", True, "Lendo…" in html)
-
-print("\n[6] CTR_1.2 — a tela abre em GRID, e o input mora num modal")
-# 🚨 MESMA ARMADILHA DO `prepararGravacao`: função definida e nunca chamada
-# deixa o recurso invisível, e `py_compile` não lê JS. A tela nova dobrou de
-# tamanho, então a contagem vale para cada função dela.
-for fn in ("carregarGrid", "pintarGrid", "pintarChips", "pintarEstados", "filtrarEstado",
-           "filtros", "abrirGaveta", "fecharTudo", "abrirModal", "fecharModal", "msgModal",
-           "acao", "pedirSaida", "revisar", "corrigirNome", "exportar", "verDestino",
-           "dobrarAuditoria", "abrirPdf", "achadosDoCliente",
-           # 🆕 02/12, a carteira:
-           "carregarCarteira", "pintarCarteira", "selo", "filtrarMotivo",
-           # 🆕 02/12, a ficha da carteira na gaveta:
-           "carteiraDoCliente", "contratosDaCarteira", "placasDaCarteira",
-           "serieDaCarteira", "movimentoDaCarteira"):
-    checar(f"{fn} e definida E usada", True, html.count(fn) >= 2)
-checar("a tela abre carregando a lista, nao um formulario", True,
-       html.rstrip().endswith("</html>") and "carregarGrid();\n</script>" in html)
-checar("o assistente de input esta dentro do modal", True,
-       html.index('id="modal"') < html.index('id="perfil"'))
-checar("e a gaveta da ficha existe", True, 'id="gaveta"' in html and 'id="ficha"' in html)
-# 🚨 A AÇÃO VEM DO BACKEND COM O MOTIVO. Botão cinza e mudo manda o operador
-# procurar; botão que existe e não faz nada é defeito.
-checar("acao desabilitada mostra o motivo", True, 'title="${esc(a.motivo || a.label)}"' in html)
-# ⚠️ As fases futuras não aparecem como botão -- nem desligado.
-for proibido in ("Gerar termo", "Enviar para assinatura", "Cobrar etapa", "Enviar ao financeiro"):
-    checar(f"nao tem botao de '{proibido}'", False, proibido in html)
-# 🚨 O modo anexar precisa estar na tela: sem ele, subir o assinado de um termo
-# da carga cria um SEGUNDO termo com os eventos repetidos.
-checar("a tela oferece anexar ao termo que existe", True, "Anexar assinado" in html)
-checar("e manda o termo_id na gravacao", True, "fd.append('termo_id'" in html)
-checar("dizendo que gravar como novo duplicaria", True, "duplicaria o contrato" in html)
-# ⚠️ A marca do Harmonit aparece COMO MARCA, nunca como assinatura.
-checar("a marca do Harmonit nao se confunde com assinatura", True,
-       "não é assinatura verificável" in html)
-# 🚨 Termo da carga não tem PDF: a tela diz, em vez de oferecer link que daria 404.
-checar("o PDF so aparece quando existe arquivo", True, "if (t.arquivo)" in html)
-checar("e o erro do PDF chega ao operador", True, "Não foi possível abrir o PDF" in html)
-
-print("\n[7] C7 - a fila da carga dos assinados aparece na tela")
-# A fila invisivel e fila que ninguem resolve: os documentos que a carga nao
-# conseguiu encaixar estavam so no livro-razao do banco.
-checar("filaDoCliente e definida E usada", True, html.count("filaDoCliente") >= 2)
-checar("tem coluna 'Na fila' no grid", True, ">Na fila<" in html)
-checar("e o chip conta os clientes com documento parado", True, "com_documento_na_fila" in html)
-checar("a tela diz que nada foi gravado por eles", True, "Nada foi gravado por eles" in html)
-checar("e por que nao se forca", True, "contrato errado" in html)
-checar("mostra o motivo de cada documento", True, "Por que parou" in html)
-
-print("\n[8] D4 - a aderencia com a WESO aparece na tela")
-# 🚨 A PERGUNTA DELE FOI "2778 placas ativas? baseado no que?". A coluna "Em uso"
-# ao lado de "Ativas" existe para responder isso dentro da tela.
-# ⚠️ A COLUNA SE CHAMA "Na WESO", NAO "Em uso": a checagem e de PRESENCA no
-# cadastro, e a presenca e global -- placa cadastrada na WESO de outro cliente
-# tambem conta. Medido na 2HM: 6 presentes contra 2 que a auditoria apurou como
-# em uso. Chamar de "em uso" seria afirmar mais do que o dado diz.
-checar("tem coluna 'Na WESO' no grid", True, ">Na WESO</th>" in html)
-checar("e o cabecalho avisa que e presenca, nao instalacao", True,
-       "presença, não instalação" in html)
-checar("celulaEmUso e definida E usada", True, html.count("celulaEmUso") >= 2)
-checar("filtrarAderencia e definida E usada", True, html.count("filtrarAderencia") >= 2)
-checar("aderenciaDoCliente e definida E usada", True, html.count("aderenciaDoCliente") >= 2)
-checar("a ficha mostra 'Na WESO' por placa", True, ">Na WESO<" in html)
-# ⚠️ `null` nao e zero: sem cache, a tela nao pode afirmar "nada em uso".
-checar("sem cache, a tela diz que nao da para comparar", True,
-       "nao da para comparar" in html or "não dá para comparar" in html)
-checar("e a idade do cache e dita em voz alta", True, "cache de" in html)
-checar("cache velho avisa que a coluna pode estar desatualizada", True,
-       "desatualizada" in html)
-# A placa em uso sem assinatura e trabalho (cobrar assinatura), nao defeito.
-checar("a ficha marca 'falta assinar'", True, "falta assinar" in html)
+print("\n[6] auditoria: os achados e a rotina (que morava na Gestão)")
+for fn in ("carregarRotina", "mudarRotina", "rodarAgora", "msgAud", "lerAchados", "abrir"):
+    checar(f"auditoria: {fn} definida E usada", True, definida_e_usada(AUD, fn))
+checar("auditoria: tem o interruptor da rotina", True, 'id="chaveAuditoria"' in AUD)
+checar("auditoria: relê o estado depois de mudar", True, "d.ativa ? 'true' : 'false'" in AUD)
+checar("auditoria: oferece o 'Rodar agora'", True, "Rodar agora" in AUD)
+# ⚠️ Quem não tem `config` toma 403 no interruptor: os controles somem e a tela segue.
+checar("auditoria: sem permissão, os controles somem", True,
+       "document.getElementById('rotina').style.display = 'none'" in AUD)
+# 🚨 A rota entrega no máximo 2.000 achados; a base tem mais. Um pedido por tipo.
+checar("auditoria: passa do teto de 2.000 pedindo por tipo", True, "limite=2000&tipo=" in AUD)
+checar("auditoria: a rotina saiu da Gestão", True,
+       "chaveAuditoria" not in GESTAO and "rodarAgora" not in GESTAO)
 
 print("\n" + "=" * 52)
 print(f"{ok} passaram, {len(falhas)} falharam")

@@ -265,9 +265,22 @@ def listar(conn, q: str | None = None, estado: str | None = None,
             linhas[cnpj]["na_fila"] = quantos
 
     nomes = dict(conn.execute("SELECT cnpj, nome FROM contrato_cliente"))
+    # 🆕 08/12: a grade padrão da Gestão mostra a ENTIDADE (Cadastros), não o
+    # nome do contrato: 🔵 *"Nome fantasia · Razão social · CNPJ/CPF ·
+    # responsável"*. 📏 Os 731 clientes da gestão têm ficha em
+    # `cadastro_empresa` pelo CNPJ. "Responsável" = o contato principal do
+    # Harmonit (🔵 *"é o contato principal do contato cliente harmonit"*), que
+    # não tem nome na API -- vai telefone e e-mail.
+    try:
+        fichas = {r[0]: r[1:] for r in conn.execute(
+            "SELECT cnpj, fantasia, razao, email, telefone FROM cadastro_empresa")}
+    except Exception:          # base de teste sem o modulo Cadastros
+        fichas = {}
     itens = []
     for cnpj, linha in linhas.items():
         linha["nome"] = nomes.get(cnpj)
+        f = fichas.get(cnpj) or (None, None, None, None)
+        linha["fantasia"], linha["razao"], linha["email"], linha["telefone"] = f
         linha["estado"] = estado_cliente(linha)
         linha["aderencia"] = aderencia_da_linha(linha)
         linha["acoes"] = acoes_da_linha(linha)

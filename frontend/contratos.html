@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -124,111 +125,13 @@
   </aside>
 
   <main class="main">
-    <div class="top">
+    <div class="grd-topo">
       <h1>Gestão de Contratos</h1>
-      <div style="display:flex; gap:8px">
-        <button class="btn btn-linha" onclick="exportar()"><i class="bi bi-filetype-csv"></i> Exportar</button>
-        <button class="btn btn-primary" onclick="abrirModal({})"><i class="bi bi-upload"></i> Subir termo</button>
-      </div>
+      <button type="button" class="grd-btn" onclick="exportar()"><i class="bi bi-download" aria-hidden="true"></i> Exportar</button>
+      <button type="button" class="grd-btn grd-btn-primario" onclick="abrirModal({})"><i class="bi bi-upload" aria-hidden="true"></i> Subir termo</button>
     </div>
-    <!-- 🚨 `M12`: a tela diz o que ela FAZ hoje, e o que ainda não faz. Gerar
-         termo, enviar para assinatura e entregar ao financeiro não existem
-         aqui, e por isso nem aparecem como botão desligado. Promessa de data
-         futura não entra em texto de tela. -->
-    <p class="sub">Um cliente por linha, com o que os termos sustentam hoje. O número sai dos
-       <strong>eventos gravados</strong>, e <strong>placa em aviso prévio ainda conta</strong> — a rescisão assinada
-       dá 90 dias.<br>
-       <strong>Esta tela não escreve no Harmonit, na WESO nem na Clicksign.</strong> Ela recebe o termo, guarda o
-       documento e compara.</p>
-
-    <div class="chips" id="chips"></div>
-
-    <div class="card">
-      <div class="linha">
-        <div class="campo">
-          <label for="busca">Buscar</label>
-          <input type="text" id="busca" placeholder="nome do cliente, CNPJ ou placa"
-                 onkeydown="if(event.key==='Enter') carregarGrid()">
-        </div>
-        <div style="min-width:220px">
-          <label for="filtroEstado">Estado</label>
-          <select id="filtroEstado" onchange="carregarGrid()"><option value="">Todos</option></select>
-        </div>
-        <div style="min-width:170px">
-          <label for="filtroEmpresa">Empresa</label>
-          <select id="filtroEmpresa" onchange="carregarGrid()">
-            <option value="">Todas</option><option value="MOVISAT">Movisat</option>
-            <option value="INSTITUTO">Instituto</option>
-          </select>
-        </div>
-        <div><button class="btn btn-primary" onclick="carregarGrid()"><i class="bi bi-search"></i> Buscar</button></div>
-      </div>
-      <div class="msg" id="msg"></div>
-    </div>
-
-    <div class="card tabela" id="cardGrid">
-      <div class="vazio">Carregando os clientes…</div>
-    </div>
-
-    <!-- ── Carteira: o executado da planilha (02/12). Mockup aprovado por ele
-         no mesmo dia. 🚨 NENHUMA EXPLICAÇÃO NESTE BLOCO: número, rótulo curto
-         e ação. O porquê mora no `carteira_leitura.py` e no doc 31, e a
-         varredura `conferir_prosa_na_tela.py` falha se voltar texto. -->
-    <div class="card" id="cardCarteira">
-      <h2 style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
-        <span>Carteira</span>
-        <span class="nota" id="carteiraSoma"></span>
-      </h2>
-      <div id="carteiraNumeros" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:12px 0"></div>
-      <div id="carteiraMotivos" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px"></div>
-      <div class="linha">
-        <div class="campo">
-          <label for="buscaCarteira">Buscar na carteira</label>
-          <input type="text" id="buscaCarteira" placeholder="placa, contrato, cliente ou CNPJ"
-                 onkeydown="if(event.key==='Enter') carregarCarteira()">
-        </div>
-        <div style="min-width:200px">
-          <label for="filtroCarteira">Situação</label>
-          <select id="filtroCarteira" onchange="carregarCarteira()">
-            <option value="">Todas</option>
-            <option value="COBRAVEL">Cobrável</option>
-            <option value="CALADA">Calada</option>
-            <option value="ENCERRADA">Encerrada</option>
-          </select>
-        </div>
-        <div><button class="btn btn-primary" onclick="carregarCarteira()"><i class="bi bi-search"></i> Buscar</button></div>
-      </div>
-      <div class="msg" id="msgCarteira"></div>
-      <div id="carteiraTabela" style="margin-top:12px"></div>
-    </div>
-
-    <div class="card" id="cardAuditoria">
-      <h2 style="display:flex; justify-content:space-between; align-items:center">
-        <span>Auditoria: contrato × WESO</span>
-        <button class="btn btn-mini" onclick="dobrarAuditoria()" id="btnDobrar">Mostrar</button>
-      </h2>
-      <!-- 🚨 O INTERRUPTOR MORA AQUI, na própria tela da rotina (convenção do
-           FPSL, oposta à do MoviZap). A FIN_1.1 provou por quê: ficou
-           desligada de 02/10 a 08/10 e nada na tela dizia. -->
-      <p class="sub" id="subAuditoria" style="margin-bottom:0">Compara o que os termos sustentam com o que está em uso
-         na WESO. <strong>Nasce desligada.</strong> Ela <strong>aponta, nunca corrige</strong>: não escreve no
-         Harmonit, na WESO nem na Clicksign.</p>
-      <div id="corpoAuditoria" style="display:none; margin-top:14px">
-        <div class="linha">
-          <div><label for="chaveAuditoria">Rotina periódica</label>
-            <select id="chaveAuditoria" onchange="mudarRotina()">
-              <option value="false">Desligada</option>
-              <option value="true">Ligada</option>
-            </select></div>
-          <div><button class="btn btn-primary" id="btnRodar" onclick="rodarAgora()">
-            <i class="bi bi-play-fill"></i> Rodar agora</button></div>
-          <div><button class="btn btn-linha" onclick="verAchados()">
-            <i class="bi bi-list-ul"></i> Ver achados</button></div>
-        </div>
-        <div class="msg" id="msgAuditoria"></div>
-        <div id="achados"></div>
-      </div>
-    </div>
+    <div class="msg" id="msg"></div>
+    <div id="grade"></div>
   </main>
 </div>
 
@@ -254,79 +157,11 @@
 </aside>
 
 <!-- ── Modal: o assistente de input, inteiro ──────────────────────────────── -->
-<div class="modal" id="modal">
-  <div class="modal-caixa">
-    <div class="modal-topo">
-      <div>
-        <h2 style="margin:0">Subir termo</h2>
-        <span class="nota" id="modalCliente"></span>
-      </div>
-      <button class="fechar" onclick="fecharModal()" title="Fechar">&times;</button>
-    </div>
-    <div class="modal-corpo">
-      <!-- 🚨 `M12`: a conferência NÃO grava, e a tela diz isso. Só o passo 4
-           grava, e a conferência olha só este documento. -->
-      <p class="sub">Sobe o <strong>termo assinado</strong>, mostra o que ele faz com cada placa e, depois que você
-         confere, grava no contrato do cliente. <strong>A conferência não grava nada</strong> — só o passo 4 grava.<br>
-         Se o termo teve <strong>troca de placa pedida pelo cliente</strong>, suba também a versão do
-         <strong>Harmonit</strong> do mesmo termo: é a anotação dela que prova a troca.</p>
 
-      <div class="card">
-        <h2>1 · O documento</h2>
-        <div class="linha">
-          <div class="campo">
-            <label for="perfil">Tipo de termo</label>
-            <select id="perfil"></select>
-          </div>
-          <div class="campo">
-            <label for="arquivo">PDF assinado</label>
-            <input type="file" id="arquivo" accept="application/pdf">
-          </div>
-          <div class="campo">
-            <label for="arquivoHarmonit">PDF do Harmonit do mesmo termo <span class="nota">(opcional)</span></label>
-            <input type="file" id="arquivoHarmonit" accept="application/pdf">
-          </div>
-          <div><button class="btn btn-primary" id="btnConferir" onclick="conferir()">
-            <i class="bi bi-search"></i> Conferir</button></div>
-        </div>
-        <p class="nota" id="recusados" style="margin-top:12px"></p>
-        <div class="msg" id="msgModal"></div>
-      </div>
-
-      <div id="resultado"></div>
-
-      <div class="card" id="cardGravar" style="display:none">
-        <h2>4 · Gravar no contrato do cliente</h2>
-        <!-- 🚨 O CNPJ VEM DAQUI, NÃO DO PDF. O documento sugere; quem confirma é
-             quem está olhando. A rescisão não traz CNPJ nenhum, e a auditoria
-             achou 33 documentos cujo CNPJ divergia do cliente que o Harmonit
-             aponta — gravar no cliente errado cria ou cancela cobrança no lugar
-             errado. -->
-        <div class="linha">
-          <div class="campo">
-            <label for="cnpj">CNPJ/CPF do cliente <span class="nota">(confirme — o do PDF é sugestão)</span></label>
-            <input type="text" id="cnpj" inputmode="numeric" placeholder="somente números">
-          </div>
-          <div class="campo">
-            <label for="assinadoEm">Assinado em</label>
-            <input type="date" id="assinadoEm">
-          </div>
-          <div class="campo" id="campoSaida" style="display:none">
-            <label for="saida">Qual placa SAI na troca</label>
-            <select id="saida" multiple size="4"></select>
-          </div>
-          <div><button class="btn btn-primary" id="btnGravar" onclick="gravar()">
-            <i class="bi bi-save"></i> Gravar</button></div>
-        </div>
-        <div id="destino"></div>
-        <div class="msg" id="msgGravar"></div>
-      </div>
-    </div>
-  </div>
-</div>
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
@@ -334,9 +169,6 @@ montarSidebar('contratos');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
 function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function showMsg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
-// A mensagem do modal é separada da do grid: a do fluxo de input não pode
-// aparecer atrás, numa tela que o operador não está olhando.
-function msgModal(t, erro) { const m=document.getElementById('msgModal'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
 
 const TAG = {
   'ATIVA':            ['t-ativa', 'Ativa'],
@@ -370,98 +202,9 @@ const ESTADO_TAG = {
 };
 
 let ultimoGrid = null;
-let aderenciaEscolhida = '';
 let clienteAberto = null, nomeAberto = null;
 
 // ── Grid ───────────────────────────────────────────────────────────────────
-function filtros() {
-  return {
-    q: (document.getElementById('busca').value || '').trim(),
-    estado: document.getElementById('filtroEstado').value,
-    empresa: document.getElementById('filtroEmpresa').value,
-    aderencia: aderenciaEscolhida,
-  };
-}
-
-// ── Carteira (02/12) ───────────────────────────────────────────────────────
-// 🚨 `existe: false` NÃO É ZERO: a tela diz "não carregada" com essas
-// palavras, porque desenhar R$ 0,00 afirmaria que a carteira está vazia.
-let ultimaCarteira = null;
-
-async function carregarCarteira() {
-  const p = new URLSearchParams();
-  const q = (document.getElementById('buscaCarteira').value || '').trim();
-  const sit = document.getElementById('filtroCarteira').value;
-  if (q) p.set('q', q);
-  if (sit) p.set('situacao', sit);
-  document.getElementById('carteiraTabela').innerHTML = `<div class="vazio">Carregando…</div>`;
-  try {
-    const r = await fetch('/painel/api/contratos/carteira?' + p.toString(), { headers: auth() });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    ultimaCarteira = d;
-    pintarCarteira(d);
-  } catch (e) {
-    document.getElementById('carteiraTabela').innerHTML = `<div class="vazio">Não deu para carregar.</div>`;
-    document.getElementById('msgCarteira').textContent = 'Erro: ' + e.message;
-  }
-}
-
-function pintarCarteira(d) {
-  const num = document.getElementById('carteiraNumeros');
-  const mot = document.getElementById('carteiraMotivos');
-  const tab = document.getElementById('carteiraTabela');
-  const soma = document.getElementById('carteiraSoma');
-  const re = d.resumo || {};
-  if (!re.existe) {
-    num.innerHTML = ''; mot.innerHTML = ''; soma.textContent = '';
-    tab.innerHTML = `<div class="vazio">A carteira não foi carregada.</div>`;
-    document.getElementById('msgCarteira').textContent = '';
-    return;
-  }
-  soma.textContent = re.soma_vigente ? ('Vigente: R$ ' + re.soma_vigente) : 'Vigente: sem valor';
-  const tiles = [
-    ['Contratos', re.contratos, `${re.contratos_ativos} ativos · ${re.contratos_encerrados} encerrados`, ''],
-    ['Cobráveis', re.cobraveis, `de ${re.placas} placas`, ''],
-    ['Reservadas', re.reservadas, 'conferir no termo', 'color:#D97706'],
-    ['Caladas', re.caladas,
-     (re.caladas_valor ? ('R$ ' + re.caladas_valor) : 'sem valor')
-     + (re.caladas_desde ? (' · desde ' + re.caladas_desde) : ''), 'color:#DC2626'],
-  ];
-  num.innerHTML = tiles.map(([t, v, sub, cor]) => `
-    <div style="border:1px solid var(--border); border-radius:9px; padding:11px 13px">
-      <div class="nota" style="text-transform:uppercase; letter-spacing:.03em; font-weight:600">${t}</div>
-      <div style="font-size:1.5rem; font-weight:700; ${cor}">${v}</div>
-      <div class="nota">${sub}</div>
-    </div>`).join('');
-  mot.innerHTML = Object.entries(re.por_motivo || {}).map(([k, v]) =>
-    `<button type="button" class="btn btn-mini" onclick="filtrarMotivo()">${esc(k)}: <strong>${v}</strong></button>`).join('');
-  if (!d.linhas.length) {
-    tab.innerHTML = `<div class="vazio">Nada com esse filtro.</div>`;
-  } else {
-    tab.innerHTML = `<table><thead><tr>
-        <th>Cliente</th><th>Contrato</th><th>Placa</th><th class="num">Vigente</th>
-        <th>Desde</th><th class="num">Parcela</th><th>Situação</th><th>Termo</th></tr></thead><tbody>`
-      + d.linhas.map(l => `<tr>
-          <td>${esc(l.cliente || '')}<div class="nota mono">${esc(l.cnpj)}</div></td>
-          <td class="mono">${esc(l.contrato)}</td>
-          <td>${esc(l.placa)}</td>
-          <td class="num">${esc(l.valor || '—')}</td>
-          <td>${esc(l.desde || '—')}</td>
-          <td class="num">${l.parcela == null ? '—' : l.parcela}</td>
-          <td>${selo(l.situacao)}</td>
-          <td>${l.sem_termo ? '<span class="tag" style="background:var(--amber-dim); color:var(--amber)">fora da CTR</span>'
-                : (l.reserva ? `<span class="tag" style="background:var(--amber-dim); color:var(--amber)">${esc(l.reserva)}</span>`
-                : '<span class="tag" style="background:var(--bg2); color:var(--text2)">ativa</span>')}</td>
-        </tr>`).join('')
-      + `</tbody></table>`;
-  }
-  // 🚨 O CORTE SE DECLARA. Lista que corta calada faz o operador concluir que
-  // o resto não existe.
-  document.getElementById('msgCarteira').textContent =
-    `${d.mostrando} de ${d.de} na carteira.`;
-}
-
 function selo(s) {
   const cor = { 'cobrável': ['var(--green-dim)', 'var(--green)'],
                 'calada': ['var(--red-dim)', 'var(--red)'],
@@ -469,145 +212,119 @@ function selo(s) {
   return `<span class="tag" style="background:${cor[0]}; color:${cor[1]}">${s}</span>`;
 }
 
-function filtrarMotivo() {
-  document.getElementById('filtroCarteira').value = '';
-  carregarCarteira();
+/* 🔵 08/12, dele: a Gestão é "onde o operador vai entrar no contrato para
+   consultar" -- grid Nome fantasia · Razão social · CNPJ/CPF · responsável ·
+   Abrir; os filtros (Em dia, Ativa sem assinatura, A revisar, Sem placa ativa,
+   Contrato bate com o uso, Contrato maior que o uso...) vão para o cabeçalho
+   de busca; a ficha abre em abas, com a "Auditoria". Os filtros abaixo são a
+   MESMA regra do servidor (`contratos_grid._passa`): `estado` e `aderencia`
+   da linha. */
+const porNome = (a, b) => (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+const nomeF = i => i.fantasia || i.razao || i.nome || '';
+function docFmt(d) {
+  const s = String(d || '');
+  if (s.length === 14) return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  if (s.length === 11) return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  return s;
 }
+const PENDENCIAS = {
+  achados: ['Com achado da auditoria', i => !!i.achados],
+  fila: ['Documento na fila', i => !!i.na_fila],
+  troca: ['Troca pendente', i => !!i.troca_pendente],
+  sem_nome: ['Sem nome', i => !i.nome],
+  sem_assinatura: ['Placa ativa sem assinatura', i => !!i.so_nao_assinado],
+};
+const grade = criarGrade({
+  alvo: 'grade',
+  placeholder: 'Nome fantasia, razão social, CNPJ/CPF ou placa',
+  rotuloTotal: 'clientes',
+  colunas: [
+    { rotulo: 'Nome fantasia', largura: '26%', classe: 'grd-forte', valor: nomeF },
+    { rotulo: 'Razão social', largura: '28%', valor: i => i.razao || i.nome || '' },
+    { rotulo: 'CNPJ/CPF', largura: '17%', classe: 'grd-num', valor: i => docFmt(i.cnpj) },
+    { rotulo: 'Responsável', largura: '22%', valor: i => [i.telefone, i.email].filter(Boolean).join(' · ') },
+  ],
+  filtros: [
+    { chave: 'estado', rotulo: 'Situação', tipo: 'select',
+      opcoes: Object.entries(ESTADO_TAG).map(([id, [, rot]]) => [id, rot]),
+      testar: (i, v) => i.estado === v },
+    { chave: 'aderencia', rotulo: 'Contrato × uso na WESO', tipo: 'select',
+      opcoes: [['ADERENTE', 'Contrato bate com o uso'], ['CONTRATO_MAIOR_QUE_USO', 'Contrato maior que o uso'],
+               ['USO_MAIOR_QUE_CONTRATO', 'Uso maior que o contrato'], ['SEM_DADO_DA_WESO', 'Sem dado da WESO']],
+      testar: (i, v) => i.aderencia === v },
+    { chave: 'empresa', rotulo: 'Empresa', tipo: 'select', opcoes: [['MOVISAT', 'Movisat'], ['INSTITUTO', 'Instituto']],
+      testar: (i, v) => (i.empresas || []).includes(v) },
+    { chave: 'pendencia', rotulo: 'Pendência', tipo: 'select',
+      opcoes: Object.entries(PENDENCIAS).map(([id, [rot]]) => [id, rot]),
+      testar: (i, v) => PENDENCIAS[v][1](i) },
+  ],
+  ordens: [
+    { rotulo: 'Nome fantasia (A→Z)', comparar: (a, b) => porNome(nomeF(a), nomeF(b)) },
+    { rotulo: 'Nome fantasia (Z→A)', comparar: (a, b) => porNome(nomeF(b), nomeF(a)) },
+    { rotulo: 'Razão social (A→Z)', comparar: (a, b) => porNome(a.razao || a.nome, b.razao || b.nome) },
+    { rotulo: 'Mais placas ativas', comparar: (a, b) => (b.ativas || 0) - (a.ativas || 0) },
+    { rotulo: 'Assinatura mais recente', comparar: (a, b) => String(b.ultima_assinatura || '').localeCompare(String(a.ultima_assinatura || '')) },
+  ],
+  texto: i => [i.fantasia, i.razao, i.nome, i.cnpj, docFmt(i.cnpj), i.email, i.telefone].join(' '),
+  aoAbrir: i => abrirGaveta(i.cnpj),
+  /* a placa não está na lista: quem a acha é o servidor (`?q=`) */
+  semResultado: q => procurarNoServidor(q),
+});
 
 async function carregarGrid() {
-  const f = filtros();
-  const p = new URLSearchParams();
-  if (f.q) p.set('q', f.q);
-  if (f.estado) p.set('estado', f.estado);
-  if (f.empresa) p.set('empresa', f.empresa);
-  if (f.aderencia) p.set('aderencia', f.aderencia);
-  document.getElementById('cardGrid').innerHTML = `<div class="vazio">Carregando…</div>`;
   try {
-    const r = await fetch('/painel/api/contratos/clientes?' + p.toString(), { headers: auth() });
+    const r = await fetch('/painel/api/contratos/clientes', { headers: auth() });
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
     ultimoGrid = d;
-    pintarEstados(d);
-    pintarChips(d);
-    pintarGrid(d);
-    showMsg(`${d.total} cliente(s) na lista, de ${d.contagens.clientes} na base.`
-            + (d.achou_por_placa && d.achou_por_placa.length ? ' Achado pela placa.' : '')
-            + (d.recalculado ? ` A situação foi recalculada agora (${d.recalculado.clientes} clientes).` : ''),
-            false);
-  } catch (e) {
-    document.getElementById('cardGrid').innerHTML = `<div class="vazio">Não deu para carregar.</div>`;
-    showMsg('Erro: ' + e.message, true);
-  }
+    grade.dados(d.itens || []);
+  } catch (e) { grade.erro('Não deu para carregar: ' + e.message); }
 }
 
-function pintarEstados(d) {
-  const sel = document.getElementById('filtroEstado');
-  if (sel.options.length > 1) return;
-  for (const [id, texto] of Object.entries(d.estados || {})) {
-    const o = document.createElement('option');
-    o.value = id; o.textContent = (ESTADO_TAG[id] || [,id])[1] + ' — ' + texto;
-    sel.appendChild(o);
-  }
+let ultimaProcura = '';
+async function procurarNoServidor(q) {
+  if (q === ultimaProcura) return;
+  ultimaProcura = q;
+  try {
+    const r = await fetch('/painel/api/contratos/clientes?q=' + encodeURIComponent(q), { headers: auth() });
+    const d = await r.json();
+    if (!r.ok || grade.busca() !== q) return;
+    const achados = d.itens || [];
+    if (!achados.length) { showMsg('', false); document.getElementById('msg').className = 'msg'; return; }
+    document.getElementById('msg').innerHTML = (d.achou_por_placa && d.achou_por_placa.length ? 'Placa ' + esc(q) + ': ' : '')
+      + achados.slice(0, 10).map(i => `<button type="button" class="grd-btn grd-btn-mini" onclick="abrirGaveta('${esc(i.cnpj)}')">${esc(nomeF(i) || i.cnpj)}</button>`).join(' ');
+    document.getElementById('msg').className = 'msg msg-ok';
+  } catch (e) { /* a busca local já disse "Nenhum resultado" */ }
 }
 
-// Cada chip mostra a contagem E filtra. O número vem do mesmo payload da
-// lista, para o chip não poder discordar da tabela.
-function pintarChips(d) {
-  const c = d.contagens, f = filtros();
-  // Todo número aqui vem do MESMO payload da tabela: chip que conta por conta
-  // própria pode discordar da lista, e aí nenhum dos dois serve.
-  const defs = [
-    ['', 'Todos', c.clientes],
-    ['EM_DIA', 'Em dia', c.em_dia],
-    ['ATIVA_SEM_ASSINATURA', 'Ativa sem assinatura', c.com_ativa_sem_assinatura],
-    ['A_REVISAR', 'A revisar', c.com_a_revisar],
-    ['SEM_PLACA_ATIVA', 'Sem placa ativa', c.com_sem_placa_ativa],
-  ].filter(x => x[2] != null);
-  let html = defs.map(([id, rot, n]) =>
-    `<button class="chip ${f.estado === id ? 'on' : ''}" onclick="filtrarEstado('${id}')">
-       ${esc(rot)} <b>${n}</b></button>`).join('');
-  html += `<span class="chip" style="cursor:default"><i class="bi bi-car-front"></i>
-             ${c.placas_ativas} placa(s) ativa(s) · ${c.placas_em_aviso} em aviso prévio</span>`;
-  // 🚨 A TELA DIZ DE QUANDO E O NUMERO DA WESO. Comparar com dado velho sem
-  // avisar e mentir por omissao -- e o cache pode estar de ontem.
-  const w = d.weso || {};
-  if (w.tem_cache) {
-    html += `<button class="chip ${aderenciaEscolhida === 'ADERENTE' ? 'on' : ''}"
-               onclick="filtrarAderencia('ADERENTE')" title="${esc(d.aderencias.ADERENTE || '')}">
-               Contrato bate com o uso <b>${c.aderentes}</b></button>`;
-    html += `<button class="chip ${aderenciaEscolhida === 'CONTRATO_MAIOR_QUE_USO' ? 'on' : ''}"
-               onclick="filtrarAderencia('CONTRATO_MAIOR_QUE_USO')"
-               title="${esc(d.aderencias.CONTRATO_MAIOR_QUE_USO || '')}">
-               Contrato maior que o uso <b>${c.contrato_maior_que_uso}</b></button>`;
-    html += `<span class="chip" style="cursor:default" title="cache da WESO lido pela rotina das 04:15">
-               <i class="bi bi-car-front-fill"></i> ${c.placas_em_uso} das sustentadas estão na WESO
-               · cache de ${w.idade_h == null ? '?' : Math.round(w.idade_h)}h</span>`;
-  } else {
-    html += `<span class="chip" style="cursor:default">
-               <i class="bi bi-exclamation-triangle"></i> sem o cache da WESO: nao da para comparar</span>`;
-  }
-  if (c.com_documento_na_fila) html += `<span class="chip" style="cursor:default">
-      <i class="bi bi-inbox"></i> ${c.com_documento_na_fila} cliente(s) com documento na fila</span>`;
-  if (c.com_achados) html += `<span class="chip" style="cursor:default">
-      <i class="bi bi-binoculars"></i> ${c.com_achados} cliente(s) com achado da auditoria</span>`;
-  if (c.sem_nome) html += `<span class="chip" style="cursor:default">
-      <i class="bi bi-question-circle"></i> ${c.sem_nome} sem nome</span>`;
-  document.getElementById('chips').innerHTML = html;
+/* O CSV do servidor, com TODAS as colunas de indicadores, no recorte aplicado. */
+function exportar() {
+  const f = grade.filtrosAplicados(), p = new URLSearchParams();
+  if (grade.busca()) p.set('q', grade.busca());
+  if (f.estado) p.set('estado', f.estado);
+  if (f.empresa) p.set('empresa', f.empresa);
+  if (f.aderencia) p.set('aderencia', f.aderencia);
+  fetch('/painel/api/contratos/clientes.csv?' + p.toString(), { headers: auth() })
+    .then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'contratos.csv'; a.click(); })
+    .catch(e => showMsg('Não deu para exportar: ' + e.message, true));
 }
 
-function filtrarAderencia(id) {
-  // Clicar no chip que ja esta ligado desliga o filtro.
-  aderenciaEscolhida = (aderenciaEscolhida === id) ? '' : id;
-  carregarGrid();
+/* 🔵 "todos os botões de subir termo direciona para tela de 'Movimentação'" */
+function abrirModal(ctx) {
+  ctx = ctx || {};
+  const q = new URLSearchParams({ subir: '1' });
+  if (ctx.cnpj) q.set('cnpj', ctx.cnpj);
+  if (ctx.nome) q.set('nome', ctx.nome);
+  if (ctx.termoId) { q.set('termo', ctx.termoId); q.set('numero', ctx.numero || ''); }
+  window.location.href = '/painel/contratos/movimentacao?' + q.toString();
 }
 
-function filtrarEstado(id) {
-  document.getElementById('filtroEstado').value = id;
-  carregarGrid();
-}
-
-function pintarGrid(d) {
-  if (!(d.itens || []).length) {
-    document.getElementById('cardGrid').innerHTML =
-      `<div class="vazio">Nenhum cliente com esse filtro.</div>`;
-    return;
-  }
-  const linhas = d.itens.map(i => {
-    const [cls, rot] = ESTADO_TAG[i.estado] || ['t-info', i.estado];
-    // A ação vem do backend com `{ativa, motivo}`: botão que não cabe aparece
-    // desabilitado COM o motivo no title, nunca cinza e mudo.
-    const botoes = (i.acoes || []).filter(a => a.id !== 'ficha').map(a =>
-      `<button class="btn btn-mini" ${a.ativa ? '' : 'disabled'}
-               title="${esc(a.motivo || a.label)}"
-               onclick="acao('${esc(a.id)}','${esc(i.cnpj)}')">${esc(a.label)}</button>`).join(' ');
-    return `<tr>
-      <td><a href="#" onclick="abrirGaveta('${esc(i.cnpj)}');return false"
-             style="color:var(--blue); text-decoration:none; font-weight:600">
-            ${esc(i.nome || '(sem nome)')}</a>
-          <div class="nota mono">${esc(i.cnpj)}</div></td>
-      <td><span class="tag ${cls}">${esc(rot)}</span></td>
-      <td class="num"><strong>${i.ativas}</strong></td>
-      <td class="num">${i.aviso || '—'}</td>
-      <td class="num">${i.so_nao_assinado ? `<span class="tag t-fora">${i.so_nao_assinado}</span>` : '—'}</td>
-      <td class="num">${i.encerradas || '—'}</td>
-      <td class="num">${i.termos}${i.sem_assinatura ? ` <span class="nota">(${i.sem_assinatura} s/ assin.)</span>` : ''}</td>
-      <td class="num">${i.a_revisar || '—'}</td>
-      <td class="num">${celulaEmUso(i)}</td>
-      <td class="num">${i.na_fila ? `<span class="tag t-aviso">${i.na_fila}</span>` : '—'}</td>
-      <td class="num">${i.achados || '—'}</td>
-      <td class="nota">${esc(i.ultima_assinatura || '—')}</td>
-      <td style="white-space:nowrap">${botoes}</td></tr>`;
-  }).join('');
-
-  document.getElementById('cardGrid').innerHTML = `
-    <table><thead><tr>
-      <th>Cliente</th><th>Estado</th><th class="num">Ativas</th><th class="num">Aviso</th>
-      <th class="num" title="placa ativa cujo único lastro é termo sem assinatura">Sem assin.</th>
-      <th class="num">Encerradas</th><th class="num">Termos</th><th class="num">A revisar</th>
-      <th class="num" title="placas sustentadas que EXISTEM no cadastro da WESO. É presença, não instalação — e a presença é global: placa cadastrada na WESO de outro cliente também conta aqui">Na WESO</th>
-      <th class="num" title="documento assinado que a carga nao conseguiu encaixar">Na fila</th>
-      <th class="num">Achados</th><th>Última assinatura</th><th>Ações</th>
-    </tr></thead><tbody>${linhas}</tbody></table>`;
+/* As abas da ficha MOSTRAM e ESCONDEM painéis já desenhados: as leituras
+   assíncronas (carteira, achados, fila, WESO) escrevem neles depois. */
+function mostrarPainel(id) {
+  document.querySelectorAll('#ficha [data-painel]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.painel === id)));
+  document.querySelectorAll('#ficha [data-painel-corpo]').forEach(c => { c.hidden = c.dataset.painelCorpo !== id; });
 }
 
 function acao(id, cnpj) {
@@ -638,7 +355,6 @@ function fecharTudo() {
 }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (document.getElementById('modal').classList.contains('on')) return fecharModal();
   fecharTudo();
 });
 
@@ -652,6 +368,7 @@ async function verFicha(foco) {
     if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
     if (d.nome) { nomeAberto = d.nome; document.getElementById('gavetaNome').textContent = d.nome; }
     pintarFicha(d);
+    if (['achados', 'fila', 'revisar', 'troca'].includes(foco)) mostrarPainel('auditoria');
     if (foco === 'achados') await achadosDoCliente(cnpj);
     await carteiraDoCliente(cnpj);
     await filaDoCliente(cnpj);
@@ -678,10 +395,7 @@ function pintarFicha(d) {
   }).join('');
 
   partes.push(`<div class="card tabela">
-    <div style="padding:16px 16px 0"><h2>Placas do cliente ${esc(d.cnpj)}</h2>
-      <p class="sub">Pelos termos gravados, o contrato sustenta hoje
-         <strong>${(d.sustentadas || []).length} placa(s)</strong>.
-         Placa em <strong>aviso prévio</strong> ainda conta: a rescisão assinada dá 90 dias.</p></div>
+    <div style="padding:16px 16px 0"><h2>Placas · ${(d.sustentadas || []).length} sustentada(s)</h2></div>
     ${placas ? `<table><tr><th>Placa</th><th>Situação</th><th>Na WESO</th><th>Termo</th><th>Base</th><th>Aviso até</th><th>Observação</th></tr>${placas}</table>`
              : `<div class="vazio">Nenhum termo gravado para este cliente.</div>`}</div>`);
 
@@ -720,16 +434,38 @@ function pintarFicha(d) {
   }).join('');
 
   partes.push(`<div class="card tabela">
-    <div style="padding:16px 16px 0"><h2>Linha do tempo dos termos</h2>
-      <p class="sub">Em ordem de <strong>número do termo</strong>, não de data: a data do Harmonit vem vazia em muitos
-         termos, e há contrato datado depois da própria rescisão.</p></div>
+    <div style="padding:16px 16px 0"><h2>Linha do tempo dos termos</h2></div>
     ${termos ? `<table><tr><th>Termo</th><th>Tipo</th><th>Empresa</th><th>Assinatura</th><th>Assinado em</th><th class="num">Eventos</th><th>Troca registrada</th><th>Ações</th></tr>${termos}</table>`
              : `<div class="vazio">Nenhum termo gravado.</div>`}</div>`);
 
   partes.push(`<div id="carteiraCliente"></div>`);
-  partes.push(`<div id="achadosCliente"></div>`);
-  partes.push(`<div id="filaCliente"></div>`);
-  document.getElementById('ficha').innerHTML = partes.join('');
+  /* 🔵 08/12: a ficha em abas de ação. "Contrato" = placas, termos e carteira;
+     "Auditoria" = o que antes ficava espalhado no grid da inicial (situação,
+     ativas, aviso, sem assinatura, WESO, fila, achados) + revisar e achados. */
+  const linha = ((ultimoGrid || {}).itens || []).find(i => i.cnpj === d.cnpj) || {};
+  const acoes = (linha.acoes || []).filter(a => a.id !== 'ficha').map(a =>
+    `<button class="btn btn-mini" ${a.ativa ? '' : 'disabled'}
+             title="${esc(a.motivo || a.label)}"
+             onclick="acao('${esc(a.id)}','${esc(d.cnpj)}')">${esc(a.label)}</button>`).join(' ');
+  const [ecls, erot] = ESTADO_TAG[linha.estado] || ['t-info', linha.estado || '—'];
+  const ind = (rot, v) => `<div><div class="nota">${rot}</div><div style="font-weight:700">${v === '' || v == null ? '—' : v}</div></div>`;
+  const auditoria = `<div class="card"><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px">
+      ${ind('Situação', `<span class="tag ${ecls}">${esc(erot)}</span>`)}
+      ${ind('Ativas', linha.ativas)}${ind('Em aviso', linha.aviso)}
+      ${ind('Sem assinatura', linha.so_nao_assinado || 0)}${ind('Encerradas', linha.encerradas)}
+      ${ind('Termos', linha.termos)}${ind('A revisar', linha.a_revisar || 0)}
+      ${ind('Na WESO', celulaEmUso(linha))}${ind('Na fila', linha.na_fila || 0)}
+      ${ind('Achados', linha.achados || 0)}${ind('Última assinatura', esc(linha.ultima_assinatura || '—'))}
+    </div></div>`;
+  const revisar = partes.find(p => p.startsWith('<div class="card decidir">')) || '';
+  const contrato = partes.filter(p => p !== revisar).join('');
+  document.getElementById('ficha').innerHTML =
+    (acoes ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px">${acoes}</div>` : '') +
+    `<div class="grd-abas" role="tablist" onclick="const b=event.target.closest('[data-painel]'); if (b) mostrarPainel(b.dataset.painel)">
+       <button type="button" class="grd-aba" role="tab" data-painel="contrato" aria-selected="true">Contrato</button>
+       <button type="button" class="grd-aba" role="tab" data-painel="auditoria" aria-selected="false">Auditoria</button></div>
+     <div data-painel-corpo="contrato">${contrato}</div>
+     <div data-painel-corpo="auditoria" hidden>${auditoria}${revisar}<div id="achadosCliente"></div><div id="filaCliente"></div></div>`;
 }
 
 // ── A ficha da carteira, dentro da gaveta (02/12) ──────────────────────────
@@ -1047,9 +783,8 @@ async function filaDoCliente(cnpj) {
     const d = await r.json();
     if (!r.ok || !(d.itens || []).length) { alvo.innerHTML = ''; return; }
     alvo.innerHTML = `<div class="card tabela decidir">
-      <div style="padding:16px 16px 0"><h2>Documento assinado esperando decisão</h2>
-        <p class="sub">${d.total} documento(s) deste cliente não puderam ser encaixados sozinhos.
-           <strong>Nada foi gravado por eles</strong> — forçar anexaria o assinado ao contrato errado.</p></div>
+      <div style="padding:16px 16px 0"><h2>Documento assinado esperando decisão · ${d.total}</h2>
+        </div>
       <table><tr><th>Termo</th><th>Arquivo</th><th>Estado</th><th>Por que parou</th></tr>
         ${d.itens.map(x => `<tr>
           <td class="mono"><strong>${esc(x.numero_no_pdf || x.numero_no_nome || '—')}</strong></td>
@@ -1073,14 +808,11 @@ async function achadosDoCliente(cnpj) {
     const meus = (d.achados || []).filter(a => a.cnpj === cnpj);
     if (!meus.length) {
       alvo.innerHTML = `<div class="card"><h2>Achados da auditoria</h2>
-        <p class="sub" style="margin-bottom:0">A última rodada não achou nada neste cliente.</p></div>`;
+        <div class="vazio">Nenhum achado na última rodada.</div></div>`;
       return;
     }
     alvo.innerHTML = `<div class="card tabela">
-      <div style="padding:16px 16px 0"><h2>Achados da auditoria</h2>
-        <p class="sub">Rodada de ${esc(d.rodada_em || '—')}. Achado é <strong>retrato do momento</strong>, e a lista é
-           refeita a cada rodada. ⚠️ Termo marcado “a revisar” pode gerar achado falso — a carga usou a placa do
-           Harmonit, não a do documento assinado.</p></div>
+      <div style="padding:16px 16px 0"><h2>Achados da auditoria · rodada de ${esc(d.rodada_em || '—')}</h2></div>
       <table><tr><th>Tipo</th><th>Placa</th><th>Detalhe</th></tr>
         ${meus.map(a => `<tr><td class="nota">${esc(a.tipo)}</td>
           <td class="mono">${esc(a.placa || '')}</td><td class="nota">${esc(a.detalhe || '')}</td></tr>`).join('')}
@@ -1145,412 +877,6 @@ async function corrigirNome() {
   } catch (e) { showMsg('Erro: ' + e.message, true); }
 }
 
-function exportar() {
-  const f = filtros();
-  const p = new URLSearchParams();
-  if (f.q) p.set('q', f.q);
-  if (f.estado) p.set('estado', f.estado);
-  if (f.empresa) p.set('empresa', f.empresa);
-  if (f.aderencia) p.set('aderencia', f.aderencia);
-  // O CSV precisa do token no cabeçalho, então não dá para só apontar o link.
-  fetch('/painel/api/contratos/clientes.csv?' + p.toString(), { headers: auth() })
-    .then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
-    .then(b => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = 'contratos.csv'; a.click();
-    })
-    .catch(e => showMsg('Não deu para exportar: ' + e.message, true));
-}
-
-// ── Modal: o fluxo de input ────────────────────────────────────────────────
-let termoAlvo = null;
-
-/* 🔵 08/12, dele: "todos os botões de subir termo direciona para tela de
-   'Movimentação'". Os 4 botões desta tela continuam chamando `abrirModal`, e
-   ela leva o cliente (e o termo, se for anexar) para lá -- onde o modal abre
-   sozinho. O modal antigo abaixo fica inerte até a Gestão ir para o padrão. */
-function abrirModal(ctx) {
-  ctx = ctx || {};
-  const q = new URLSearchParams({ subir: '1' });
-  if (ctx.cnpj) q.set('cnpj', ctx.cnpj);
-  if (ctx.nome) q.set('nome', ctx.nome);
-  if (ctx.termoId) { q.set('termo', ctx.termoId); q.set('numero', ctx.numero || ''); }
-  window.location.href = '/painel/contratos/movimentacao?' + q.toString();
-}
-
-function abrirModalAntigo(ctx) {
-  ctx = ctx || {};
-  termoAlvo = ctx.termoId || null;
-  document.getElementById('modalCliente').textContent = ctx.cnpj
-    ? `${ctx.nome || ''} · ${ctx.cnpj}` + (termoAlvo ? ` · anexando ao termo ${ctx.numero || termoAlvo}` : '')
-    : 'O cliente é confirmado no passo 4.';
-  document.getElementById('cnpj').value = ctx.cnpj || '';
-  document.getElementById('resultado').innerHTML = '';
-  document.getElementById('destino').innerHTML = '';
-  document.getElementById('cardGravar').style.display = termoAlvo ? '' : 'none';
-  document.getElementById('msgModal').className = 'msg';
-  document.getElementById('msgGravar').className = 'msg';
-  document.getElementById('modal').classList.add('on');
-  if (!document.getElementById('perfil').options.length) carregarPerfis();
-}
-
-function fecharModal() {
-  document.getElementById('modal').classList.remove('on');
-  document.getElementById('arquivo').value = '';
-  document.getElementById('arquivoHarmonit').value = '';
-  document.getElementById('resultado').innerHTML = '';
-  document.getElementById('destino').innerHTML = '';
-  document.getElementById('cardGravar').style.display = 'none';
-  termoAlvo = null;
-  ultimaConferencia = null;
-}
-
-async function carregarPerfis() {
-  try {
-    const r = await fetch('/painel/api/contratos/perfis', { headers: auth() });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    document.getElementById('perfil').innerHTML =
-      d.aceitos.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
-    // Os recusados aparecem COM O MOTIVO: sem isso o operador procura o tipo
-    // que não está na lista e não descobre por quê.
-    document.getElementById('recusados').innerHTML = 'Não entram aqui: ' +
-      d.recusados.map(p => `<strong>${esc(p.id)}</strong> (${esc(p.motivo)})`).join(' · ');
-  } catch (e) { msgModal('Não foi possível carregar os tipos de termo: ' + e.message, true); }
-}
-
-async function conferir() {
-  const btn = document.getElementById('btnConferir');
-  const arq = document.getElementById('arquivo').files[0];
-  const arqH = document.getElementById('arquivoHarmonit').files[0];
-  if (!arq) { msgModal('Escolha o PDF assinado.', true); return; }
-
-  const fd = new FormData();
-  fd.append('arquivo', arq);
-  if (arqH) fd.append('arquivo_harmonit', arqH);
-
-  btn.disabled = true;
-  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Lendo…';
-  document.getElementById('resultado').innerHTML = '';
-  try {
-    const perfil = encodeURIComponent(document.getElementById('perfil').value);
-    const r = await fetch(`/painel/api/contratos/conferir?perfil=${perfil}`,
-                          { method: 'POST', headers: auth(), body: fd });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    pintar(d);
-    prepararGravacao(d);
-    await verDestino(d);
-    msgModal('Documento lido. Nada foi gravado — confira abaixo e use o passo 4 para gravar.', false);
-  } catch (e) {
-    msgModal('Erro: ' + e.message, true);
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<i class="bi bi-search"></i> Conferir';
-  }
-}
-
-function pintar(d) {
-  const partes = [];
-
-  partes.push(`<div class="card"><h2>2 · O termo</h2>
-    <table><tr><th>Termo</th><th>Tipo</th><th>CNPJ/CPF no documento</th><th>Cliente no documento</th></tr>
-    <tr><td class="mono"><strong>${esc(d.numero || '—')}</strong></td><td>${esc(d.tipo)}</td>
-        <td class="mono">${esc(d.cnpj || '—')}</td><td>${esc(d.cliente_nome_sugerido || '—')}</td></tr></table></div>`);
-
-  if ((d.avisos || []).length) {
-    partes.push(`<div class="card"><h2>Confira antes de seguir</h2>` +
-      d.avisos.map(a => `<div class="aviso-item"><i class="bi bi-exclamation-triangle"></i> ${esc(a)}</div>`).join('') +
-      `</div>`);
-  }
-
-  // 🚨 A troca diz quem ENTRA, nunca quem SAI -- e isto não se adivinha.
-  // A tela pede a confirmação em vez de tirar a placa errada do contrato.
-  if (d.troca_confirmar) {
-    const t = d.troca_confirmar;
-    partes.push(`<div class="card decidir"><h2>Troca de placa — falta dizer quem sai</h2>
-      <p class="sub" style="margin-bottom:10px">Anotação no PDF do Harmonit:<br>
-         <em>“${esc(t.anotacao)}”</em></p>
-      <p class="sub" style="margin-bottom:0"><strong>Entra:</strong>
-         <span class="mono">${t.entram.map(esc).join(', ')}</span>.
-         A anotação não diz qual placa sai, e o sistema não inventa:
-         enquanto você não disser, o termo fica com uma placa a mais.</p></div>`);
-  }
-
-  if ((d.vagas || []).length) {
-    partes.push(`<div class="card"><h2>Vaga aguardando placa</h2>
-      <p class="sub" style="margin-bottom:0">Este termo foi assinado com <strong>“a definir”</strong> em
-      ${d.vagas.length} veículo(s). A vaga não entra no contrato como placa; ela aparece na WESO como
-      <span class="mono">${esc((d.vagas[0] || {}).apelido_sugerido || '')}</span> até a placa real ser preenchida.</p></div>`);
-  }
-
-  // 🚨 O VALOR DO TERMO É POR ITEM DE SERVIÇO, NÃO POR PLACA. A tela mostra o
-  // que leu e quantas placas ficaram sem valor; ratear o total seria inventar
-  // número, e a cobrança sairia em cima dele.
-  const v = d.valores || {};
-  if ((v.itens || []).length || (v.sem_valor || []).length) {
-    const itens = (v.itens || []).map(i =>
-      `<tr><td>${esc(i.descricao || '')}</td><td class="num">${esc(i.quantidade || '')}</td>
-           <td class="num mono">${esc(i.valor_unitario || '')}</td></tr>`).join('');
-    const ligados = Object.entries(v.por_placa || {}).map(([p, val]) =>
-      `<tr><td class="mono"><strong>${esc(p)}</strong></td><td class="mono">${esc(val)}</td></tr>`).join('');
-    partes.push(`<div class="card"><h2>Valor que o documento traz</h2>
-      ${itens ? `<table><tr><th>Item</th><th class="num">Qtd</th><th class="num">Valor</th></tr>${itens}</table>` : ''}
-      ${ligados ? `<p class="sub" style="margin:14px 0 6px">Ligado à placa, sem dúvida:</p>
-                   <table><tr><th>Placa</th><th>Valor mensal</th></tr>${ligados}</table>` : ''}
-      ${(v.sem_valor || []).length ? `<div class="aviso-item" style="margin-top:12px">
-          ${v.sem_valor.length} placa(s) ficam <strong>sem valor</strong>: o termo cobra por item de serviço e não
-          diz quanto é de cada veículo. Elas entram no contrato e o valor é confirmado depois —
-          ratear o total aqui seria inventar número.</div>` : ''}
-    </div>`);
-  }
-
-  const linhas = (d.placas || []).map(p => {
-    const [cls, rotulo] = TAG[p.situacao] || ['t-info', p.situacao];
-    return `<tr><td class="mono"><strong>${esc(p.placa)}</strong></td>
-      <td><span class="tag ${cls}">${esc(rotulo)}</span></td>
-      <td>${esc(p.base || '—')}</td>
-      <td>${esc(p.aviso_ate || '—')}</td>
-      <td class="nota">${esc(p.obs || '')}</td></tr>`;
-  }).join('');
-
-  partes.push(`<div class="card tabela">
-    <div style="padding:16px 16px 0"><h2>3 · O que o termo faz com cada placa</h2>
-      <p class="sub">Base da conferência: <strong>${esc(d.base_de_comparacao)}</strong>.
-         Pelo que está neste documento, ele sustenta <strong>${(d.sustentadas || []).length} placa(s)</strong>.</p></div>
-    ${linhas ? `<table><tr><th>Placa</th><th>Situação</th><th>Base</th><th>Aviso até</th><th>Observação</th></tr>${linhas}</table>`
-             : `<div class="vazio">O documento não trouxe nenhuma placa.</div>`}
-  </div>`);
-
-  if ((d.veiculos_sem_placa || []).length) {
-    partes.push(`<div class="card"><h2>Veículos sem placa no documento</h2>
-      <p class="sub" style="margin-bottom:0">${d.veiculos_sem_placa.length} linha(s) do termo têm veículo e não têm
-      placa. Ficam aqui para alguém olhar, em vez de desaparecer da contagem.</p></div>`);
-  }
-
-  document.getElementById('resultado').innerHTML = partes.join('');
-}
-
-// O que a última conferência leu, para a gravação não reler nada diferente.
-let ultimaConferencia = null;
-
-function prepararGravacao(d) {
-  ultimaConferencia = d;
-  const campoCnpj = document.getElementById('cnpj');
-  // ⚠️ O CNPJ da linha GANHA do PDF, e a diferença é dita em voz alta: a
-  // auditoria achou 33 documentos cujo CNPJ divergia do cliente do Harmonit.
-  if (!campoCnpj.value) campoCnpj.value = d.cnpj || '';
-  const campo = document.getElementById('campoSaida');
-  const sel = document.getElementById('saida');
-  if (d.troca_confirmar) {
-    sel.innerHTML = d.troca_confirmar.candidatas_saida
-      .map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
-    campo.style.display = '';
-  } else {
-    sel.innerHTML = '';
-    campo.style.display = 'none';
-  }
-  document.getElementById('cardGravar').style.display = '';
-}
-
-// 🚨 ONDE ESTE PDF VAI PARAR: num termo que já existe, ou num termo novo?
-// A carga gravou 4.599 termos SEM hash de PDF, e `/gravar` só deduplica por
-// hash. Sem esta pergunta, subir o assinado do 2649 criaria um SEGUNDO 2649 e
-// o primeiro seguiria contado como "sem assinatura".
-async function verDestino(d) {
-  const alvo = document.getElementById('destino');
-  alvo.innerHTML = '';
-  const cnpj = (document.getElementById('cnpj').value || '').replace(/\D/g, '');
-  if (!d.numero || cnpj.length < 11) return;
-  try {
-    const r = await fetch(`/painel/api/contratos/cliente/${cnpj}/candidatos?numero=${encodeURIComponent(d.numero)}`,
-                          { headers: auth() });
-    const j = await r.json();
-    if (!r.ok) return;
-    const cands = j.candidatos || [];
-    if (!cands.length) {
-      alvo.innerHTML = `<p class="nota" style="margin-top:12px">Este cliente não tem termo
-        <strong>${esc(d.numero)}</strong> sem documento — vai entrar como <strong>termo novo</strong>.</p>`;
-      termoAlvo = null;
-      return;
-    }
-    const opcoes = cands.map(c => `<option value="${c.id}" ${termoAlvo === c.id ? 'selected' : ''}>
-        termo ${esc(c.numero)} · ${esc(c.empresa)} · ${esc(c.tipo || 'tipo não reconhecido')}
-        ${c.assinado ? '· já marcado assinado' : '· sem assinatura'} (id ${c.id})</option>`).join('');
-    alvo.innerHTML = `<div class="card decidir" style="margin-top:12px">
-      <h2>Onde este documento entra</h2>
-      <p class="sub">O cliente já tem <strong>${cands.length}</strong> termo(s) <strong>${esc(d.numero)}</strong>
-         sem PDF guardado. Anexar ao que existe é o certo — gravar como novo duplicaria o contrato.</p>
-      <div class="linha">
-        <div class="campo"><label for="destinoTermo">Anexar a</label>
-          <select id="destinoTermo" onchange="termoAlvo = parseInt(this.value) || null">
-            ${opcoes}<option value="">— gravar como termo novo —</option>
-          </select></div>
-      </div></div>`;
-    termoAlvo = cands.length === 1 ? cands[0].id : (termoAlvo || cands[0].id);
-    const sel = document.getElementById('destinoTermo');
-    if (sel) sel.value = String(termoAlvo);
-  } catch (e) { /* o destino é uma ajuda; sem ela, o fluxo antigo segue valendo */ }
-}
-
-async function gravar() {
-  const btn = document.getElementById('btnGravar');
-  const m = document.getElementById('msgGravar');
-  const arq = document.getElementById('arquivo').files[0];
-  const arqH = document.getElementById('arquivoHarmonit').files[0];
-  const cnpj = (document.getElementById('cnpj').value || '').replace(/\D/g, '');
-  if (!arq) { m.textContent = 'O PDF assinado saiu do formulário — escolha de novo.'; m.className = 'msg msg-erro'; return; }
-  if (cnpj.length !== 14 && cnpj.length !== 11) {
-    m.textContent = 'Informe o CNPJ (14 dígitos) ou CPF (11).'; m.className = 'msg msg-erro'; return;
-  }
-  if (ultimaConferencia && ultimaConferencia.cnpj && ultimaConferencia.cnpj !== cnpj) {
-    if (!confirm(`O documento traz o CNPJ ${ultimaConferencia.cnpj} e você vai gravar em ${cnpj}.\n\n`
-      + 'A auditoria achou 33 documentos com CNPJ divergente do cliente do Harmonit. Confirma?')) return;
-  }
-  const saidas = Array.from(document.getElementById('saida').selectedOptions).map(o => o.value);
-
-  const fd = new FormData();
-  fd.append('arquivo', arq);
-  if (arqH) fd.append('arquivo_harmonit', arqH);
-  fd.append('cnpj', cnpj);
-  const quando = document.getElementById('assinadoEm').value;
-  if (quando) fd.append('assinado_em', quando);
-  if (saidas.length) fd.append('saida_confirmada', JSON.stringify(saidas));
-  if (termoAlvo) fd.append('termo_id', String(termoAlvo));
-
-  btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Gravando…';
-  try {
-    const perfil = encodeURIComponent(document.getElementById('perfil').value);
-    const r = await fetch(`/painel/api/contratos/gravar?perfil=${perfil}`,
-                          { method: 'POST', headers: auth(), body: fd });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    const onde = d.modo === 'anexado'
-      ? `Anexado ao termo ${d.gravado.numero} (id ${d.gravado.termo_id}).`
-      : `Gravado no termo ${d.gravado.termo_id}.`;
-    const diff = (d.gravado.eventos_novos || []).length
-      ? ` Entraram ${d.gravado.eventos_novos.length} evento(s) que a base não tinha: ${d.gravado.eventos_novos.join(', ')}.`
-      : (d.modo === 'anexado' ? ' Nenhum evento novo — o documento confirma o que já estava gravado.' : '');
-    const nao = (d.gravado.nao_confirmados || []).length
-      ? ` ⚠️ O assinado não confirma: ${d.gravado.nao_confirmados.join(', ')} — nada foi apagado, o termo ficou a revisar.`
-      : '';
-    m.innerHTML = esc(onde + diff + nao
-      + ` O contrato do cliente sustenta ${d.ficha.sustentadas.length} placa(s).`)
-      + (d.a_revisar ? `<br><strong>Marcado para revisão:</strong> ${esc(d.revisar_motivo || '')}` : '');
-    m.className = 'msg ' + (d.a_revisar ? 'msg-erro' : 'msg-ok');
-    clienteAberto = cnpj;
-    pintarFicha(d.ficha);
-    await carregarGrid();
-  } catch (e) {
-    m.textContent = 'Erro: ' + e.message; m.className = 'msg msg-erro';
-  } finally {
-    btn.disabled = false; btn.innerHTML = '<i class="bi bi-save"></i> Gravar';
-  }
-}
-
-// ── Auditoria: contrato × WESO (C6) ────────────────────────────────────────
-function dobrarAuditoria() {
-  const c = document.getElementById('corpoAuditoria');
-  const b = document.getElementById('btnDobrar');
-  const abrindo = c.style.display === 'none';
-  c.style.display = abrindo ? '' : 'none';
-  b.textContent = abrindo ? 'Esconder' : 'Mostrar';
-  if (abrindo && !c.dataset.carregado) { carregarRotina(); c.dataset.carregado = '1'; }
-}
-
-function msgAud(t, erro) {
-  const m = document.getElementById('msgAuditoria');
-  m.textContent = t; m.className = 'msg ' + (erro ? 'msg-erro' : 'msg-ok');
-}
-
-async function carregarRotina() {
-  try {
-    const r = await fetch('/painel/api/contratos/auditoria/interruptor', { headers: auth() });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    document.getElementById('chaveAuditoria').value = d.ativa ? 'true' : 'false';
-    // ⚠️ A tela DIZ que ligar não roda na hora. Prometer efeito imediato aqui
-    // seria tela que mente — o laço relê a flag a cada volta.
-    // 🚨 A ÚLTIMA PASSADA ENTRA AQUI (16/10): esta rotina NASCE DESLIGADA, e
-    // sem o carimbo a tela não distinguia "laço vivo, flag em false" de "laço
-    // morto". `sem_registro` é o terceiro estado, e não é atraso.
-    let passada = 'Última passada: sem registro ainda.';
-    if (!d.sem_registro) {
-      const q = new Date(d.ultima_em);
-      const quando = isNaN(q) ? d.ultima_em
-        : q.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-      passada = (d.atrasada ? 'Última passada (ATRASADA): ' : 'Última passada: ')
-        + quando + (d.ultimo_resultado ? ' — ' + d.ultimo_resultado : '') + '.';
-    }
-    document.getElementById('subAuditoria').insertAdjacentHTML('beforeend',
-      ` <br>A rotina roda a cada <strong>${d.intervalo_h}h</strong> e <strong>ligar não a faz rodar na hora</strong>
-        — para isso existe o “Rodar agora”. Ela se recusa a comparar se o cache da WESO passar de
-        <strong>${d.idade_maxima_cache_h}h</strong>: dado velho acusaria problema que não existe.
-        <br>${passada}`);
-  } catch (e) { msgAud('Não foi possível ler o estado da rotina: ' + e.message, true); }
-}
-
-async function mudarRotina() {
-  const ativa = document.getElementById('chaveAuditoria').value === 'true';
-  try {
-    const r = await fetch('/painel/api/contratos/auditoria/interruptor',
-      { method: 'PUT', headers: { ...auth(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ativa }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    // A prova é o que o servidor RELEU, não o que mandamos gravar.
-    document.getElementById('chaveAuditoria').value = d.ativa ? 'true' : 'false';
-    msgAud(d.ativa ? `Rotina ligada. A próxima volta é em até ${d.intervalo_h}h — use "Rodar agora" para já.`
-                   : 'Rotina desligada.', false);
-  } catch (e) { msgAud('Erro: ' + e.message, true); }
-}
-
-async function rodarAgora() {
-  const b = document.getElementById('btnRodar');
-  b.disabled = true; b.innerHTML = '<i class="bi bi-hourglass-split"></i> Rodando…';
-  try {
-    const r = await fetch('/painel/api/contratos/auditoria/rodar-agora', { method: 'POST', headers: auth() });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    if (!d.rodou) { msgAud('Não rodou: ' + d.motivo, true); return; }
-    msgAud(`${d.achados} achado(s) sobre ${d.veiculos_weso} veículos da WESO`
-           + (d.idade_h != null ? ` (cache de ${Math.round(d.idade_h)}h).` : '.'), false);
-    await verAchados();
-    await carregarGrid();
-  } catch (e) { msgAud('Erro: ' + e.message, true); }
-  finally { b.disabled = false; b.innerHTML = '<i class="bi bi-play-fill"></i> Rodar agora'; }
-}
-
-async function verAchados() {
-  try {
-    const r = await fetch('/painel/api/contratos/auditoria/achados', { headers: auth() });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    if (!(d.resumo || []).length) {
-      document.getElementById('achados').innerHTML =
-        `<p class="nota" style="margin-top:12px">Nenhum achado gravado. Use “Rodar agora”.</p>`;
-      return;
-    }
-    const resumo = d.resumo.map(x => `<tr><td><strong>${esc(x.tipo)}</strong></td>
-      <td>${esc(x.o_que_e)}</td><td class="num"><strong>${x.quantos}</strong></td></tr>`).join('');
-    const linhas = (d.achados || []).slice(0, 60).map(x => `<tr>
-      <td class="nota">${esc(x.tipo)}</td><td class="mono">${esc(x.placa || '')}</td>
-      <td class="mono">${esc(x.cnpj || '—')}</td><td class="nota">${esc(x.detalhe || '')}</td></tr>`).join('');
-    document.getElementById('achados').innerHTML = `
-      <p class="nota" style="margin:12px 0 6px">Última rodada: ${esc(d.rodada_em || '—')}.
-         Achado é <strong>retrato do momento</strong>: a lista é refeita a cada rodada.</p>
-      <table><tr><th>Tipo</th><th>O que é</th><th class="num">Quantos</th></tr>${resumo}</table>
-      <p class="nota" style="margin:14px 0 6px">Primeiros ${Math.min(60, (d.achados || []).length)}:</p>
-      <table><tr><th>Tipo</th><th>Placa</th><th>CNPJ</th><th>Detalhe</th></tr>${linhas}</table>`;
-  } catch (e) { msgAud('Erro: ' + e.message, true); }
-}
-
-// 🚨 A ORDEM IMPORTA PARA O CONTRATO DA TELA: o
-// `teste_contratos_tela` exige que o arquivo termine em
-// `carregarGrid();` seguido de `</script>` -- é assim que ele
-// afirma que a tela ABRE carregando a lista, e não um
-// formulário. A carteira carrega antes, na mesma passada.
-carregarCarteira();
 carregarGrid();
 </script>
 </body>

@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -85,153 +86,168 @@
   </aside>
 
   <main class="main">
-    <div class="top">
+    <div class="grd-topo">
       <h1>Auditoria de Contratos</h1>
-      <span class="nota" id="notaTopo"></span>
+      <span class="nota" id="rodada"></span>
+      <span id="rotina" style="display:none; gap:8px; align-items:center; flex-wrap:wrap">
+        <label class="grd-ordem" for="chaveAuditoria">Rotina
+          <select class="grd-campo-f" id="chaveAuditoria" style="width:auto" onchange="mudarRotina()">
+            <option value="false">Desligada</option><option value="true">Ligada</option></select></label>
+        <span class="nota" id="passada"></span>
+        <button type="button" class="grd-btn" id="btnRodar" onclick="rodarAgora()">Rodar agora</button>
+      </span>
+      <button type="button" class="grd-btn" onclick="exportar()"><i class="bi bi-download" aria-hidden="true"></i> Exportar</button>
     </div>
-
-    <div id="cardIdade"></div>
-    <div class="cartoes" id="cartoes"></div>
-    <div class="msg" id="msg"></div>
-
-    <div class="card"><h2>Por tipo de achado</h2>
-      <div id="porTipo"><div class="vazio">Carregando…</div></div></div>
-
-    <div class="card tabela">
-      <div style="padding:16px 16px 0"><h2>Por cliente</h2>
-        <div class="nota" id="notaCliente"></div></div>
-    <div class="barra-lista">
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><input id="b1331q" type="search" placeholder="Buscar nesta listaâ€¦" oninput="filtrarTabela('b1331q','porCliente','b1331n')"><span class="nota" id="b1331n"></span></div>
-      <button class="btn-baixar" onclick="baixarTabela('porCliente','auditoria_por_cliente')"><i class="bi bi-download"></i> Baixar</button>
-    </div>
-      <div id="porCliente"><div class="vazio">Carregando…</div></div>
-    </div>
-
-    <div class="card tabela">
-      <div style="padding:16px 16px 0"><h2>Os achados</h2>
-        <div class="pilulas" id="filtroTipo" style="margin-top:12px"></div>
-        <div class="nota" id="notaAchados"></div></div>
-      <div id="achados"><div class="vazio">Carregando…</div></div>
-    </div>
+    <div class="msg" id="msgAuditoria"></div>
+    <div id="grade"></div>
   </main>
 </div>
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
-<script src="/painel/static/baixar_lista.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
 montarSidebar('contratos');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
-function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function erro(t) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg msg-erro'; }
+const esc = grdEsc;
+function msgAud(t, erro) { const m = document.getElementById('msgAuditoria'); m.textContent = t; m.className = 'msg ' + (erro ? 'msg-erro' : 'msg-ok'); }
 
-function quando(iso) {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (isNaN(d)) return String(iso);
-  return d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric',
-                                     hour:'2-digit', minute:'2-digit' });
-}
-function diasAtras(iso) {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (isNaN(d)) return null;
-  return Math.floor((Date.now() - d.getTime()) / 86400000);
-}
+/* 🔵 08/12, dele: "precisa do cabeçalho padrão tbm e do grid tbm... só
+   reformular para carregar mais leve e por enquanto mantem os dados". Uma
+   linha por CLIENTE (montada aqui, a partir dos achados: nenhum cliente fica
+   de fora por teto), os achados dele na ficha. A rotina, que morava na
+   Gestão, mora aqui. */
+let achados = [], resumo = [], nomes = {}, oQueE = {};
+const porNome = (a, b) => (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+const grade = criarGrade({
+  alvo: 'grade',
+  placeholder: 'Cliente, CNPJ ou placa',
+  rotuloTotal: 'clientes com achado',
+  colunas: [
+    { rotulo: 'Cliente', largura: '34%', classe: 'grd-forte', valor: l => l.nome },
+    { rotulo: 'CNPJ/CPF', largura: '18%', classe: 'grd-num', valor: l => l.cnpj || '' },
+    { rotulo: 'Achados', largura: '10%', classe: 'grd-num', valor: l => l.itens.length },
+    { rotulo: 'Tipos', largura: '30%', valor: l => [...new Set(l.itens.map(x => x.tipo))].join(' · ') },
+  ],
+  filtros: [
+    { chave: 'tipo', rotulo: 'Tipo de achado', tipo: 'select',
+      opcoes: () => resumo.map(x => [x.tipo, x.tipo + ' (' + x.quantos + ')']),
+      testar: (l, v) => l.itens.some(x => x.tipo === v) },
+    { chave: 'dono', rotulo: 'Cliente', tipo: 'select', opcoes: [['com', 'Com cliente'], ['sem', 'Sem cliente']],
+      testar: (l, v) => (v === 'sem') === !l.cnpj },
+  ],
+  ordens: [
+    { rotulo: 'Mais achados', comparar: (a, b) => b.itens.length - a.itens.length },
+    { rotulo: 'Cliente (A→Z)', comparar: (a, b) => porNome(a.nome, b.nome) },
+  ],
+  texto: l => [l.nome, l.cnpj, l.itens.map(x => x.placa).join(' ')].join(' '),
+  aoAbrir: l => abrir(l),
+});
+const gaveta = criarGaveta();
 
-let tipoEscolhido = '';
+async function lerAchados() {
+  const r = await fetch('/painel/api/contratos/auditoria/achados?limite=2000', { headers: auth() });
+  if (!r.ok) throw new Error('achados: HTTP ' + r.status);
+  const d = await r.json();
+  resumo = d.resumo || [];
+  let lista = d.achados || [];
+  const total = resumo.reduce((s, x) => s + x.quantos, 0);
+  /* a rota entrega no máximo 2.000 por pedido: acima disso, um pedido por tipo */
+  if (lista.length < total) {
+    const partes = await Promise.all(resumo.map(x =>
+      fetch('/painel/api/contratos/auditoria/achados?limite=2000&tipo=' + encodeURIComponent(x.tipo), { headers: auth() })
+        .then(q => q.ok ? q.json() : { achados: [] })));
+    lista = partes.flatMap(p => p.achados || []);
+  }
+  return { lista, rodada: d.rodada_em };
+}
 
 async function carregar() {
-  let ach, cli, interruptor = null;
   try {
-    const url = '/painel/api/contratos/auditoria/achados' + (tipoEscolhido ? '?tipo=' + encodeURIComponent(tipoEscolhido) : '');
-    const [ra, rc] = await Promise.all([
-      fetch(url, { headers: auth() }),
-      fetch('/painel/api/contratos/visao/auditoria-por-cliente', { headers: auth() }),
-    ]);
-    if (!ra.ok) throw new Error('achados: HTTP ' + ra.status);
-    if (!rc.ok) throw new Error('por cliente: HTTP ' + rc.status);
-    ach = await ra.json(); cli = await rc.json();
-  } catch (e) { erro('Nao deu para ler a auditoria: ' + e.message); return; }
-
-  /* ⚠️ O interruptor da rotina e opcional nesta tela: quem nao tem `config`
-     recebe 403 e a tela segue inteira, so sem essa linha. Barrar a tela por
-     causa de um dado acessorio seria porta trancada sem motivo. */
-  try {
-    const ri = await fetch('/painel/api/contratos/auditoria/interruptor', { headers: auth() });
-    if (ri.ok) interruptor = await ri.json();
-  } catch (e) { interruptor = null; }
-
-  /* 🚨 A IDADE DO RETRATO E A PRIMEIRA COISA DA TELA, antes de qualquer
-     numero. A tabela de achados e refeita a cada rodada, e 📏 so houve UMA
-     (14/10). Mostrar 2.422 achados sem dizer de quando faria a tela afirmar
-     que esse e o estado de hoje -- e grande parte disso pode ja ter sido
-     resolvido no papel desde entao. */
-  /* ⚠️ Aqui havia um cartao dizendo a IDADE do retrato ("Este retrato esta
-     velho -- 50 dias atras -- a rotina esta desligada"). Ele pediu que saisse
-     em 03/12: *"a planilha e a lei, opiniao sobre os dados e base nao precisam
-     ter"*. A DATA da varredura continua na tela, abaixo, como fato; o juizo
-     sobre ela, nao. */
-
-  const total = (ach.resumo || []).reduce((s, x) => s + x.quantos, 0);
-  document.getElementById('cartoes').innerHTML = `
-    <div class="cartao"><div class="rot">Achados</div>
-      <div class="val">${total}</div>
-      <div class="pe">${(ach.resumo || []).length} tipos diferentes</div></div>
-    <div class="cartao"><div class="rot">Clientes envolvidos</div>
-      <div class="val">${cli.clientes_com_achado}</div>
-      <div class="pe">${cli.fora_do_teto ? cli.fora_do_teto + ' fora da lista (teto ' + cli.teto + ')' : 'todos na lista'}</div></div>
-    <div class="cartao"><div class="rot">O pior cliente</div>
-      <div class="val">${cli.linhas.length ? cli.linhas[0].total : 0}</div>
-      <div class="pe">${esc(cli.linhas.length ? (cli.linhas[0].cliente || cli.linhas[0].cnpj) : '—')}</div></div>`;
-
-  document.getElementById('porTipo').innerHTML = (ach.resumo || []).length ? `
-    <table><thead><tr><th>Tipo</th><th>O que e</th><th class="num">Achados</th></tr></thead><tbody>
-    ${ach.resumo.map(x => `<tr><td><b>${esc(x.tipo)}</b></td>
-      <td class="nota">${esc(x.o_que_e || '')}</td>
-      <td class="num">${x.quantos}</td></tr>`).join('')}
-    </tbody></table>` : '<div class="vazio">Nenhum achado.</div>';
-
-  /* 🚨 A LINHA SEM CLIENTE AMARRADO TEM NOME. 📏 322 dos achados nao tem
-     CNPJ, e todos sao `EM_USO_SEM_CONTRATO` -- placa em uso sem cliente, que
-     e justamente o defeito. Linha em branco esconderia 13% dos achados atras
-     de um espaco vazio. */
-  document.getElementById('notaCliente').textContent =
-    `${cli.clientes_com_achado} grupos; mostrando ${cli.mostrando} (teto ${cli.teto}` +
-    (cli.fora_do_teto ? `, ${cli.fora_do_teto} fora` : '') + ').';
-  document.getElementById('porCliente').innerHTML = cli.linhas.length ? `
-    <table><thead><tr><th>Cliente</th><th class="num">Achados</th><th>Tipos</th></tr></thead><tbody>
-    ${cli.linhas.map(x => `<tr>
-      <td>${x.sem_dono ? `<span class="tag t-aviso">${esc(x.cliente)}</span>`
-                       : `${esc(x.cliente || '(sem nome no contrato)')}<div class="nota">${esc(x.cnpj)}</div>`}</td>
-      <td class="num"><b>${x.total}</b></td>
-      <td class="nota">${x.tipos.map(t => esc(t)).join(' · ')}</td></tr>`).join('')}
-    </tbody></table>` : '<div class="vazio">Nenhum achado.</div>';
-
-  // As pilulas de filtro saem do proprio resumo, nao de uma lista a mao.
-  document.getElementById('filtroTipo').innerHTML =
-    `<button class="btn btn-linha${tipoEscolhido ? '' : ' ativo'}" data-tipo="">Todos</button>` +
-    (ach.resumo || []).map(x => `<button class="btn btn-linha${tipoEscolhido === x.tipo ? ' ativo' : ''}"
-       data-tipo="${esc(x.tipo)}">${esc(x.tipo)} (${x.quantos})</button>`).join('');
-  for (const b of document.querySelectorAll('#filtroTipo button')) {
-    b.onclick = () => { tipoEscolhido = b.dataset.tipo; carregar(); };
-  }
-
-  const linhas = ach.achados || [];
-  document.getElementById('notaAchados').textContent =
-    linhas.length + ' linhas' + (tipoEscolhido ? ' do tipo ' + tipoEscolhido : '') + '.';
-  document.getElementById('achados').innerHTML = linhas.length ? `
-    <table><thead><tr><th>Tipo</th><th>Placa</th><th>Cliente</th><th>Detalhe</th></tr></thead><tbody>
-    ${linhas.map(x => `<tr><td class="nota">${esc(x.tipo)}</td>
-      <td>${esc(x.placa || '')}</td>
-      <td>${x.cnpj ? esc(x.cnpj) : '<span class="tag t-aviso">sem cliente</span>'}</td>
-      <td class="nota">${esc(x.detalhe || '')}</td></tr>`).join('')}
-    </tbody></table>` : '<div class="vazio">Nenhum achado.</div>';
-
-  document.getElementById('notaTopo').textContent = total + ' achados · ' + cli.clientes_com_achado + ' clientes';
+    const [a, rc] = await Promise.all([lerAchados(),
+      fetch('/painel/api/contratos/visao/auditoria-por-cliente', { headers: auth() }).then(r => r.ok ? r.json() : { linhas: [] })]);
+    achados = a.lista;
+    resumo.forEach(x => { oQueE[x.tipo] = x.o_que_e || ''; });
+    (rc.linhas || []).forEach(x => { if (x.cnpj) nomes[x.cnpj] = x.cliente; });
+    const grupos = new Map();
+    for (const x of achados) {
+      const k = x.cnpj || '';
+      if (!grupos.has(k)) grupos.set(k, { cnpj: x.cnpj || null, nome: x.cnpj ? (nomes[x.cnpj] || x.cnpj) : 'Sem cliente', itens: [] });
+      grupos.get(k).itens.push(x);
+    }
+    document.getElementById('rodada').textContent = a.rodada ? 'Rodada de ' + a.rodada : '';
+    grade.dados([...grupos.values()]);
+  } catch (e) { grade.erro('Não deu para ler a auditoria: ' + e.message); }
 }
+
+function abrir(l) {
+  gaveta.abrir(l.nome, l.cnpj || '');
+  criarAbas(gaveta.corpo, [{ id: 'achados', rotulo: 'Achados', render: () => `
+    <div class="grd-cartao"><table class="grd-t"><thead><tr><th>Tipo</th><th>Placa</th><th>Detalhe</th></tr></thead><tbody>
+      ${l.itens.map(x => `<tr><td title="${esc(oQueE[x.tipo] || '')}">${esc(x.tipo)}</td><td>${esc(x.placa || '—')}</td>
+        <td>${esc(x.detalhe || '')}</td></tr>`).join('')}</tbody></table></div>` }]);
+}
+
+function exportar() {
+  const linhas = [['Cliente', 'CNPJ/CPF', 'Tipo', 'Placa', 'Detalhe']].concat(
+    grade.linhasVisiveis().flatMap(l => l.itens.map(x => [l.nome, l.cnpj || '', x.tipo, x.placa || '', x.detalhe || ''])));
+  const csv = '﻿' + linhas.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'auditoria_achados.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* A rotina (vinda da Gestão em 08/12). Ler o interruptor pode dar 403 a quem
+   não tem `config`: aí os controles somem e a tela segue inteira. */
+async function carregarRotina() {
+  try {
+    const r = await fetch('/painel/api/contratos/auditoria/interruptor', { headers: auth() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    document.getElementById('chaveAuditoria').value = d.ativa ? 'true' : 'false';
+    let passada = 'Última passada: —';
+    if (!d.sem_registro) {
+      const q = new Date(d.ultima_em);
+      const quando = isNaN(q) ? d.ultima_em
+        : q.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      passada = 'Última passada: ' + quando + (d.ultimo_resultado ? ' — ' + d.ultimo_resultado : '');
+    }
+    document.getElementById('passada').textContent = passada;
+    document.getElementById('rotina').style.display = 'inline-flex';
+  } catch (e) { document.getElementById('rotina').style.display = 'none'; }
+}
+
+async function mudarRotina() {
+  const ativa = document.getElementById('chaveAuditoria').value === 'true';
+  try {
+    const r = await fetch('/painel/api/contratos/auditoria/interruptor',
+      { method: 'PUT', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ativa }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    // A prova é o que o servidor RELEU, não o que mandamos gravar.
+    document.getElementById('chaveAuditoria').value = d.ativa ? 'true' : 'false';
+    msgAud(d.ativa ? 'Rotina ligada.' : 'Rotina desligada.', false);
+  } catch (e) { msgAud('Erro: ' + e.message, true); }
+}
+
+async function rodarAgora() {
+  const b = document.getElementById('btnRodar');
+  b.disabled = true; b.textContent = 'Rodando…';
+  try {
+    const r = await fetch('/painel/api/contratos/auditoria/rodar-agora', { method: 'POST', headers: auth() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    if (!d.rodou) { msgAud('Não rodou: ' + d.motivo, true); return; }
+    msgAud(`${d.achados} achado(s) sobre ${d.veiculos_weso} veículos da WESO`
+           + (d.idade_h != null ? ` (cache de ${Math.round(d.idade_h)}h).` : '.'), false);
+    await carregar(); await carregarRotina();
+  } catch (e) { msgAud('Erro: ' + e.message, true); }
+  finally { b.disabled = false; b.textContent = 'Rodar agora'; }
+}
+
+carregarRotina();
 carregar();
 </script>
 </body>
