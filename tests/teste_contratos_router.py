@@ -120,7 +120,9 @@ print(f"\n[0] import de verdade (modulo auth real: {AUTH_REAL})")
 # ⚠️ E esta trava se apresentou NA HORA desta vez. Em 03/12, mais cedo, eu
 # acrescentei 3 rotas, rodei o teste da sidebar e o dos roteadores, e o
 # vermelho ficou escondido por uma hora: **router que muda, roda o teste DELE**.
-checar("o router subiu com as 26 rotas", 26, len(contratos_router.router.routes))
+# 🆕 08/12: 27. A nova e o EXTRATO da aba Operacoes para a Movimentacao do
+# padrao novo (`/visao/extrato-operacoes`), so leitura -- ver `contratos_extrato.py`.
+checar("o router subiu com as 27 rotas", 27, len(contratos_router.router.routes))
 
 # 🚨 TODA ROTA NOVA ENTRA SOB A MESMA TRANCA DE OWNER. Rota solta sem a
 # dependência do router seria a porta aberta que o `aba_de` existe para fechar.

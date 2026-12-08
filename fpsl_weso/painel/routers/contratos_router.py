@@ -511,6 +511,15 @@ async def _ler_visao(funcao, *a, **kw):
     return await asyncio.get_running_loop().run_in_executor(None, _run)
 
 
+@router.get("/visao/extrato-operacoes")
+async def visao_extrato_operacoes():
+    """O EXTRATO da aba Operações, um lote por linha, para a Movimentação do
+    padrão novo (08/12). Lista inteira: paginar e filtrar é da tela. Ver
+    `contratos_extrato`."""
+    from .. import contratos_extrato as extrato
+    return await _ler_visao(extrato.extrato)
+
+
 @router.get("/visao/resumo")
 async def visao_resumo():
     """Os numeros do modulo, medidos na hora. CTR_2.1."""

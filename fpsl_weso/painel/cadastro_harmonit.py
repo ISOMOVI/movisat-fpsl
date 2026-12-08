@@ -82,6 +82,44 @@ async def ler_por_documento(documento: str) -> list[dict]:
     return r if isinstance(r, list) else []
 
 
+def ficha_do_erp(c: dict) -> dict:
+    """O cliente do ERP no formato da FICHA -- o caminho inverso do
+    `montar_payload`, lendo os mesmos campos dele.
+
+    🔵 08/12, dele: *"valide se o nova entidade bate com os do harmonit se
+    possivel - via API"*. A "Nova entidade" confere o documento ANTES de criar e,
+    se o Harmonit ja o tem, parte dos dados de la em vez de nascer duplicada.
+
+    ⚠️ Mesmos nomes que o `montar_payload` le (`enderecoPrincipal.endereco`,
+    `contatoPrincipal.telefone/celular` no formato `{ddd, ddi, phone}`): se um
+    dia um lado mudar, o outro tem de mudar junto.
+    """
+    end = c.get("enderecoPrincipal") or {}
+    ct = c.get("contatoPrincipal") or {}
+
+    def fone(f):
+        if not isinstance(f, dict) or not f.get("phone"):
+            return None
+        return f"({f['ddd']}) {f['phone']}" if f.get("ddd") else str(f["phone"])
+
+    return {
+        "harmonit_id": c.get("id"),
+        "cnpj": _so_digitos(c.get("cnpJ_CPF")),
+        "tipo_pessoa": c.get("tipoPessoa"),
+        "razao": c.get("nome"),
+        "fantasia": c.get("nomeFantasia"),
+        "situacao": c.get("situacaoClienteDesc"),
+        "cep": _so_digitos(end.get("cep")) or None,
+        "endereco": end.get("endereco"),
+        "numero": end.get("numero"),
+        "bairro": end.get("bairro"),
+        "cidade": end.get("cidade"),
+        "uf": end.get("uf"),
+        "email": ct.get("email"),
+        "telefone": fone(ct.get("telefone")) or fone(ct.get("celular")),
+    }
+
+
 def _fone(bruto) -> dict:
     """`{ddd, ddi, phone}` como eles mandam. Nunca `None` no lugar do objeto.
 

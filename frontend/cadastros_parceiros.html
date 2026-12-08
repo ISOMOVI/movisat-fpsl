@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -89,163 +90,129 @@
   </aside>
 
   <main class="main">
-    <div class="top">
+    <div class="grd-topo">
       <h1>Parceiros</h1>
-      <button class="btn btn-primary" id="btnNovo">Novo parceiro</button>
+      <button type="button" class="grd-btn" id="btnExportar"><i class="bi bi-download" aria-hidden="true"></i> Exportar</button>
+      <button type="button" class="grd-btn grd-btn-primario" id="btnNovo">+ Novo parceiro</button>
     </div>
-    <!-- 🚨 ROTULO, NAO EXPLICACAO. A razao de o FPSL ser dono (o Harmonit nao
-         tem rota de fornecedor) esta no `cadastro_tabelas.py` e no plano; na
-         tela ela seria prosa, e a regra dele de 02/12 e explicita: *"certificar
-         que os comentarios, explicacoes e lixos de tela nao atrapalham"*. -->
-    <p class="nota" style="margin-bottom:16px">Cadastro so do FPSL.</p>
-
-    <div class="card" id="cardForm" style="display:none">
-      <h2 id="formTitulo">Novo parceiro</h2>
-      <div class="par">
-        <div class="campo"><label for="f_razao">Razao social / nome *</label><input type="text" id="f_razao"></div>
-        <div class="campo"><label for="f_fantasia">Nome fantasia</label><input type="text" id="f_fantasia"></div>
-        <div class="campo"><label for="f_cnpj">CNPJ / CPF</label><input type="text" id="f_cnpj"></div>
-        <div class="campo"><label for="f_tipo">Tipo</label>
-          <select id="f_tipo">
-            <option value="fornecedor">Fornecedor</option>
-            <option value="parceiro">Parceiro</option>
-            <option value="prestador">Prestador</option>
-          </select></div>
-        <div class="campo"><label for="f_contato">Contato</label><input type="text" id="f_contato"></div>
-        <div class="campo"><label for="f_email">E-mail</label><input type="email" id="f_email"></div>
-        <div class="campo"><label for="f_telefone">Telefone</label><input type="text" id="f_telefone"></div>
-        <div class="campo"><label for="f_cidade">Cidade</label><input type="text" id="f_cidade"></div>
-        <div class="campo"><label for="f_uf">UF</label><input type="text" id="f_uf" maxlength="2"></div>
-      </div>
-      <div style="margin-top:12px"><label for="f_obs">Observacao</label><textarea id="f_obs"></textarea></div>
-      <div style="margin-top:14px; display:flex; gap:8px">
-        <button class="btn btn-primary" id="btnSalvar">Salvar</button>
-        <button class="btn btn-linha" id="btnCancelar">Cancelar</button>
-      </div>
-      <div class="msg" id="msgForm"></div>
-    </div>
-
-    <div class="card">
-      <div class="linha">
-        <div class="campo"><label for="busca">Buscar</label>
-          <input type="text" id="busca" placeholder="nome, fantasia ou contato"></div>
-        <button class="btn btn-linha" id="btnBuscar">Buscar</button>
-      </div>
-      <div class="msg" id="msg"></div>
-    </div>
-
-    <div class="barra-lista">
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><input id="b4232q" type="search" placeholder="Buscar nesta lista…" oninput="filtrarTabela('b4232q','grid','b4232n')"><span class="nota" id="b4232n"></span></div>
-      <button class="btn-baixar" onclick="baixarTabela('grid','parceiros')"><i class="bi bi-download"></i> Baixar</button>
-    </div>
-    <div class="card tabela" id="grid"><div class="vazio">Carregando…</div></div>
+    <div id="grade"></div>
   </main>
 </div>
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
-<script src="/painel/static/baixar_lista.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
 montarSidebar('cadastros');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
 function authJson() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
-function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function msg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
-
-const CAMPOS = ['razao','fantasia','cnpj','tipo','contato','email','telefone','cidade','uf'];
-let editando = null;
-
+const esc = grdEsc;
 function doc(d) {
-  const s = String(d || '');
+  const s = String(d || '').replace(/\D/g, '');
   if (s.length === 14) return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
   if (s.length === 11) return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  return s;
+  return String(d || '');
 }
+const porNome = (a, b) => (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+const nomeFantasia = l => l.fantasia || l.razao || '';
+const TIPOS = [['fornecedor', 'Fornecedor'], ['parceiro', 'Parceiro'], ['prestador', 'Prestador']];
+const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-function abrirForm(p) {
-  editando = p ? p.id : null;
-  document.getElementById('formTitulo').textContent = p ? 'Editar parceiro' : 'Novo parceiro';
-  CAMPOS.forEach(k => { document.getElementById('f_' + k).value = (p && p[k]) || (k === 'tipo' ? 'fornecedor' : ''); });
-  document.getElementById('f_obs').value = (p && p.observacao) || '';
-  document.getElementById('msgForm').className = 'msg';
-  document.getElementById('cardForm').style.display = 'block';
-  document.getElementById('f_razao').focus();
-}
-function fecharForm() { document.getElementById('cardForm').style.display = 'none'; editando = null; }
+/* 🔵 08/12: o mesmo cabecalho e o mesmo grid de Empresas e Pessoas, com o
+   contato no lugar do responsavel (dele: "com dados de contato como do outro"). */
+const grade = criarGrade({
+  alvo: 'grade',
+  placeholder: 'Nome fantasia, razão social, CNPJ/CPF ou contato',
+  rotuloTotal: 'parceiros',
+  colunas: [
+    { rotulo: 'Nome fantasia', largura: '28%', classe: 'grd-forte', valor: nomeFantasia },
+    { rotulo: 'Razão social', largura: '30%', valor: l => l.razao },
+    { rotulo: 'CNPJ/CPF', largura: '18%', classe: 'grd-num', valor: l => doc(l.cnpj) },
+    { rotulo: 'Contato', largura: '20%', valor: l => [l.contato, l.email || l.telefone].filter(Boolean).join(' · ') },
+  ],
+  filtros: [
+    { chave: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: TIPOS, testar: (l, v) => l.tipo === v },
+    { chave: 'uf', rotulo: 'UF', tipo: 'select',
+      opcoes: ls => [...new Set(ls.map(l => l.uf).filter(Boolean))].sort().map(u => [u, u]),
+      testar: (l, v) => l.uf === v },
+    { chave: 'cidade', rotulo: 'Cidade', tipo: 'texto', placeholder: 'Qualquer cidade',
+      testar: (l, v) => semAcento(l.cidade).includes(semAcento(v)) },
+    { chave: 'situacao', rotulo: 'Situação', tipo: 'select', opcoes: [['ativo', 'Ativo'], ['inativo', 'Inativo']],
+      testar: (l, v) => (v === 'ativo') === !!l.ativo },
+  ],
+  ordens: [
+    { rotulo: 'Nome fantasia (A→Z)', comparar: (a, b) => porNome(nomeFantasia(a), nomeFantasia(b)) },
+    { rotulo: 'Nome fantasia (Z→A)', comparar: (a, b) => porNome(nomeFantasia(b), nomeFantasia(a)) },
+    { rotulo: 'Razão social (A→Z)', comparar: (a, b) => porNome(a.razao, b.razao) },
+    { rotulo: 'Mais recentes', comparar: (a, b) => String(b.atualizado_em || '').localeCompare(String(a.atualizado_em || '')) },
+  ],
+  texto: l => [l.fantasia, l.razao, l.cnpj, doc(l.cnpj), l.contato, l.email].join(' '),
+  aoAbrir: l => abrir(l),
+});
+const gaveta = criarGaveta();
 
 async function carregar() {
-  const q = new URLSearchParams();
-  const b = document.getElementById('busca').value.trim();
-  if (b) q.set('busca', b);
-  let d;
   try {
-    const r = await fetch('/painel/api/cadastros/parceiros?' + q, { headers: auth() });
+    const r = await fetch('/painel/api/cadastros/parceiros', { headers: auth() });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    d = await r.json();
-  } catch (e) { msg('Nao deu para ler a lista: ' + e.message, true); return; }
-  desenhar(d);
+    grade.dados((await r.json()).linhas);
+  } catch (e) { grade.erro('Não deu para ler a lista: ' + e.message); }
 }
 
-function desenhar(d) {
-  if (!d.linhas.length) {
-    document.getElementById('grid').innerHTML =
-      '<div class="vazio">Nenhum parceiro cadastrado ainda.</div>';
-    return;
-  }
-  document.getElementById('grid').innerHTML = `
-    <table><thead><tr>
-      <th>Nome</th><th>Tipo</th><th>Documento</th><th>Contato</th><th>Cidade</th><th>Estado</th><th></th>
-    </tr></thead><tbody>
-    ${d.linhas.map(l => `<tr>
-      <td><b>${esc(l.razao)}</b>${l.fantasia ? '<br><span class="nota">' + esc(l.fantasia) + '</span>' : ''}</td>
-      <td><span class="tag t-info">${esc(l.tipo)}</span></td>
-      <td class="mono">${esc(doc(l.cnpj))}</td>
-      <td>${esc(l.contato || '')}${l.email ? '<br><span class="nota">' + esc(l.email) + '</span>' : ''}</td>
-      <td>${esc(l.cidade || '')}${l.uf ? ' / ' + esc(l.uf) : ''}</td>
-      <td><span class="tag ${l.ativo ? 't-ativa' : 't-fora'}">${l.ativo ? 'ativo' : 'inativo'}</span></td>
-      <td><button class="btn btn-mini" data-id="${l.id}">Editar</button></td>
-    </tr>`).join('')}
-    </tbody></table>
-    <div class="nota" style="padding:10px 12px; border-top:1px solid var(--border)">
-      ${d.mostrando} de ${d.total}${d.fora_do_teto ? ' — <b>' + d.fora_do_teto + ' fora do teto de ' + d.teto + '</b>' : ''}
-    </div>`;
-  document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
-    abrirForm(d.linhas.find(x => String(x.id) === b.dataset.id));
-  });
+function campo(rot, id, valor, tipo) {
+  return `<label class="grd-rotulo" for="f_${id}">${rot}<input class="grd-campo-f" type="${tipo || 'text'}" id="f_${id}" value="${esc(valor == null ? '' : valor)}"></label>`;
 }
 
-document.getElementById('btnNovo').onclick = () => abrirForm(null);
-document.getElementById('btnCancelar').onclick = fecharForm;
-document.getElementById('btnBuscar').onclick = carregar;
-document.getElementById('busca').addEventListener('keydown', e => { if (e.key === 'Enter') carregar(); });
+function abrir(p) {
+  p = p || { ativo: true, tipo: 'fornecedor' };
+  gaveta.abrir(p.id ? (p.fantasia || p.razao) : 'Novo parceiro', p.cnpj ? doc(p.cnpj) : '');
+  criarAbas(gaveta.corpo, [{ id: 'dados', rotulo: 'Dados', render: () => `
+    <div class="grd-cartao"><div class="grd-form">
+      ${campo('Razão social / nome', 'razao', p.razao)}
+      ${campo('Nome fantasia', 'fantasia', p.fantasia)}
+      ${campo('CNPJ / CPF', 'cnpj', p.cnpj ? doc(p.cnpj) : '')}
+      <label class="grd-rotulo" for="f_tipo">Tipo<select class="grd-campo-f" id="f_tipo">
+        ${TIPOS.map(([v, r]) => `<option value="${v}"${p.tipo === v ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
+      ${campo('Contato', 'contato', p.contato)}
+      ${campo('E-mail', 'email', p.email, 'email')}
+      ${campo('Telefone', 'telefone', p.telefone)}
+      ${campo('Cidade', 'cidade', p.cidade)}
+      ${campo('UF', 'uf', p.uf)}
+      <label class="grd-rotulo" for="f_ativo">Situação<select class="grd-campo-f" id="f_ativo">
+        <option value="1"${p.ativo !== false ? ' selected' : ''}>Ativo</option><option value="0"${p.ativo === false ? ' selected' : ''}>Inativo</option></select></label>
+    </div>
+    <label class="grd-rotulo" for="f_obs" style="margin-top:12px">Observação<textarea id="f_obs" style="font:inherit; font-size:16px; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; min-height:84px">${esc(p.observacao || '')}</textarea></label>
+    <div style="margin-top:14px"><button type="button" class="grd-btn grd-btn-primario" id="btnSalvar">Salvar</button></div>
+    <div class="grd-msg" id="msgForm" hidden></div></div>`,
+    aoMostrar: () => { document.getElementById('btnSalvar').onclick = ev => salvar(ev, p); } }]);
+}
 
-document.getElementById('btnSalvar').onclick = async (ev) => {
-  const corpo = { ativo: true };
-  CAMPOS.forEach(k => { corpo[k] = document.getElementById('f_' + k).value.trim(); });
+async function salvar(ev, p) {
+  const corpo = {};
+  ['razao', 'fantasia', 'cnpj', 'tipo', 'contato', 'email', 'telefone', 'cidade', 'uf']
+    .forEach(k => { corpo[k] = document.getElementById('f_' + k).value.trim(); });
+  corpo.cnpj = corpo.cnpj.replace(/\D/g, '');
   corpo.observacao = document.getElementById('f_obs').value.trim();
-  if (editando) corpo.id = editando;
+  corpo.ativo = document.getElementById('f_ativo').value === '1';
+  if (p.id) corpo.id = p.id;
   const m = document.getElementById('msgForm');
   ev.target.disabled = true;
   try {
-    const r = await fetch('/painel/api/cadastros/parceiros',
-                          { method:'POST', headers: authJson(), body: JSON.stringify(corpo) });
+    const r = await fetch('/painel/api/cadastros/parceiros', { method: 'POST', headers: authJson(), body: JSON.stringify(corpo) });
     const d = await r.json();
-    /* 🚨 O 409 DIZ QUAL DOCUMENTO REPETIU, e a tela repassa o texto do
-       servidor em vez de inventar o seu: segunda tentativa cega e o que
-       acontece quando a recusa nao diz a causa. */
     if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    m.textContent = editando ? 'Parceiro atualizado.' : 'Parceiro cadastrado.';
-    m.className = 'msg msg-ok';
-    desenhar(d.lista);
-    fecharForm();
-    msg(editando ? 'Parceiro atualizado.' : 'Parceiro cadastrado.', false);
+    m.textContent = 'Gravado.'; m.className = 'grd-msg grd-msg-ok'; m.hidden = false;
+    if (!p.id && d.id) p.id = d.id;
+    carregar();
   } catch (e) {
-    m.textContent = 'Nao gravou: ' + e.message; m.className = 'msg msg-erro';
+    m.textContent = 'Não gravou: ' + e.message; m.className = 'grd-msg grd-msg-erro'; m.hidden = false;
   } finally { ev.target.disabled = false; }
-};
+}
 
+document.getElementById('btnNovo').onclick = () => abrir(null);
+document.getElementById('btnExportar').onclick = () => grade.exportar('parceiros');
 carregar();
 </script>
 </body>

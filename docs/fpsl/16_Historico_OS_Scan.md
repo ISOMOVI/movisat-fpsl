@@ -30,9 +30,9 @@ Manter **placa × equipamento × cliente** alinhados na WESO a partir do que é 
 ## Fase 1 — implementado (SÓ LEITURA, nada escreve na WESA)
 - **Tabela `os_historico`** (storage.py): `numero_os` PK, `tipo, problema, produto_id, cliente_id, data_previsao, oficinas_json, n_oficinas, excluida, visto_em, atualizado_em`. Checkpoint em `config: os_scan_checkpoint`.
 - **`painel/routers/os_scan_router.py`:**
-  - `varrer_os(desde=None)` — scan pra frente do checkpoint; para em **`LIMITE_BURACOS=10`** inexistentes seguidos; cap `MAX_LEITURAS=3000`; grava histórico + avança checkpoint + `os_scan_ultima_nova_em`.
+  - `varrer_os(desde=None)` — scan pra frente do checkpoint; para em **`LIMITE_BURACOS=3`** inexistentes seguidos (era 10 até 08/12 — ver a seção de 08/12); cap `MAX_LEITURAS=3000`; grava histórico + avança checkpoint + `os_scan_ultima_nova_em`.
   - `resync_os(janela=RESYNC_JANELA=400)` — re-lê a janela recente (pega oficina adicionada depois e **detecta exclusão** → `excluida=1`).
-  - Loops agendados no `lifespan`: **scan 5 min** (`INTERVALO_SCAN=300`), **resync 12 h** (`INTERVALO_RESYNC=43200`).
+  - Loops agendados no `lifespan`: **scan 5 min** (`INTERVALO_SCAN=300`), **resync 12 h** (`INTERVALO_RESYNC=43200`) e, desde 08/12, **releitura das abertas a cada 30 min no horário de trabalho** (`INTERVALO_ABERTAS=1800`).
   - **Alerta** se >1 dia sem OS nova (`ALERTA_SEM_OS_SEG=86400`).
   - Endpoints (prefixo `/painel/api/os-scan`, **todos exigem a aba `os_historico`** desde 27/07 — ver `17_Perfis_Acesso.md`):
 
@@ -138,3 +138,56 @@ Regra, medições e números em `30_Painel_Financeiro.md` (seção E2).
 ⚠️ A sub-aba **não** entra no recarregamento de 60 s da tela: ela lê todas as OS
 com oficina a cada vez, e o cache da WESO só muda uma vez por dia. Recarrega ao
 abrir a aba ou pelo botão.
+
+---
+
+## 08/12/2026 — varredura 3 à frente, releitura das abertas e a coluna `prioridade`
+
+🔵 **Pedido dele:** o painel da Operação ficava *"desalinhado com a situação da
+OS"*, e a troca da varredura vale *"se houver ganho e evitar consumo"*.
+
+**O que estava acontecendo (medido em 08/12):**
+
+- A varredura de 5 min só acha OS **novas**; a situação e o termo das OS que
+  já estão no cache só eram relidos pelo **resync de 12 h**. O que alguém muda
+  direto no Harmonit — por exemplo, a OS que nasce com **situação 0** e recebe
+  situação depois, que é o fluxo normal — levava **até 12 h** para aparecer no
+  painel.
+- Das cerca de 4.500 chamadas diárias ao Harmonit, **metade era "vazio"**: a
+  varredura perguntando por 10 números de OS à frente que ainda não existem.
+  Das 16450 à 17216 (755 OS) houve 12 buracos na numeração, **todos de um
+  número só**.
+
+**O que mudou** (`os_scan_router.py`, `rotinas.py`, `main.py`):
+
+1. `LIMITE_BURACOS` **10 → 3**. Primeira passada depois do reinício: 3
+   chamadas "vazio" em vez de 10. Economia estimada de ~1.640 chamadas/dia.
+2. **`loop_reler_abertas`**: relê as OS **abertas** com previsão nos últimos 30
+   dias (85 em 08/12; o quadro mostrava 79) a cada 30 min, das 8 às 18 h
+   (Brasília), de segunda a sábado — ~1.700 leituras/dia, pagas pela economia
+   do item 1. "Aberta" e a conversão da data são **as do quadro**
+   (`os_ponte._EM_ABERTO` e `_PREVISAO_ISO`), importadas, não copiadas. Fora do
+   horário a passada marca "fora do horário" em `rotinas`, para o vigia das
+   rotinas mudas não acusar silêncio à noite. Laço registrado em
+   `rotinas.LACOS["reler_abertas"]`.
+3. A gravação de uma OS relida virou `_gravar_lida`, usada pelo resync e pela
+   releitura — o mesmo corpo nos dois.
+4. **Passada manual em 08/12, 18:1x:** 85 de 85 relidas, 0 erros, 0 mudanças
+   de situação (o resync das 13:39 já tinha alinhado o cache).
+
+**Achado no caminho — a coluna `prioridade` não tinha migração.** Ela existe na
+produção (posição 17 da `os_historico`) e `salvar_os_historico` a escreve, mas
+nenhum código a criava: banco novo quebrava toda gravação de OS com *"no such
+column: prioridade"*. Três testes contornavam criando a tabela à mão. Migração
+acrescentada no `init_db` (no-op na produção).
+
+🚨 **Incidente de teste, 08/12:** a 1ª versão de `tests/teste_reler_abertas_0812.py`
+atribuía só `storage.DB_PATH` e não declarava `DB` — e o fixture autouse do
+`conftest.py` reaponta para a **produção** quem não declara. Cinco OS falsas
+(90001–90005) foram gravadas no `os_historico` real e **apagadas no mesmo
+minuto**, conferidas por `os_id = numero*10` e `cliente_id = 1`; nenhuma chegou
+ao MoviZap (nenhum card, nenhuma passagem, ninguém abriu o quadro no intervalo).
+O teste agora declara `DB` e tem uma guarda que recusa semear fora dele.
+
+**Travas:** `tests/teste_reler_abertas_0812.py` (9 testes, banco temporário,
+Harmonit dublê). Suíte do FPSL: **447 passaram**.

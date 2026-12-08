@@ -511,3 +511,19 @@ primeiro dicionario -- reordenar o dicionario aqui mudaria o arquivo em silencio
 O change_state LE a resposta deles antes de escrever, porque o nosso cache NAO
 guarda o form_code; e a chamada dispara os webhooks deles e manda push para o
 tecnico, o que e a razao do interruptor e da modal.
+
+## 08/12/2026 — a ponte no sentido contrário: os atendentes do MoviZap
+
+`GET /api/ponte-fpsl/atendentes` **no MoviZap** (`movizap/ponte_interno.py`),
+lida pelo FPSL em `fpsl_weso/painel/movizap_ponte.py` (`atendentes()`) para a
+tela `CAD_2.4 Interno`. Mesma chave `X-Ponte-Key` (`PONTE_FPSL_SEGREDO`),
+comparada em tempo constante; segredo vazio nunca vale; 401 sem a chave.
+
+Devolve `{atendentes:[{id, login, nome, email, ativo, owner, estado, ramal,
+times[], jornada_faixas, jornada_dias[]}]}` — colunas escolhidas uma a uma:
+senha, `google_sub`, token, convite, assinatura e foto **nunca** saem.
+
+🚨 Ela tinha sido escrita em 03/12 e **se perdeu** numa pasta temporária: a
+tela tomou 404 em 07 e 08/12. Reescrita e no ar em 08/12 (🔵 *"pode sim"*).
+O cruzamento é **por e-mail** (9 de 9 contas casam; por login, 7 de 9).
+Testes: `tests/teste_ponte_interno_0812.py` no MoviZap.

@@ -507,6 +507,88 @@ checar("documento que nao existe nao acha nada", 0,
 print("\n[14] ficha que nao existe da 404, nao ficha vazia")
 checar("404", 404, cliente.get(PREFIXO + "/empresas/00000000000000").status_code)
 
+print("\n[15] 08/12: `todos=1` devolve a base inteira para o grid paginar na tela")
+# 🔵 Dele: *"filtros de quantidade de visualizacao 10, 25, 50, 100, todos.
+# nasce em 10"*. O grid pagina no navegador; sem `todos`, o teto segue valendo.
+_tudo = cliente.get(PREFIXO + "/empresas?todos=1").json()
+checar("todos=1: mostrando = total", _tudo["total"], _tudo["mostrando"])
+checar("todos=1: nada fora do teto", 0, _tudo["fora_do_teto"])
+checar("cada linha diz se tem contrato", True,
+       all("tem_contrato" in l and isinstance(l["tem_contrato"], bool) for l in _tudo["linhas"]))
+checar("e quando foi cadastrada", True, all("criado_em" in l for l in _tudo["linhas"]))
+checar("sem o parametro o teto continua", True,
+       cliente.get(PREFIXO + "/empresas").json()["teto"] > 0)
+
+print("\n[16] 08/12: a Nova entidade confere o documento no Harmonit antes de criar")
+# 🔵 Dele: *"valide se o nova entidade bate com os do harmonit se possivel -
+# via API"*. O ERP e dublê: nenhuma chamada sai para o Harmonit de verdade.
+from fastapi import HTTPException                                   # noqa: E402
+_erp_real = harm.ler_por_documento
+_chamadas = []
+
+def _erp_com(resposta):
+    async def _falso(doc):
+        _chamadas.append(doc)
+        if isinstance(resposta, Exception):
+            raise resposta
+        return resposta
+    return _falso
+
+_cliente_erp = {"id": 777001, "cnpJ_CPF": "12.345.678/0001-99", "tipoPessoa": 2,
+                "nome": "ZZ RAZAO DO ERP LTDA", "nomeFantasia": "ZZ Fantasia",
+                "situacaoClienteDesc": "Ativo",
+                "enderecoPrincipal": {"cep": "13010-000", "endereco": "Rua Zz", "numero": "10",
+                                      "bairro": "Centro", "cidade": "Campinas", "uf": "SP"},
+                "contatoPrincipal": {"email": "zz@exemplo.com",
+                                     "telefone": {"ddd": "19", "ddi": "55", "phone": "33334444"},
+                                     "celular": {"ddd": None, "ddi": "55", "phone": None}}}
+try:
+    harm.ler_por_documento = _erp_com([_cliente_erp])
+    checar("documento invalido e 422", 422,
+           cliente.get(PREFIXO + "/empresas/conferir/1234").status_code)
+    checar("tudo zero e 422 (o defeito de 03/12)", 422,
+           cliente.get(PREFIXO + "/empresas/conferir/00000000000000").status_code)
+    checar("e as recusas nao falaram com o ERP", [], _chamadas)
+    # ⚠️ Barra no documento vira caminho: a tela manda so digitos.
+    _r = cliente.get(PREFIXO + "/empresas/conferir/12345678000199")
+    checar("conferir responde 200", 200, _r.status_code)
+    _j = _r.json()
+    checar("o documento volta limpo", "12345678000199", _j["documento"])
+    checar("acha no Harmonit", 1, len(_j["no_harmonit"]))
+    _f = _j["no_harmonit"][0]
+    checar("razao vem do `nome`", "ZZ RAZAO DO ERP LTDA", _f["razao"])
+    checar("fantasia vem do `nomeFantasia`", "ZZ Fantasia", _f["fantasia"])
+    checar("o id do ERP vem junto", 777001, _f["harmonit_id"])
+    checar("o endereco vem do `enderecoPrincipal`", ("13010000", "Campinas", "SP"),
+           (_f["cep"], _f["cidade"], _f["uf"]))
+    checar("o telefone sai formatado", "(19) 33334444", _f["telefone"])
+    checar("o documento do ERP sai limpo", "12345678000199", _f["cnpj"])
+    checar("ficha que ja existe no FPSL e dita", True,
+           cliente.get(PREFIXO + f"/empresas/conferir/{CNPJ_LIMPO}").json()["ja_cadastrado"])
+    # A ficha nova que parte do Harmonit nasce vinculada -- com o id QUE O
+    # SERVIDOR LEU, nao com um id mandado pela tela.
+    # ⚠️ Documento NOVO: o 12345678000199 ja e a ficha que este teste criou no
+    # comeco, e um POST nela e ATUALIZACAO -- que corretamente nao mexe no vinculo.
+    _n = cliente.post(PREFIXO + "/empresas", json={
+        "cnpj": "11444777000161", "razao": "ZZ RAZAO DO ERP LTDA",
+        "vincular_harmonit": True, "harmonit_id": 1})
+    checar("nova ficha vinculada: 200", 200, _n.status_code)
+    checar("o id e o do ERP, nao o da tela", 777001, _n.json()["harmonit_id"])
+    checar("e a fonte diz Harmonit", "harmonit", _n.json()["fonte"])
+    harm.ler_por_documento = _erp_com([_cliente_erp, dict(_cliente_erp, id=777002)])
+    _n2 = cliente.post(PREFIXO + "/empresas", json={
+        "cnpj": "11222333000181", "razao": "ZZ DOIS NO ERP", "vincular_harmonit": True})
+    checar("dois no ERP com o mesmo documento: nao vincula", None, _n2.json()["harmonit_id"])
+    checar("e nasce digitada", "manual", _n2.json()["fonte"])
+    harm.ler_por_documento = _erp_com([])
+    _j = cliente.get(PREFIXO + "/empresas/conferir/12345678000199").json()
+    checar("nao achar no ERP e lista vazia, nao erro", [], _j["no_harmonit"])
+    harm.ler_por_documento = _erp_com(HTTPException(502, "pool esgotado"))
+    checar("ERP fora do ar e 502 com a frase", 502,
+           cliente.get(PREFIXO + "/empresas/conferir/12345678000199").status_code)
+finally:
+    harm.ler_por_documento = _erp_real
+
 print(f"\n{'='*52}\n{ok} verificacoes OK, {len(falhas)} falha(s)")
 for f in falhas:
     print("  -", f)

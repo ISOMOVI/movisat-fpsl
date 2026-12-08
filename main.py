@@ -159,6 +159,10 @@ async def lifespan(app: FastAPI):
     asyncio.create_task(loop_inadimplencia())
     asyncio.create_task(painel_os_scan_router.loop_scan_os())
     asyncio.create_task(painel_os_scan_router.loop_resync_os())
+    # 🔵 08/12/2026: as OS ABERTAS relidas a cada 30 min no horário de
+    # trabalho -- o painel da Operação deixava de ver por até 12 h a situação
+    # mudada direto no Harmonit. Ver `loop_reler_abertas`.
+    asyncio.create_task(painel_os_scan_router.loop_reler_abertas())
     # A rotina da aba Operacoes: os quatro casos que terminam o
     # que a etapa 4 deixou pendente. Ela LE o que o varredor
     # acima ja guardou -- por isso entra depois dele.

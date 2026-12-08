@@ -102,8 +102,16 @@ def resumo(conn) -> dict:
 
 
 # ─────────────────────── Empresas e Pessoas ───────────────────────
-def empresas(conn, busca: str | None = None, fonte: str | None = None) -> dict:
-    """O grid da `CAD_2.2`, com teto e com a conta do que ficou fora."""
+def empresas(conn, busca: str | None = None, fonte: str | None = None,
+             todos: bool = False) -> dict:
+    """O grid da `CAD_2.2`, com teto e com a conta do que ficou fora.
+
+    🔵 08/12: `todos=True` devolve a base inteira, sem teto -- o grid novo
+    pagina, busca, filtra e ordena NO NAVEGADOR, e oferece *"10, 25, 50, 100,
+    todos"* (palavras dele). Sem o parametro, o teto continua valendo para quem
+    ja usa a rota. Cada linha passa a trazer `tem_contrato` e `criado_em`, que
+    alimentam os filtros "Contrato" e "Cadastrado de/ate".
+    """
     onde, p = ["1=1"], []
     if busca:
         alvo = f"%{busca.strip().lower()}%"
@@ -117,11 +125,14 @@ def empresas(conn, busca: str | None = None, fonte: str | None = None) -> dict:
     sql_onde = " AND ".join(onde)
 
     total = _conta(conn, f"SELECT COUNT(*) FROM cadastro_empresa WHERE {sql_onde}", tuple(p))
+    tem_contrato = ("EXISTS (SELECT 1 FROM contrato_cliente cc WHERE cc.cnpj = cadastro_empresa.cnpj)"
+                    if _tem(conn, "contrato_cliente") else "0")
     linhas = conn.execute(f"""
         SELECT cnpj, tipo_pessoa, razao, fantasia, cidade, uf, email, telefone,
-               fonte, harmonit_id, situacao, ativo, atualizado_em
+               fonte, harmonit_id, situacao, ativo, atualizado_em,
+               criado_em, {tem_contrato}
         FROM cadastro_empresa WHERE {sql_onde}
-        ORDER BY razao LIMIT {TETO}
+        ORDER BY razao {"" if todos else f"LIMIT {TETO}"}
     """, tuple(p)).fetchall()
 
     return {
@@ -136,6 +147,7 @@ def empresas(conn, busca: str | None = None, fonte: str | None = None) -> dict:
             "cidade": r[4], "uf": r[5], "email": r[6], "telefone": r[7],
             "fonte": r[8], "harmonit_id": r[9], "situacao": r[10],
             "ativo": bool(r[11]), "atualizado_em": r[12],
+            "criado_em": r[13], "tem_contrato": bool(r[14]),
         } for r in linhas],
     }
 

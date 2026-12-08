@@ -33,6 +33,9 @@ LACOS: dict[str, tuple[str, int]] = {
     "inadimplencia": ("Inadimplência (WESO)", 600),
     "scan_os": ("Varredura de OS", 300),
     "resync_os": ("Resync de OS", 43200),
+    # 🔵 08/12/2026: relê as OS abertas no horário de trabalho -- ver
+    # `os_scan_router.loop_reler_abertas`. Marca "fora do horário" à noite.
+    "reler_abertas": ("Releitura das OS abertas", 1800),
     "operacoes": ("Rotina da aba Operações", 21600),
     "conferencia_fechamento": ("Conferência de Fechamento", 3600),
     "contratos_auditoria": ("Auditoria de Contratos", 21600),

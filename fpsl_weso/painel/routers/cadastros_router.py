@@ -94,8 +94,36 @@ async def ver_resumo():
 # ─────────────────────── Empresas e Pessoas ───────────────────────
 @router.get("/empresas")
 async def listar_empresas(busca: str | None = Query(None, max_length=120),
-                          fonte: str | None = Query(None, max_length=20)):
-    return await _exec(leitura.empresas, busca, fonte)
+                          fonte: str | None = Query(None, max_length=20),
+                          todos: bool = Query(False)):
+    return await _exec(leitura.empresas, busca, fonte, todos)
+
+
+@router.get("/empresas/conferir/{documento}")
+async def conferir_documento(documento: str):
+    """A "Nova entidade" confere o documento ANTES de criar -- SO LEITURA.
+
+    🔵 08/12, dele: *"valide se o nova entidade bate com os do harmonit se
+    possivel - via API"*. Responde as duas perguntas de uma vez: o FPSL ja tem
+    esta ficha? e o Harmonit, ao vivo, tem este cliente? Se tem, devolve os
+    dados ja no formato da ficha (`harm.ficha_do_erp`) para a tela partir deles.
+
+    🚨 Pelo `harm.ler_por_documento`, nunca por chamada direta daqui: o router
+    so fala com o ERP num lugar (trava [11e] do `teste_cadastros.py`).
+    """
+    chave = tabelas.so_digitos(documento)
+    if not tabelas.documento_serve(chave):
+        raise HTTPException(422, "documento invalido: CNPJ com 14 digitos ou CPF com 11")
+    ja = await _exec(leitura.ficha_empresa, chave)
+    try:
+        no_erp = await harm.ler_por_documento(chave)
+    except HTTPException as exc:
+        raise HTTPException(502, f"o Harmonit nao respondeu: {exc.detail}")
+    return {
+        "documento": chave,
+        "ja_cadastrado": ja is not None,
+        "no_harmonit": [harm.ficha_do_erp(c) for c in no_erp if isinstance(c, dict)],
+    }
 
 
 @router.get("/empresas/{cnpj}")
@@ -130,6 +158,20 @@ async def gravar_empresa(corpo: dict,
         raise HTTPException(400, "informe a razao social ou o nome")
     por, agora = _por(usuario), _agora()
 
+    # 🔵 08/12: a "Nova entidade" que partiu do Harmonit nasce VINCULADA a ele.
+    # 🚨 O ID VEM DO ERP, NUNCA DA TELA: o servidor rele o documento e so
+    # vincula se houver EXATAMENTE um cliente com ele. Aceitar o id do corpo
+    # deixaria qualquer um apontar a ficha para o cliente errado do ERP, e a
+    # escrita de volta (E1) atualizaria a empresa errada.
+    vinculo = None
+    if corpo.get("vincular_harmonit"):
+        try:
+            achados = [c for c in await harm.ler_por_documento(chave) if isinstance(c, dict)]
+        except HTTPException as exc:
+            raise HTTPException(502, f"o Harmonit nao respondeu: {exc.detail}")
+        if len(achados) == 1 and achados[0].get("id"):
+            vinculo = int(achados[0]["id"])
+
     def _grava(conn):
         existe = conn.execute(
             "SELECT 1 FROM cadastro_empresa WHERE cnpj = ?", (chave,)).fetchone()
@@ -156,9 +198,9 @@ async def gravar_empresa(corpo: dict,
                 INSERT INTO cadastro_empresa
                     (cnpj, tipo_pessoa, razao, fantasia, cep, endereco, numero,
                      bairro, cidade, uf, email, telefone, ativo, atualizado_em,
-                     atualizado_por, fonte, criado_em)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?)""",
-                (chave,) + dados + (agora,))
+                     atualizado_por, fonte, criado_em, harmonit_id)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (chave,) + dados + ("harmonit" if vinculo else "manual", agora, vinculo))
         return leitura.ficha_empresa(conn, chave)
 
     log.info("CADASTROS: ficha de empresa %s gravada por %s", chave, por)

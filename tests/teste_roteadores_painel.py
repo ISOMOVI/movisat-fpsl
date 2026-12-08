@@ -242,6 +242,9 @@ ROTAS = [
     ("GET", "/painel/api/contratos/visao/movimentacao", "contratos", None, False),
     ("GET", "/painel/api/contratos/visao/auditoria-por-cliente",
      "contratos", None, False),
+    # 🆕 08/12 -- o EXTRATO da aba Operacoes (Movimentacao do padrao novo), so
+    # leitura. Herda `contratos` do router: nenhuma permissao nasceu ou morreu.
+    ("GET", "/painel/api/contratos/visao/extrato-operacoes", "contratos", None, False),
     # 🆕 P8, a conferencia CAR x planilha (03/12). Permissao `financeiro`, que
     # ja estava na dependencia do `car_router` -- nenhuma permissao nasceu nem
     # morreu com estas duas.

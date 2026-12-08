@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -61,6 +62,8 @@
   .cartao .rot { font-size:.74rem; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; }
   .cartao .val { font-size:1.7rem; font-weight:800; margin-top:6px; font-variant-numeric:tabular-nums; }
   .cartao .pe  { font-size:.79rem; color:var(--text2); margin-top:4px; }
+  .cartao-link { display:block; color:inherit; text-decoration:none; }
+  .cartao-link:hover { border-color:var(--accent, #2563EB); }
   /* 🆕 03/12: a barra de busca e exportacao. ⚠️ `.barra-lista` e scoped
      por tela como todo controle do painel; o nome nao existe noutra folha. */
   .barra-lista { display:flex; justify-content:space-between; align-items:center;
@@ -85,24 +88,9 @@
   </aside>
 
   <main class="main">
-    <div class="top">
-      <h1>Cadastros</h1>
-      <span class="nota" id="notaTopo"></span>
-    </div>
-
+    <div class="grd-topo"><h1>Resumo</h1></div>
     <div class="cartoes" id="cartoes"></div>
-
-    <div class="card">
-      <h2>De onde veio cada ficha</h2>
-    <div class="barra-lista">
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><span class="nota"></span></div>
-      <button class="btn-baixar" onclick="baixarTabela('porFonte','cadastros_por_fonte')"><i class="bi bi-download"></i> Baixar</button>
-    </div>
-      <div id="porFonte"><div class="vazio">Carregando…</div></div>
-      <div class="msg" id="msg"></div>
-    </div>
-
-    <div class="card" id="cardEspelho"></div>
+    <div class="msg" id="msg"></div>
   </main>
 </div>
 
@@ -114,71 +102,24 @@ const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
 montarSidebar('cadastros');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
-function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function msg(t, erro) { const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
 
-/* Data ISO -> dia/mes/ano hora. Texto que nao converte volta como veio, em vez
-   de virar "Invalid Date" -- o dado cru diz mais que a palavra do erro. */
-function quando(iso) {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (isNaN(d)) return String(iso);
-  return d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric',
-                                     hour:'2-digit', minute:'2-digit' });
-}
-
-/* 🚨 OS ROTULOS DE FONTE SAO DO SISTEMA, e o que nao estiver aqui aparece com
-   o proprio id em vez de sumir: fonte nova gravada e fonte que alguem precisa
-   ver, mesmo que esta tela ainda nao a conheca. */
-const FONTES = { harmonit:'Harmonit (ERP)', contrato:'Contrato assinado', manual:'Digitado aqui' };
-
+/* 🔵 08/12, dele: "Resumo deve trazer 3 grupos de dados, 1 de cada tela.
+   Resumo de quantidade já serve". Cada cartao abre a sua tela. */
 async function carregar() {
   let d;
   try {
     const r = await fetch('/painel/api/cadastros/resumo', { headers: auth() });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     d = await r.json();
-  } catch (e) { msg('Nao deu para ler o resumo: ' + e.message, true); return; }
-
-  const e = d.empresas, p = d.parceiros, i = d.interno;
-  document.getElementById('cartoes').innerHTML = `
-    <div class="cartao"><div class="rot">Empresas e pessoas</div>
-      <div class="val">${e.total}</div>
-      <div class="pe">${e.ativas} ativas · ${e.com_harmonit} com id do Harmonit</div></div>
-    <div class="cartao"><div class="rot">Parceiros</div>
-      <div class="val">${p.total}</div>
-      <div class="pe">${p.ativos} ativos</div></div>
-    <div class="cartao"><div class="rot">Interno</div>
-      <div class="val">${i.total}</div>
-      <div class="pe">${i.ativos} contas ativas</div></div>
-    <div class="cartao"><div class="rot">No contrato, sem ficha</div>
-      <div class="val" style="color:${e.sem_ficha ? 'var(--amber)' : 'var(--green)'}">${e.sem_ficha}</div>
-      <div class="pe">${e.sem_ficha ? 'clientes que o contrato conhece e o cadastro nao' : 'todo cliente do contrato tem ficha'}</div></div>`;
-
-  const fontes = e.por_fonte || {};
-  const chaves = Object.keys(fontes);
-  document.getElementById('porFonte').innerHTML = chaves.length ? `
-    <table><thead><tr><th>Fonte</th><th class="num">Fichas</th></tr></thead><tbody>
-    ${chaves.sort().map(k => `<tr><td>${esc(FONTES[k] || k)}</td>
-      <td class="num">${fontes[k]}</td></tr>`).join('')}
-    </tbody></table>`
-    : `<div class="vazio">Nenhuma ficha ainda. Abra <b>Empresas e Pessoas</b> e use <b>Preencher do que ja se sabe</b>.</div>`;
-
-  const esp = d.espelho || {};
-  /* 🚨 O QUE NAO VIROU FICHA APARECE AQUI. Documento e a chave do cadastro, e
-     cliente do ERP sem documento usavel nao entra. Esconder o numero faria o
-     cadastro parecer completo -- e foi assim que 7 empresas quase sumiram na
-     primeira semeadura, todas com `00000000000000` por CNPJ. */
-  document.getElementById('cardEspelho').innerHTML = esp.existe
-    ? `<h2>Espelho do Harmonit</h2>
-       <p class="nota">${esp.linhas} clientes lidos do ERP${esp.em ? ' em ' + esc(quando(esp.em)) : ''}.</p>
-       ${esp.sem_documento ? `<p class="nota"><span class="tag t-aviso">${esp.sem_documento} sem documento</span>
-         nao viraram ficha: sem CNPJ ou CPF nao ha chave de cadastro.</p>` : ''}`
-    : `<h2>Espelho do Harmonit</h2>
-       <p class="nota"><span class="tag t-aviso">nunca carregado</span>
-       O cadastro so tem o que o contrato sabe ate alguem atualizar o espelho.</p>`;
-
-  document.getElementById('notaTopo').textContent = e.total + ' fichas';
+  } catch (e) { msg('Não deu para ler o resumo: ' + e.message, true); return; }
+  const cartao = (url, rot, total, pe) => `
+    <a class="cartao cartao-link" href="${url}"><div class="rot">${rot}</div>
+      <div class="val">${total}</div><div class="pe">${pe}</div></a>`;
+  document.getElementById('cartoes').innerHTML =
+    cartao('/painel/cadastros/empresas', 'Empresas e Pessoas', d.empresas.total, d.empresas.ativas + ' ativas') +
+    cartao('/painel/cadastros/parceiros', 'Parceiros', d.parceiros.total, d.parceiros.ativos + ' ativos') +
+    cartao('/painel/cadastros/interno', 'Interno', d.interno.total, d.interno.ativos + ' ativos');
 }
 carregar();
 </script>

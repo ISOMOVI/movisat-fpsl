@@ -1,0 +1,95 @@
+/* ============================================================================
+   GRADE — o padrão de tela de Cadastros, Contratos e Financeiro (08/12/2026)
+   ----------------------------------------------------------------------------
+   🔵 Aprovado por ele no mockup: a proposta 3, "painel de filtros". Busca +
+   botão "Filtros" que abre o painel de campos + "Ordenar"; abaixo, o total e as
+   etiquetas do que está aplicado; grid enxuto com "Abrir"; paginação 10, 25, 50,
+   100, todos, nascendo em 10. Sem nenhum comentário na tela.
+
+   🚨 TODO NOME AQUI COMEÇA COM `grd-`. As telas do FPSL têm `<style>` próprio e
+   vários nomes repetidos com corpos diferentes (`.chip`, `.card`, `.btn`); um
+   nome genérico aqui mudaria tela que não pediu — o erro de 25/11.
+   ============================================================================ */
+.grd-cab { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; overflow:hidden; margin-bottom:14px; }
+.grd-linha { display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:14px 16px; }
+.grd-busca { display:flex; align-items:center; gap:8px; border:1px solid #CBD5E1; border-radius:8px;
+             padding:0 12px; height:42px; flex:1 1 320px; background:#FFFFFF; box-sizing:border-box; }
+.grd-busca:focus-within { border-color:#2563EB; box-shadow:0 0 0 3px #DBEAFE; }
+.grd-busca input { border:0; outline:none; font:inherit; font-size:16px; flex:1; min-width:0; background:transparent; color:#0F172A; }
+.grd-btn { height:42px; padding:0 14px; border-radius:8px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A;
+           font:inherit; font-size:14px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+.grd-btn:hover { border-color:#2563EB; color:#1D4ED8; }
+.grd-btn.grd-on { border-color:#2563EB; background:#EFF6FF; color:#1D4ED8; font-weight:600; }
+.grd-btn-primario { background:#2563EB; border-color:#2563EB; color:#FFFFFF; font-weight:600; }
+.grd-btn-primario:hover { background:#1D4ED8; color:#FFFFFF; }
+.grd-btn-texto { border:0; background:none; color:#2563EB; font-weight:600; padding:0 10px; }
+.grd-btn-mini { height:34px; padding:0 12px; font-size:13px; }
+.grd-conta { background:#2563EB; color:#FFFFFF; border-radius:999px; font-size:12px; padding:1px 7px; font-weight:600; }
+.grd-ordem { display:flex; align-items:center; gap:8px; font-size:13px; color:#64748B; }
+.grd-campo-f { height:42px; border:1px solid #CBD5E1; border-radius:8px; font:inherit; font-size:16px; padding:0 10px;
+               background:#FFFFFF; color:#0F172A; box-sizing:border-box; width:100%; }
+.grd-painel { background:#F8FAFC; border-top:1px solid #E2E8F0; padding:16px; display:grid;
+              grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px 16px; }
+.grd-painel[hidden] { display:none; }
+.grd-rotulo { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:#64748B; }
+.grd-painel-acoes { display:flex; gap:8px; align-items:flex-end; justify-content:flex-end; }
+.grd-resumo { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 16px; border-top:1px solid #E2E8F0;
+              font-size:13px; color:#64748B; }
+.grd-total { font-weight:600; color:#0F172A; }
+.grd-etiqueta { display:inline-flex; align-items:center; gap:6px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;
+                border-radius:999px; padding:3px 10px; font-weight:500; }
+.grd-etiqueta button { border:0; background:none; color:#1D4ED8; cursor:pointer; padding:0; font-size:15px; line-height:1; }
+.grd-caixa { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; overflow:hidden; }
+.grd-rolagem { overflow-x:auto; }
+.grd-t { border-collapse:separate; border-spacing:0; width:100%; font-size:14px; }
+.grd-t th { font-size:12px; font-weight:600; color:#64748B; text-align:left; padding:11px 16px; background:#F8FAFC;
+            border-bottom:1px solid #E2E8F0; white-space:nowrap; text-transform:none; letter-spacing:0; }
+.grd-t td { padding:9px 16px; border-bottom:1px solid #F1F5F9; color:#0F172A; vertical-align:middle; }
+.grd-t tbody tr:last-child td { border-bottom:0; }
+.grd-t tbody tr:hover td { background:#F8FAFF; }
+.grd-t .grd-forte { font-weight:600; }
+.grd-t .grd-num { font-variant-numeric:tabular-nums; }
+.grd-t .grd-acao { text-align:right; width:1%; white-space:nowrap; }
+.grd-t .grd-mudo { color:#94A3B8; }
+.grd-vazio { padding:28px; text-align:center; color:#64748B; font-size:14px; }
+.grd-rodape { display:flex; align-items:center; gap:14px; padding:10px 16px; border-top:1px solid #E2E8F0; font-size:13px;
+              color:#64748B; flex-wrap:wrap; }
+.grd-rodape select { height:34px; border:1px solid #CBD5E1; border-radius:6px; font:inherit; font-size:14px; padding:0 8px; background:#FFFFFF; }
+.grd-rodape .grd-faixa { flex:1 1 auto; text-align:right; }
+.grd-pag { width:34px; height:34px; border-radius:6px; border:1px solid #CBD5E1; background:#FFFFFF; cursor:pointer; font-size:16px; color:#0F172A; }
+.grd-pag:disabled { color:#CBD5E1; cursor:default; }
+/* o topo da tela: título + ações, e o "Mais ações" que guarda o que é manutenção */
+.grd-topo { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+.grd-topo h1 { flex:1 1 auto; margin:0; font-size:1.3rem; font-weight:700; }
+.grd-mais { position:relative; }
+.grd-mais > summary { list-style:none; }
+.grd-mais > summary::-webkit-details-marker { display:none; }
+.grd-mais-menu { position:absolute; right:0; top:46px; z-index:30; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px;
+                 box-shadow:0 8px 24px rgba(15,23,42,.12); padding:6px; display:flex; flex-direction:column; min-width:260px; }
+.grd-mais-menu button { text-align:left; border:0; background:none; font:inherit; font-size:14px; padding:10px 12px; border-radius:6px; cursor:pointer; color:#0F172A; }
+.grd-mais-menu button:hover { background:#F1F5F9; }
+/* as abas da ficha */
+.grd-abas { display:flex; gap:20px; border-bottom:1px solid #E2E8F0; margin:-4px 0 16px; flex-wrap:wrap; }
+.grd-aba { border:0; background:none; font:inherit; font-size:14px; font-weight:500; color:#64748B; padding:10px 0 9px;
+           border-bottom:2px solid transparent; cursor:pointer; }
+.grd-aba[aria-selected="true"] { color:#1D4ED8; font-weight:600; border-bottom-color:#2563EB; }
+@media (max-width:760px) { .grd-linha { padding:12px; } .grd-painel { grid-template-columns:1fr; } }
+.grd-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+/* a gaveta da ficha (lado direito), com as abas dentro */
+.grd-fundo { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; z-index:40; }
+.grd-fundo.grd-on { display:block; }
+.grd-gaveta { position:fixed; top:0; right:0; height:100vh; width:min(820px,96vw); background:#F1F5F9; border-left:1px solid #E2E8F0;
+              z-index:50; transform:translateX(100%); transition:transform .18s ease; display:flex; flex-direction:column; }
+.grd-gaveta.grd-on { transform:translateX(0); }
+.grd-gaveta-topo { padding:16px 20px; background:#FFFFFF; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.grd-gaveta-titulo { font-weight:700; font-size:16px; }
+.grd-gaveta-sub { font-size:13px; color:#64748B; }
+.grd-gaveta-fechar { background:none; border:0; font-size:24px; line-height:1; cursor:pointer; color:#64748B; width:44px; height:44px; }
+.grd-gaveta-corpo { padding:20px; overflow-y:auto; flex:1; }
+.grd-cartao { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; padding:16px; margin-bottom:14px; }
+.grd-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px 16px; }
+.grd-form textarea { min-height:84px; resize:vertical; font:inherit; font-size:16px; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; }
+.grd-msg { font-size:14px; padding:10px 12px; border-radius:8px; margin-top:12px; }
+.grd-msg[hidden] { display:none; }
+.grd-msg-ok { background:#F0FDF4; color:#15803D; }
+.grd-msg-erro { background:#FEF2F2; color:#B91C1C; }

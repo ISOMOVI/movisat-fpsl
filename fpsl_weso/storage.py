@@ -230,6 +230,17 @@ def init_db():
         if "tecnicos_json" not in _cols:
             conn.execute("ALTER TABLE os_historico ADD COLUMN tecnicos_json TEXT")
 
+        # migracao (08/12/2026): `prioridade`. 🚨 A COLUNA EXISTIA NA PRODUCAO
+        # (posicao 17, antes de `termo`) E NENHUM CODIGO A CRIAVA: entrou em
+        # 29/10 junto com a gravacao (`salvar_os_historico` a escreve) por um
+        # ALTER feito a mao. Banco novo -- restauracao, ambiente novo, teste com
+        # `DB` proprio -- quebrava toda gravacao de OS com "no such column:
+        # prioridade"; tres testes contornavam criando a tabela na mao.
+        # Achado em 08/12 pelo `teste_reler_abertas_0812.py`. Na producao e
+        # no-op: a coluna ja esta la.
+        if "prioridade" not in _cols:
+            conn.execute("ALTER TABLE os_historico ADD COLUMN prioridade INTEGER")
+
         # migracao (05/11): `termo`, o numero do termo de contrato da OS.
         # 🚨 NAO E UM CAMPO DO HARMONIT -- o termo so existe DENTRO do texto da
         # `descricao`, e `descricao` nao esta neste cache (vem ao vivo, 1

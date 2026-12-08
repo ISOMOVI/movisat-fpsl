@@ -22,22 +22,47 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from zoneinfo import ZoneInfo
+
 from ..auth import requer_aba
 from ...harmonit_client import harmonit_get
+# 🚨 As definições do QUADRO, importadas e não copiadas (ver `abertas_recentes`).
+from ...routers.os_ponte import _EM_ABERTO, _PREVISAO_ISO
 from ... import rotinas, storage
 from ...termo_da_os import termo_da_descricao
 from ...services.conferencia_oficina import conferir_do_banco
 
 logger = logging.getLogger(__name__)
+_BRT = ZoneInfo("America/Sao_Paulo")
 router = APIRouter(prefix="/painel/api/os-scan", tags=["painel-os-scan"])
 
 CHECKPOINT_INICIAL = 16449   # 1º número - 1; a 1ª varredura começa em 16450
-LIMITE_BURACOS = 10          # nº de OS inexistentes seguidas p/ considerar fim
+# nº de OS inexistentes seguidas p/ considerar fim.
+# 🔵 08/12/2026: 10 -> 3, a pedido dele (*"se houver ganho e evitar consumo"*).
+# 📏 Medido: das 16450 à 17216 (755 OS no cache) houve 12 buracos na numeração,
+# TODOS de um número só. Com 10, cada passada de 5 min perguntava por 10 OS que
+# não existem: ~2.500 chamadas "vazio" por dia, metade do tráfego ao Harmonit.
+# Com 3 sobra folga para um buraco de 2, que nunca aconteceu. A economia paga a
+# releitura das OS abertas (`loop_reler_abertas`).
+LIMITE_BURACOS = 3
 MAX_LEITURAS = 3000          # trava de segurança por execução
 RESYNC_JANELA = 400          # nº de OS recentes re-lidas no resync (~2 dias)
 INTERVALO_SCAN = 300         # 5 min
 INTERVALO_RESYNC = 43200     # 12 h
 ALERTA_SEM_OS_SEG = 86400    # 1 dia
+
+# 🔵 08/12/2026: A RELEITURA DAS OS ABERTAS. A varredura de 5 min só acha OS
+# NOVAS e o resync relê situação/termo só a cada 12 h: o que alguém muda direto
+# no Harmonit (a OS que nasce com situação 0 e ganha situação depois, por
+# exemplo) levava até 12 h para aparecer no painel da Operação -- o
+# "desalinhamento com a situação da OS" que ele relatou. Esta passada relê só
+# as ABERTAS recentes, no horário de trabalho.
+# 📏 Em 08/12: 85 abertas com previsão nos últimos 30 dias (o quadro mostrava
+# 79) -> ~1.700 leituras/dia em 20 passadas, pagas pelas ~1.640 que o
+# `LIMITE_BURACOS` 10 -> 3 deixou de fazer. O consumo fica praticamente igual.
+INTERVALO_ABERTAS = 1800     # 30 min
+JANELA_ABERTAS_DIAS = 30
+HORA_DE, HORA_ATE = 8, 18    # horário de Brasília, fora disso não relê
 
 # Serializa scan/resync/varredura-manual -- SQLite não gosta de escrita concorrente
 # e não faz sentido duas varreduras ao mesmo tempo.
@@ -132,28 +157,88 @@ async def resync_os(janela: int = RESYNC_JANELA) -> dict:
             if not d:
                 await storage.marcar_os_excluida(num); excluidas += 1
                 continue
-            await storage.salvar_os_historico(
-                numero_os=num, tipo=d.get("tipo"), problema=d.get("problema"),
-                produto_id=d.get("produtoId"), cliente_id=d.get("parceiro") or d.get("clienteId"),
-                data_previsao=d.get("dataPrevisao"), oficinas=d.get("oficina") or [],
-                status=d.get("status"), status_str=d.get("statusStr"),
-                materiais=d.get("materiais"), situacao_id=d.get("situacaoId"),
-                os_id=d.get("id"),
-                tecnicos=d.get("tecnico"),
-                # 🔵 A prioridade entra no cache em 29/10: o card
-                # fechado precisa dela, e a varredura ja lia a OS
-                # inteira -- tinha o dado na mao e nao o gravava.
-                prioridade=d.get("prioridade"),
-                # 🔵 Area E (05/11): o TERMO entra no cache pela mesma porta e
-                # pela mesma razao -- a varredura ja le a OS inteira e tinha a
-                # `descricao` na mao sem gravar nada dela. 🚨 E a `descricao`
-                # NAO entra no cache: so o termo, que e o que o card mostra e a
-                # busca compara. Guardar o texto inteiro seria copiar um campo
-                # livre de 600 OS para nao usar.
-                termo=termo_da_descricao(d.get("descricao")),
-            )
+            await _gravar_lida(num, d)
             reencontradas += 1
         return {"janela": len(numeros), "reencontradas": reencontradas, "excluidas": excluidas, "erros": erros}
+
+
+async def _gravar_lida(num: int, d: dict) -> None:
+    """Grava no cache uma OS relida -- o MESMO corpo para o resync e a releitura
+    das abertas (08/12), para os dois nunca gravarem campos diferentes."""
+    await storage.salvar_os_historico(
+        numero_os=num, tipo=d.get("tipo"), problema=d.get("problema"),
+        produto_id=d.get("produtoId"), cliente_id=d.get("parceiro") or d.get("clienteId"),
+        data_previsao=d.get("dataPrevisao"), oficinas=d.get("oficina") or [],
+        status=d.get("status"), status_str=d.get("statusStr"),
+        materiais=d.get("materiais"), situacao_id=d.get("situacaoId"),
+        os_id=d.get("id"),
+        tecnicos=d.get("tecnico"),
+        # 🔵 A prioridade entra no cache em 29/10: o card
+        # fechado precisa dela, e a varredura ja lia a OS
+        # inteira -- tinha o dado na mao e nao o gravava.
+        prioridade=d.get("prioridade"),
+        # 🔵 Area E (05/11): o TERMO entra no cache pela mesma porta e
+        # pela mesma razao -- a varredura ja le a OS inteira e tinha a
+        # `descricao` na mao sem gravar nada dela. 🚨 E a `descricao`
+        # NAO entra no cache: so o termo, que e o que o card mostra e a
+        # busca compara. Guardar o texto inteiro seria copiar um campo
+        # livre de 600 OS para nao usar.
+        termo=termo_da_descricao(d.get("descricao")),
+    )
+
+
+def em_horario(agora: datetime | None = None) -> bool:
+    """Horário de trabalho (Brasília), de segunda a sábado."""
+    agora = (agora or datetime.now(timezone.utc)).astimezone(_BRT)
+    return agora.weekday() < 6 and HORA_DE <= agora.hour < HORA_ATE
+
+
+async def abertas_recentes(dias: int = JANELA_ABERTAS_DIAS) -> list[tuple[int, int | None]]:
+    """(numero_os, situacao_id) das OS ABERTAS com previsão nos últimos `dias`.
+
+    🚨 "Aberta" e a conversão da data são as DO QUADRO (`os_ponte._EM_ABERTO`
+    e `_PREVISAO_ISO`), importadas e não copiadas: a releitura tem de cobrir
+    exatamente as OS que o painel da Operação mostra.
+    """
+    def _run():
+        with storage._connect() as conn:
+            return conn.execute(
+                f"SELECT numero_os, situacao_id FROM os_historico "
+                f"WHERE coalesce(excluida, 0) = 0 AND {_EM_ABERTO} "
+                f"AND {_PREVISAO_ISO} >= date('now', ?) ORDER BY numero_os",
+                (f"-{int(dias)} days",)).fetchall()
+    return [(r[0], r[1]) for r in
+            await asyncio.get_running_loop().run_in_executor(None, _run)]
+
+
+async def reler_abertas(dias: int = JANELA_ABERTAS_DIAS) -> dict:
+    """Relê as OS abertas recentes e grava o que o Harmonit diz agora.
+
+    Mesmas regras do resync: OS que sumiu do Harmonit é marcada `excluida`, e
+    erro de leitura não para as outras. NÃO escreve no Harmonit nem na WESO.
+    """
+    async with _scan_lock:
+        alvos = await abertas_recentes(dias)
+        relidas = mudaram = excluidas = erros = 0
+        for num, situacao_antes in alvos:
+            try:
+                d = _unwrap(await harmonit_get("/OrdemServico/ObterOrdemServicoPorNumero",
+                                               params={"numeroOs": num}))
+            except HTTPException as exc:
+                if _eh_nao_encontrada(exc):
+                    await storage.marcar_os_excluida(num); excluidas += 1
+                else:
+                    erros += 1
+                continue
+            if not d:
+                await storage.marcar_os_excluida(num); excluidas += 1
+                continue
+            await _gravar_lida(num, d)
+            relidas += 1
+            if d.get("situacaoId") != situacao_antes:
+                mudaram += 1
+        return {"abertas": len(alvos), "relidas": relidas,
+                "situacao_mudou": mudaram, "excluidas": excluidas, "erros": erros}
 
 
 async def _alerta_data() -> str | None:
@@ -207,6 +292,32 @@ async def loop_resync_os():
             resultado = f"ERRO: {exc}"
         await rotinas.marcar("resync_os", resultado)
         await asyncio.sleep(INTERVALO_RESYNC)
+
+
+async def loop_reler_abertas():
+    """Releitura das OS abertas a cada 30 min, no horário de trabalho (08/12).
+
+    ⚠️ Fora do horário a passada NÃO lê nada, mas MARCA "fora do horário": o
+    vigia das rotinas mudas julga atraso pelo intervalo, e silêncio à noite
+    viraria alarme falso toda manhã.
+    """
+    await asyncio.sleep(900)  # espaça da varredura e do resync que sobem juntos
+    while True:
+        if not em_horario():
+            resultado = "fora do horário"
+        else:
+            try:
+                r = await reler_abertas()
+                resultado = (f"{r['relidas']} de {r['abertas']} relidas, "
+                             f"{r['situacao_mudou']} mudaram de situação, "
+                             f"{r['excluidas']} excluídas, {r['erros']} erros")
+                if r["situacao_mudou"]:
+                    logger.info("reler-abertas: %s", resultado)
+            except Exception as exc:
+                logger.exception("reler-abertas: falha na releitura periódica")
+                resultado = f"ERRO: {exc}"
+        await rotinas.marcar("reler_abertas", resultado)
+        await asyncio.sleep(INTERVALO_ABERTAS)
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
