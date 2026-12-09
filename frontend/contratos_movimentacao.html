@@ -373,9 +373,7 @@ function pintar(d) {
       ${ligados ? `<p class="nota" style="margin:14px 0 6px">Ligados à placa:</p>
                    <table><tr><th>Placa</th><th>Valor mensal</th></tr>${ligados}</table>` : ''}
       ${(v.sem_valor || []).length ? `<div class="aviso-item" style="margin-top:12px">
-          ${v.sem_valor.length} placa(s) ficam <strong>sem valor</strong>: o termo cobra por item de serviço e não
-          diz quanto é de cada veículo. Elas entram no contrato e o valor é confirmado depois —
-          ratear o total aqui seria inventar número.</div>` : ''}
+          ${v.sem_valor.length} placa(s) <strong>sem valor</strong></div>` : ''}
     </div>`);
   }
 

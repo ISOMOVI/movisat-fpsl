@@ -167,19 +167,8 @@
 
     <div class="cartoes" id="cartoes"></div>
 
-    <div class="chips" id="chips"></div>
 
-    <div class="card">
-      <div class="linha">
-        <div class="campo">
-          <label for="busca">Buscar cliente, CNPJ, contrato ou nº da OS</label>
-          <input type="text" id="busca" placeholder="ex.: MOTO HELP, 07098192000160, 8711, 16896"
-                 oninput="pintar()">
-        </div>
-      </div>
-    </div>
-
-    <div class="card tabela" id="cardDocs"><div class="vazio">Carregando…</div></div>
+    <div id="cardDocs"></div>
 
     <div class="card">
       <h2>Ficaram fora</h2>
@@ -219,6 +208,7 @@
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
@@ -234,7 +224,12 @@ function showMsg(t, erro) { const m=document.getElementById('msg'); m.textConten
 // nulo diz "não sabemos / não há preço lançado" e o zero afirma "não cobra
 // nada". Desenhar R$ 0,00 no lugar do nulo foi o que fez a tela da carteira
 // parecer uma carteira vazia com a operação inteira rodando do lado.
-function din(v) { return v == null ? '—' : 'R$ ' + v; }
+function din(v) {
+  if (v == null || v === '') return '—';
+  if (typeof v === 'number') return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const x = Number(String(v).replace(/\./g, '').replace(',', '.'));
+  return isNaN(x) ? 'R$ ' + v : x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
 function n(v) { return v == null ? '—' : v; }
 
 const TAG = {
@@ -256,7 +251,7 @@ function comp() {
 function venc() { return document.getElementById('vencimento').value || ''; }
 
 async function carregar(manterSelecao) {
-  document.getElementById('cardDocs').innerHTML = '<div class="vazio">Carregando…</div>';
+  gradeDocs.erro('Carregando…');
   const guardados = manterSelecao && marcados ? new Set(marcados) : null;
   try {
     const p = new URLSearchParams({ competencia: comp() });
@@ -270,12 +265,11 @@ async function carregar(manterSelecao) {
     // vencimento, sim: é a mesma carteira, e `manterSelecao` diz isso.
     marcados = guardados
       || new Set(lote.documentos.filter(d => d.geravel).map(d => d.cnpj));
-    pintarSelos(); pintarCartoes(); pintarChips(); pintarDocs(); pintarFora();
+    pintarSelos(); pintarCartoes(); pintarDocs(); pintarFora();
     pintarLancamentos(); pintarRodape();
     carregarFechamentos();
   } catch (e) {
-    document.getElementById('cardDocs').innerHTML =
-      '<div class="vazio">Não deu para carregar: ' + esc(e.message) + '</div>';
+    gradeDocs.erro('Não deu para carregar: ' + e.message);
     // 08/12: os fechamentos (e o "Recebido") não dependem do lote do mês.
     carregarFechamentos();
   }
@@ -381,81 +375,48 @@ function pintarCartoes() {
     '</div></div>';
 }
 
-function pintarChips() {
-  const docs = lote.documentos;
-  const conta = m => docs.filter(d => d.situacao === m).length;
-  const opcoes = [
-    ['todos', 'Todos', docs.length],
-    ['geraveis', 'Geráveis', docs.filter(d => d.geravel).length],
-    ['conferir amarração', 'Conferir amarração', conta('conferir amarração')],
-    ['usa na WESO e não é faturado', 'Usa e não fatura', conta('usa na WESO e não é faturado')],
-    ['sem preço lançado na CAR', 'Sem preço na CAR', conta('sem preço lançado na CAR')],
-    ['com_variavel', 'Com variável', docs.filter(d => d.variavel).length],
-  ];
-  document.getElementById('chips').innerHTML = opcoes.map(([id, rot, q]) =>
-    '<button class="chip' + (filtro === id ? ' on' : '') + '" onclick="filtrar(' +
-    JSON.stringify(id).replace(/"/g, '&quot;') + ')">' + esc(rot) + ' <b>' + q + '</b></button>'
-  ).join('');
-}
-function filtrar(id) { filtro = id; pintar(); }
+/* 🔵 08/12, dele: "esse nao é o grid que pedi" -- a Gerar usa a MESMA grade
+   das outras telas: busca, Filtros, Ordenar, 10 por página, Abrir. A seleção
+   do lote continua (é ela que decide o que se fecha): coluna "No lote", e
+   incluir/tirar dentro da ficha; marcar em massa fica no rodapé. */
+const gradeDocs = criarGrade({
+  alvo: 'cardDocs',
+  placeholder: 'Cliente, CNPJ, contrato ou nº da OS',
+  rotuloTotal: 'clientes',
+  colunas: [
+    { rotulo: 'Cliente', largura: '30%', classe: 'grd-forte', valor: d => String(d.nome || '').trim() },
+    { rotulo: 'CNPJ/CPF', largura: '16%', classe: 'grd-num', valor: d => d.cnpj },
+    { rotulo: 'Fixo', largura: '12%', classe: 'grd-num', valor: d => din(d.fixo) },
+    { rotulo: 'Variável', largura: '12%', classe: 'grd-num', valor: d => din(d.variavel) },
+    { rotulo: 'Total', largura: '12%', classe: 'grd-num', valor: d => din(d.total) },
+    { rotulo: 'No lote', largura: '8%', valor: d => (marcados && marcados.has(d.cnpj) ? 'Sim' : (d.geravel ? 'Não' : '—')) },
+  ],
+  filtros: [
+    { chave: 'situacao', rotulo: 'Situação', tipo: 'select',
+      opcoes: ls => [...new Set(ls.map(d => d.situacao).filter(Boolean))].sort().map(s => [s, s]),
+      testar: (d, v) => d.situacao === v },
+    { chave: 'lote', rotulo: 'Lote', tipo: 'select', opcoes: [['sim', 'No lote'], ['nao', 'Fora do lote'], ['geravel', 'Geráveis']],
+      testar: (d, v) => v === 'geravel' ? !!d.geravel : (v === 'sim') === !!(marcados && marcados.has(d.cnpj)) },
+    { chave: 'variavel', rotulo: 'Variável', tipo: 'select', opcoes: [['sim', 'Com variável']], testar: d => !!d.variavel },
+  ],
+  ordens: [
+    { rotulo: 'Maior total', comparar: (a, b) => (b.total_centavos || 0) - (a.total_centavos || 0) },
+    { rotulo: 'Cliente (A→Z)', comparar: (a, b) => String(a.nome || '').trim().localeCompare(String(b.nome || '').trim(), 'pt-BR', { sensitivity: 'base', numeric: true }) },
+  ],
+  texto: d => [d.nome, d.cnpj, ...(d.fixo_linhas || []).map(c => c.numero), ...(d.variavel_linhas || []).map(o => o.numero_os)].join(' '),
+  aoAbrir: d => abrirDocumento(d.cnpj),
+});
 
-function visiveis() {
-  const q = (document.getElementById('busca').value || '').trim().toLowerCase();
-  return lote.documentos.filter(d => {
-    if (filtro === 'geraveis' && !d.geravel) return false;
-    if (filtro === 'com_variavel' && !d.variavel) return false;
-    if (filtro !== 'todos' && filtro !== 'geraveis' && filtro !== 'com_variavel'
-        && d.situacao !== filtro) return false;
-    if (!q) return true;
-    const alvo = [d.nome, d.cnpj,
-      ...(d.fixo_linhas || []).map(c => c.numero),
-      ...(d.variavel_linhas || []).map(o => o.numero_os)].join(' ').toLowerCase();
-    return alvo.includes(q);
-  });
-}
+function pintarDocs() { if (lote) gradeDocs.dados(lote.documentos); }
 
-function pintarDocs() {
-  const docs = visiveis();
-  if (!docs.length) {
-    document.getElementById('cardDocs').innerHTML =
-      '<div class="vazio">Nenhum cliente neste filtro.</div>';
-    return;
-  }
-  const cab = '<thead><tr><th style="width:42px"></th><th>Cliente</th>' +
-    '<th class="num">Contratos</th><th class="num">Placas</th><th class="num">Em uso</th>' +
-    '<th class="num">Fixo</th><th class="num">Variável</th><th class="num">Total</th>' +
-    '<th class="num">Cobrado hoje</th><th>Situação</th></tr></thead>';
-  const corpo = docs.map(d => {
-    const aberto = !!abertos[d.cnpj];
-    const tag = TAG[d.situacao] || 't-info';
-    let html =
-      '<tr class="doc-linha"><td><input type="checkbox" class="sel"' +
-        (marcados.has(d.cnpj) ? ' checked' : '') + (d.geravel ? '' : ' disabled') +
-        ' onchange="alternarMarca(' + JSON.stringify(d.cnpj) + ')"' +
-        ' aria-label="Incluir ' + esc(d.nome || d.cnpj) + ' no lote"></td>' +
-      '<td><button class="abrir' + (aberto ? ' on' : '') + '" aria-expanded="' + aberto +
-        '" onclick="alternar(' + JSON.stringify(d.cnpj) + ')">' +
-        '<span class="seta" aria-hidden="true">&#9656;</span><span>' +
-        esc(d.nome || '(cliente sem nome nesta base)') + '</span></button>' +
-        '<div class="nota mono" style="margin-top:3px; padding-left:20px">' + esc(d.cnpj) + '</div></td>' +
-      '<td class="num">' + n(d.contratos) + '</td><td class="num">' + n(d.placas) + '</td>' +
-      '<td class="num">' + n(d.em_uso) + '</td>' +
-      '<td class="num"><b>' + din(d.fixo) + '</b></td>' +
-      '<td class="num">' + din(d.variavel) + '</td>' +
-      '<td class="num"><b>' + din(d.total) + '</b></td>' +
-      '<td class="num nota">' + din(d.cobrado_hoje) + '</td>' +
-      '<td><span class="tag ' + tag + '">' + esc(d.situacao) + '</span>' +
-      (d.pendencias.length > 1
-        ? '<div class="nota" style="margin-top:4px">+ ' + (d.pendencias.length - 1) + ' pendência(s)</div>'
-        : '') + '</td></tr>';
-    if (aberto) html += '<tr><td colspan="10" style="background:var(--bg); padding:0 18px 18px 60px">' +
-      corpoAberto(d) + '</td></tr>';
-    return html;
-  }).join('');
-  document.getElementById('cardDocs').innerHTML =
-    '<table>' + cab + '<tbody>' + corpo + '</tbody></table>' +
-    '<div style="padding:12px 18px; border-top:1px solid var(--border)" class="nota">' +
-    docs.length + ' de ' + lote.documentos.length + ' clientes · ordenados por valor</div>';
+function abrirDocumento(cnpj) {
+  const d = lote.documentos.find(x => x.cnpj === cnpj);
+  if (!d) return;
+  const no = marcados.has(cnpj);
+  abrirGaveta(String(d.nome || d.cnpj).trim(), d.cnpj + ' · ' + (d.situacao || ''),
+    (d.geravel ? `<div style="margin-bottom:12px"><button class="btn ${no ? 'btn-linha' : 'btn-primary'}"
+       onclick="alternarMarca('${esc(cnpj)}'); abrirDocumento('${esc(cnpj)}')">${no ? 'Tirar do lote' : 'Incluir no lote'}</button></div>` : '')
+    + corpoAberto(d));
 }
 
 // 🚨 OS DOIS BLOCOS LADO A LADO, NUNCA SOMADOS NUMA COLUNA (decisão de desenho
@@ -517,8 +478,7 @@ function pintarLancamentos() {
   // prévia mentir sobre o lote.
   const l = linhasSelecionadas();
   document.getElementById('cardLancamentos').innerHTML = !l.length
-    ? '<div class="nota">Nenhuma linha: nenhum documento selecionado tem valor. ' +
-      'Se o fixo está vazio, é porque nenhum preço foi lançado na CAR ainda.</div>'
+    ? '<div class="nota">Nenhuma linha com valor.</div>'
     : '<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Descrição</th>' +
       '<th>Centro de custo</th><th>Categoria</th><th>Vencimento</th><th class="num">Valor</th>' +
       '</tr></thead><tbody>' + l.slice(0, 200).map(x =>
@@ -529,7 +489,7 @@ function pintarLancamentos() {
         '<td class="num"><b>' + din(x.valor) + '</b></td></tr>').join('') +
       '</tbody></table></div>' +
       (l.length > 200 ? '<div class="nota" style="padding:10px 0">mostrando 200 de ' +
-                        l.length + ' — o CSV traz todas</div>' : '');
+                        l.length + '</div>' : '');
 }
 
 // 🚨 A TELA NÃO CONVERTE DINHEIRO -- ela SOMA INTEIRO e formata. A régua de ler
@@ -563,13 +523,13 @@ function pintarRodape() {
   const comValor = sel.filter(d => d.total_centavos != null);
   const soma = comValor.reduce((s, d) => s + d.total_centavos, 0);
   document.getElementById('contaRodape').innerHTML =
-    '<b>' + sel.length + '</b> selecionados · <b>R$ ' + (deCentavos(soma) || '0,00') +
+    '<b>' + sel.length + '</b> selecionados · <b>' + din(deCentavos(soma) || '0,00') +
     '</b> · ' + linhas.length + ' linha(s) de lançamento' +
     (sel.length - comValor.length
       ? ' · <span class="nota">' + (sel.length - comValor.length) + ' sem valor conhecido</span>'
       : '') +
     (lote.vencimento ? ''
-      : ' · <span style="color:var(--amber)">escolha o vencimento antes de fechar</span>');
+      : ' · <span style="color:var(--amber)">sem vencimento</span>');
   document.getElementById('btFechar').disabled = !linhas.length || !lote.vencimento;
 }
 
@@ -579,7 +539,7 @@ function pintar() {
   // quem as monta é o servidor. Trocar a data então recarrega -- preencher a
   // data na tela faria a linha exportada e a linha mostrada divergirem.
   if (venc() !== (lote.vencimento || '')) { carregar(true); return; }
-  pintarSelos(); pintarCartoes(); pintarChips(); pintarDocs(); pintarFora();
+  pintarSelos(); pintarCartoes(); pintarDocs(); pintarFora();
   pintarLancamentos(); pintarRodape();
 }
 
@@ -670,7 +630,7 @@ async function abrirOS(numero) {
         esc(d.status || '—') + '</div></div>' +
       '<div class="cartao"><div class="rot">Data de previsão</div><div class="val" style="font-size:1rem">' +
         esc(d.data_previsao || '—') + '</div>' +
-        '<div class="pe">a varredura local não guarda a data de finalização</div></div>' +
+        '<div class="pe"></div></div>' +
       '<div class="cartao"><div class="rot">Competência</div><div class="val" style="font-size:1rem">' +
         esc(d.competencia || '—') + '</div></div>' +
       '<div class="cartao"><div class="rot">Entra no documento</div><div class="val">' +
