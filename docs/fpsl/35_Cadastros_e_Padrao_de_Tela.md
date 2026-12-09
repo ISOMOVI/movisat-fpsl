@@ -95,3 +95,22 @@ tocada. 📏 Rodado em 08/12 ~21:11: fichas com telefone **0 → 823 de 963**;
 espelho 836 de 962 com telefone; 2 clientes novos do ERP. Cópia das duas
 tabelas antes: `data/cadastro_empresa_antes_telefone_0812.sql` e
 `data/harmonit_clientes_antes_telefone_0812.sql`. Teste: `teste_cadastros` [16b].
+
+## 5. 08/12, noite — telas limpas, Gerar na grade padrão, Caio → Thiago
+
+- 🔵 *"ainda tem lixo nas telas... limpe-as"*: a varredura de prosa lê o HTML
+  ESTÁTICO e não via o texto que o SCRIPT desenha (o topo da Contas a Receber
+  tinha 7 frases). Limpo: topo da CAR vira 4 números (mensalidade do contrato,
+  cobrado, recebido, em aberto), espelho e lote só com dado; frases tiradas da
+  Movimentação, Gerar, Conferência e Técnicos. Dinheiro com separador de milhar.
+- 🔵 *"esse nao é o grid que pedi"*: a **Gerar** usa a grade padrão (busca,
+  Filtros, Ordenar, 10, Abrir) com a coluna **No lote** e incluir/tirar na
+  ficha; marcar em massa no rodapé. 🚨 O `carregar()` escrevia "Carregando…"
+  no contêiner da grade e a apagava — consertado.
+- 🔵 *"ainda tem nome de Caio aparecendo no painel"* (decisão de 08/12: *"Editar
+  onde aparece caio para Thiago"*): os **55** lotes de `operacoes_lote.usuario`
+  passaram de `Caio` a `Thiago` (cópia: `data/operacoes_lote_caio_antes_0812.json`),
+  e a conta antiga do MoviZap (atendente **28686**, inativa) virou nome `Thiago`,
+  login `Thiago_antigo`, e-mail vazio (cópia no MoviZap:
+  `dados/atendente_28686_antes_0812.json`). A empresa cliente "CAIO COLUCI" é
+  cliente, e fica.
