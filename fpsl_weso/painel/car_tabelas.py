@@ -243,6 +243,33 @@ def criar(conn) -> None:
     conn.execute("""CREATE INDEX IF NOT EXISTS idx_car_faturado_comp
                       ON car_faturado(competencia)""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_car_faturado_cnpj ON car_faturado(cnpj)")
+
+    # 🆕 08/12/2026 — car_fechamento_cliente: o que cada cliente deve NUM
+    # fechamento gerado, e se já foi RECEBIDO. 🔵 Dele: *"depois dos fechamentos
+    # gerados, os nao pagos que abrirão cobrança então no fechamento deve
+    # permitir marcar como 'Recebido' dentro do fechamento gerado"*.
+    # 🚨 ATÉ AQUI o fechamento (`car_leitura`, escopo `lote`) guardava só totais
+    # e a assinatura -- não havia onde marcar "recebido" por cliente. As linhas
+    # são gravadas NA MESMA TRANSAÇÃO do fechamento: o que se marca é o que foi
+    # gerado naquele dia, e não o que a carteira diria hoje.
+    # ⚠️ `total` é TEXTO brasileiro ("1.234,56"), somado por `somar_textos` --
+    # `SUM` do SQLite leria "77,22" como 77 (memória: R$ 1.036,08 sumiram).
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS car_fechamento_cliente (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            leitura_id    INTEGER NOT NULL REFERENCES car_leitura(id),
+            cnpj          TEXT    NOT NULL,
+            cliente       TEXT,
+            lancamentos   INTEGER NOT NULL,
+            total         TEXT,
+            linhas_json   TEXT    NOT NULL,
+            recebido_em   TEXT,
+            recebido_por  TEXT,
+            UNIQUE (leitura_id, cnpj)
+        )
+    """)
+    conn.execute("""CREATE INDEX IF NOT EXISTS idx_car_fech_cli_aberto
+                      ON car_fechamento_cliente(recebido_em, cnpj)""")
     conn.execute("""CREATE INDEX IF NOT EXISTS idx_car_faturado_termo
                       ON car_faturado(termo_id)""")
     conn.execute("""CREATE INDEX IF NOT EXISTS idx_car_faturado_os

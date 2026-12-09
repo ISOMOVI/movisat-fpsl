@@ -760,10 +760,11 @@ async def fechar_lote(corpo: dict | None = None,
             # fixo inteiro é R$ 0 e o lote traz só as 3 OS. Gravar um
             # fechamento vazio deixaria a assinatura de um mês que ninguém
             # gerou, e no mês seguinte ela pareceria prova.
+            # ⚠️ 08/12: a frase mandava "adotar as propostas da semeadura", e a
+            # semeadura saiu. O fixo vem da planilha (carteira, D29).
             raise HTTPException(
-                400, "o lote não tem nenhuma linha para fechar. Se o fixo está "
-                     "vazio, é porque nenhum preço foi lançado na CAR ainda — "
-                     "adote as propostas da semeadura antes de fechar")
+                400, "o lote não tem nenhuma linha para fechar: nenhum cliente "
+                     "selecionado, ou nenhum contrato com preço nesta competência")
         # A assinatura é das LINHAS, normalizadas: a hora e o cache mudam a cada
         # chamada e fariam todo fechamento parecer diferente do anterior.
         corpo_assinado = sorted(
@@ -783,6 +784,7 @@ async def fechar_lote(corpo: dict | None = None,
              doc["prefatura_totais"]["placas"],
              doc["prefatura_totais"]["sem_valor"], t["total"], assinatura,
              "lote", venc, t["lancamentos"]))
+        _gravar_clientes_do_fechamento(conn, cur.lastrowid, doc["lancamentos"])
         anteriores = [
             {"id": i, "gerada_em": g, "por": p, "total": tt,
              "lancamentos": n, "vencimento": vc, "assinatura": a,
@@ -797,6 +799,74 @@ async def fechar_lote(corpo: dict | None = None,
                 "vencimento": venc, "por": por, "assinatura": assinatura,
                 "totais": t, "fechamentos_anteriores": anteriores,
                 "limites": doc["limites"]}
+    return await _exec(_gravar)
+
+
+def _gravar_clientes_do_fechamento(conn, leitura_id: int, lancamentos: list) -> int:
+    """Uma linha por cliente do fechamento, com as linhas dele em JSON."""
+    por_cliente = {}
+    for l in lancamentos:
+        por_cliente.setdefault(l["cnpj"], []).append(l)
+    for cnpj, linhas in por_cliente.items():
+        conn.execute(
+            """INSERT INTO car_fechamento_cliente
+                   (leitura_id, cnpj, cliente, lancamentos, total, linhas_json)
+               VALUES (?,?,?,?,?,?)""",
+            (leitura_id, cnpj, linhas[0].get("cliente"), len(linhas),
+             prefatura.somar_textos([x.get("valor") for x in linhas]),
+             json.dumps(linhas, ensure_ascii=False, default=str)))
+    return len(por_cliente)
+
+
+def _clientes_do_fechamento(conn, leitura_id: int) -> dict:
+    lei = conn.execute(
+        """SELECT id, competencia, gerada_em, por, total, lancamentos, vencimento
+             FROM car_leitura WHERE id = ? AND escopo = 'lote'""", (leitura_id,)).fetchone()
+    if not lei:
+        raise HTTPException(404, "fechamento não encontrado")
+    clientes = [
+        {"cnpj": c, "cliente": n, "lancamentos": q, "total": t,
+         "recebido_em": r, "recebido_por": rp}
+        for c, n, q, t, r, rp in conn.execute(
+            """SELECT cnpj, cliente, lancamentos, total, recebido_em, recebido_por
+                 FROM car_fechamento_cliente WHERE leitura_id = ?
+                ORDER BY cliente, cnpj""", (leitura_id,))]
+    return {"id": lei[0], "competencia": lei[1], "gerada_em": lei[2], "por": lei[3],
+            "total": lei[4], "lancamentos": lei[5], "vencimento": lei[6],
+            "clientes": clientes,
+            "recebidos": sum(1 for c in clientes if c["recebido_em"]),
+            "em_aberto": sum(1 for c in clientes if not c["recebido_em"])}
+
+
+def _marcar_recebido(conn, leitura_id: int, cnpj: str, recebido: bool, por: str) -> int:
+    return conn.execute(
+        """UPDATE car_fechamento_cliente SET recebido_em = ?, recebido_por = ?
+            WHERE leitura_id = ? AND cnpj = ?""",
+        (_agora() if recebido else None, por if recebido else None,
+         leitura_id, cnpj)).rowcount
+
+
+@router.get("/gerar/fechamento/{leitura_id}")
+async def fechamento_clientes(leitura_id: int):
+    """🆕 08/12: o fechamento gerado, cliente a cliente, com o "Recebido"."""
+    return await _exec(_clientes_do_fechamento, leitura_id)
+
+
+@router.post("/gerar/fechamento/{leitura_id}/recebido")
+async def marcar_recebido(leitura_id: int, corpo: dict,
+                          usuario: dict = Depends(requer_aba("financeiro"))):
+    """🆕 08/12: marca (ou desmarca) "Recebido" de UM cliente num fechamento.
+    O que fica sem "Recebido" é o que abre cobrança. Não escreve no Harmonit."""
+    cnpj = str((corpo or {}).get("cnpj") or "").strip()
+    if not cnpj:
+        raise HTTPException(400, "informe o cnpj")
+    recebido = bool((corpo or {}).get("recebido", True))
+    por = _autor(usuario)
+
+    def _gravar(conn):
+        if not _marcar_recebido(conn, leitura_id, cnpj, recebido, por):
+            raise HTTPException(404, "cliente não está neste fechamento")
+        return _clientes_do_fechamento(conn, leitura_id)
     return await _exec(_gravar)
 
 

@@ -179,6 +179,11 @@ ROTAS = [
     ("GET",  "/painel/api/car/os/0",                 "financeiro", None, False),
     ("GET",  "/painel/api/car/gerar",                "financeiro", None, False),
     ("GET",  "/painel/api/car/gerar/fechamentos",    "financeiro", None, False),
+    # 🆕 08/12: o "Recebido" dentro do fechamento gerado. Ler o fechamento 0
+    # dá 404 autorizado (não 401/403); marcar ESCREVE -> só a tranca.
+    ("GET",  "/painel/api/car/gerar/fechamento/0",   "financeiro", None, False),
+    ("POST", "/painel/api/car/gerar/fechamento/0/recebido", "financeiro",
+     {"cnpj": "00000000000000", "recebido": True}, True),
     # 🚨 ESCREVE=True: este fecha a competencia e grava em `car_leitura` com
     # autor. Chamar autorizado deixaria um fechamento de teste na producao, com
     # assinatura -- e fechamento e exatamente o registro que ninguem quer ver

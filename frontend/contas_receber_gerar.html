@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -152,29 +153,16 @@
   </aside>
 
   <main class="main">
-    <div class="top">
-      <div>
-        <h1>Gerar contas a receber</h1>
-        <!-- 🚨 `M12` COMO ESTADO, NÃO COMO PARÁGRAFO -- regra dele de 30/10:
-             *"não precisa dos comentarios na tela. atrapalha o
-             profissionalismo"*. O que esta tela não faz vive nestes selos e no
-             rodapé de cobertura, nunca em texto de aula. -->
-        <div id="selos" style="display:flex; gap:7px; flex-wrap:wrap; margin-top:7px"></div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end">
-        <div style="max-width:150px">
-          <label for="competencia">Competência</label>
-          <input type="month" id="competencia" onchange="carregar()">
-        </div>
-        <div style="max-width:160px">
-          <label for="vencimento">Vencimento</label>
-          <input type="date" id="vencimento" onchange="pintar()">
-        </div>
-        <button class="btn btn-linha" onclick="exportar()"><i class="bi bi-filetype-csv"></i> Exportar</button>
-        <a class="btn btn-linha" href="/painel/contas-receber"><i class="bi bi-arrow-left"></i> Carteira</a>
-      </div>
+    <div class="grd-topo">
+      <h1>Gerar contas a receber</h1>
+      <span id="selos" style="display:flex; gap:7px; flex-wrap:wrap"></span>
+      <label class="grd-ordem" for="competencia">Competência
+        <input type="month" id="competencia" class="grd-campo-f" style="width:auto" onchange="carregar()"></label>
+      <label class="grd-ordem" for="vencimento">Vencimento
+        <input type="date" id="vencimento" class="grd-campo-f" style="width:auto" onchange="pintar()"></label>
+      <button type="button" class="grd-btn" onclick="exportar()"><i class="bi bi-download" aria-hidden="true"></i> Exportar</button>
+      <a class="grd-btn" href="/painel/contas-receber">Contas a Receber</a>
     </div>
-
     <div id="msg" class="msg"></div>
 
     <div class="cartoes" id="cartoes"></div>
@@ -200,8 +188,6 @@
 
     <div class="card">
       <h2>Lançamentos do lote</h2>
-      <div class="nota" style="margin-bottom:10px">No formato de lançamento do Harmonit —
-        descrição, centro de custo, categoria e vencimento.</div>
       <div id="cardLancamentos"><div class="nota">Carregando…</div></div>
     </div>
 
@@ -290,6 +276,8 @@ async function carregar(manterSelecao) {
   } catch (e) {
     document.getElementById('cardDocs').innerHTML =
       '<div class="vazio">Não deu para carregar: ' + esc(e.message) + '</div>';
+    // 08/12: os fechamentos (e o "Recebido") não dependem do lote do mês.
+    carregarFechamentos();
   }
 }
 
@@ -303,14 +291,50 @@ async function carregarFechamentos() {
       ? '<div class="nota">Nenhum fechamento desta competência.</div>'
       : '<table><thead><tr><th>Quando</th><th>Por</th><th class="num">Clientes</th>' +
         '<th class="num">Linhas</th><th class="num">Total</th><th>Vencimento</th>' +
-        '<th>Assinatura</th></tr></thead><tbody>' + f.map(x =>
+        '<th>Assinatura</th><th></th></tr></thead><tbody>' + f.map(x =>
           '<tr><td>' + esc((x.gerada_em || '').replace('T', ' ').slice(0, 16)) + '</td>' +
           '<td>' + esc(x.por) + '</td><td class="num">' + n(x.clientes) + '</td>' +
           '<td class="num">' + n(x.lancamentos) + '</td>' +
           '<td class="num">' + din(x.total) + '</td><td>' + esc(x.vencimento || '—') + '</td>' +
-          '<td class="mono nota">' + esc((x.assinatura || '').slice(0, 12)) + '…</td></tr>'
+          '<td class="mono nota">' + esc((x.assinatura || '').slice(0, 12)) + '…</td>' +
+          '<td><button class="btn btn-mini" onclick="abrirFechamento(' + x.id + ')">Abrir</button></td></tr>'
         ).join('') + '</tbody></table>';
   } catch (e) { /* o histórico é acessório: a tela não cai por ele */ }
+}
+
+/* 🆕 08/12, dele: "depois dos fechamentos gerados, os nao pagos que abrirão
+   cobrança então no fechamento deve permitir marcar como 'Recebido' dentro do
+   fechamento gerado". Fechamento anterior a 08/12 não guardava os clientes:
+   ele abre sem linhas. */
+async function abrirFechamento(id) {
+  try {
+    const r = await fetch('/painel/api/car/gerar/fechamento/' + id, { headers: auth() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    pintarFechamento(d);
+  } catch (e) { showMsg('Não deu para abrir o fechamento: ' + e.message, true); }
+}
+function pintarFechamento(d) {
+  const linhas = (d.clientes || []).map(c => `<tr>
+    <td><strong>${esc(c.cliente || '—')}</strong><div class="nota mono">${esc(c.cnpj)}</div></td>
+    <td class="num">${n(c.lancamentos)}</td><td class="num">${din(c.total)}</td>
+    <td>${c.recebido_em ? `<span class="tag t-ativa">Recebido</span><div class="nota">${esc(c.recebido_em.replace('T', ' ').slice(0, 16))} · ${esc(c.recebido_por || '')}</div>`
+                        : '<span class="tag t-aviso">Em aberto</span>'}</td>
+    <td><button class="btn btn-mini" onclick="marcarRecebido(${d.id}, '${esc(c.cnpj)}', ${c.recebido_em ? 'false' : 'true'})">${c.recebido_em ? 'Desfazer' : 'Recebido'}</button></td></tr>`).join('');
+  abrirGaveta('Fechamento de ' + d.competencia,
+    `${d.recebidos} recebido(s) · ${d.em_aberto} em aberto · total ${din(d.total)} · vencimento ${d.vencimento || '—'}`,
+    linhas ? `<table><thead><tr><th>Cliente</th><th class="num">Linhas</th><th class="num">Total</th><th>Situação</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`
+           : '<div class="vazio">Este fechamento não guardou os clientes.</div>');
+}
+async function marcarRecebido(id, cnpj, recebido) {
+  try {
+    const r = await fetch('/painel/api/car/gerar/fechamento/' + id + '/recebido', {
+      method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cnpj, recebido }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    pintarFechamento(d);
+  } catch (e) { showMsg('Não deu para marcar: ' + e.message, true); }
 }
 
 function pintarSelos() {
