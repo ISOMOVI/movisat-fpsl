@@ -834,3 +834,41 @@ não há fixo a gerar. **Adotar é o que destrava o lote.**
 **G6** (o comparativo cobrado × gerado para a virada) espera a **D8**. ⚠️ E sem G6 a virada carrega o
 risco dos **dois boletos**, porque **o Harmonit continua faturando sozinho** — substituir exige
 **desligar o automático lá**.
+
+## 08/12/2026 — o Financeiro no padrão novo, por cliente, com "Recebido"
+
+🔵 Dele (respostas de 08/12): *"contas a receber por cliente, resumo dentro da
+ficha por periodo, abrindo no atual, limite de 90 dias no filtro, exportar
+permite periodo completo"* · *"eliminar 'Semear preço do faturado'"* · *"no
+fechamento deve permitir marcar como 'Recebido' dentro do fechamento gerado"*
+· *"os nao pagos que abrirão cobrança"*.
+
+| tela | o que ficou |
+|---|---|
+| `REC_1.1` | chama-se **Resumo** (menu, título, cabeçalho) |
+| `CAR_1.1` Contas a Receber | grade **por cliente** (os contratos da competência agrupados pelo CNPJ, no navegador — a rota `/car/clientes` segue por contrato); ficha com **Resumo por período** (abre no mês atual; até 3 competências na tela; **Exportar período** sem teto, um pedido por mês a `/car/cliente/{cnpj}`) e **Contratos** (o "Abrir" de sempre: preço, cancelar, renovar, exceção); busca ampla vira a busca da grade; espelho do faturado e lote de preço em "Mais ações". 🚨 A decisão anterior ("o grid da CAR é por contrato") foi trocada por esta — a ação continua na linha do contrato, dentro da ficha |
+| "Semear preço do faturado" | **eliminado**: tela e rotas `GET/POST /car/semear`. O motor (`car_registro.semear_em_lote`) e `teste_car_semear.py` ficam |
+| `CAR_1.2` Gerar | cabeçalho padrão, sem prosa; cada fechamento tem **Abrir** com os clientes e **Recebido / Desfazer** |
+| `COB_1.1` Cobrança | cabeçalho padrão + grade **Em aberto nos fechamentos** (o que ficou sem Recebido), com Recebido na ficha |
+| `FIN_1.1` / `FIN_2.1` | cabeçalho padrão, sem parágrafo |
+
+**O "Recebido"** (tabela `car_fechamento_cliente`): o fechamento (`car_leitura`,
+escopo `lote`) guardava só totais e assinatura — agora grava UMA linha por
+cliente (lançamentos, total somado em texto por `somar_textos`, as linhas em
+JSON) **na mesma transação** do fechar. Rotas: `GET /car/gerar/fechamento/{id}`,
+`POST /car/gerar/fechamento/{id}/recebido` (`{cnpj, recebido}`),
+`GET /car/gerar/em-aberto`. Fechamento anterior a 08/12 abre sem clientes.
+
+📏 **Revalidado em 08/12** (o fluxo faz sentido): o lote de 12/2026 sai com
+**208 clientes, 559 lançamentos (557 mensalidades + 2 serviços),
+R$ 116.207,35** (fixo 94.265,95 + variável 21.941,40) contra R$ 123.319,87
+cobrados hoje no Harmonit; 267 contratos sem preço, 347 com pendência, 136 com
+achado. O fixo vem da planilha (carteira, D29) mesmo com 0 preço lançado à mão.
+A frase do lote vazio mandava "adotar a semeadura" — corrigida.
+
+📏 Os cartões "rateio não fecha" (D21) e "dia divergente" (pendências 11/13)
+**não existem mais em tela nenhuma** (sumiram na limpeza de 02–03/12); a
+resposta "viram filtro" não tem o que converter.
+
+Testes: `teste_car_recebido_0812.py` (13), `teste_car_router` (30 rotas, 169),
+`teste_roteadores_painel` (185); prosa com teto 0 nas quatro telas.
