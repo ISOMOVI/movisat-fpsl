@@ -83,3 +83,15 @@ IP e nome maquina"*.
   versão vêm do agente do MicroSIP (`agente_ligacao`).
 - Testes: `teste_cadastros` seção [17] (158 no total), `teste_roteadores_painel`
   (182), `teste_ponte_interno_0812` no MoviZap.
+
+## 4. O telefone do contato principal (08/12/2026)
+
+🔵 Resposta 3 dele: *"isso mesmo"* (guardar o telefone e usar e-mail + telefone
+como contato). O espelho `harmonit_clientes` ganhou `telefone` (ALTER se faltar),
+gravado por `cadastro_harmonit.telefone_do_contato` (fixo, ou celular sem fixo,
+`(ddd) numero`); o "Preencher do que já se sabe" leva para a ficha com
+`COALESCE` — espelho sem telefone não apaga o da ficha; ficha manual não é
+tocada. 📏 Rodado em 08/12 ~21:11: fichas com telefone **0 → 823 de 963**;
+espelho 836 de 962 com telefone; 2 clientes novos do ERP. Cópia das duas
+tabelas antes: `data/cadastro_empresa_antes_telefone_0812.sql` e
+`data/harmonit_clientes_antes_telefone_0812.sql`. Teste: `teste_cadastros` [16b].

@@ -82,6 +82,18 @@ async def ler_por_documento(documento: str) -> list[dict]:
     return r if isinstance(r, list) else []
 
 
+def telefone_do_contato(ct: dict | None) -> str | None:
+    """🆕 08/12: o telefone do contato principal do Harmonit, formatado
+    `(ddd) numero` -- o telefone fixo, ou o celular quando não há fixo.
+    🔵 É o "Responsável" das grades: *"é o contato principal do contato cliente
+    harmonit"* (a API não tem o NOME do contato, só telefone e e-mail)."""
+    ct = ct or {}
+    for f in (ct.get("telefone"), ct.get("celular")):
+        if isinstance(f, dict) and f.get("phone"):
+            return f"({f['ddd']}) {f['phone']}" if f.get("ddd") else str(f["phone"])
+    return None
+
+
 def ficha_do_erp(c: dict) -> dict:
     """O cliente do ERP no formato da FICHA -- o caminho inverso do
     `montar_payload`, lendo os mesmos campos dele.

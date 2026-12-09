@@ -233,10 +233,13 @@ async def semear_empresas(usuario: dict = Depends(requer_aba("cadastros"))):
         sem_documento = {"harmonit": 0, "contrato": 0}
 
         if leitura._tem(conn, "harmonit_clientes"):
-            for h in conn.execute("""
+            # 🆕 08/12: o telefone vem quando o espelho já o tem (espelho antigo, NULL)
+            tel = ("telefone" if "telefone" in {r[1] for r in conn.execute(
+                "PRAGMA table_info(harmonit_clientes)")} else "NULL")
+            for h in conn.execute(f"""
                     SELECT id, nome, nome_fantasia, cnpj_cpf, tipo_pessoa, cep,
                            endereco, numero, bairro, cidade, uf, email,
-                           situacao_desc, ativo
+                           situacao_desc, ativo, {tel}
                     FROM harmonit_clientes"""):
                 chave = tabelas.so_digitos(h[3])
                 if not tabelas.documento_serve(chave):
@@ -260,8 +263,9 @@ async def semear_empresas(usuario: dict = Depends(requer_aba("cadastros"))):
                                cidade=?, uf=?, email=?, situacao=?, ativo=?,
                                harmonit_id=?, harmonit_sync_em=?,
                                atualizado_em=?, atualizado_por=?,
-                               fonte='harmonit'
-                        WHERE cnpj=?""", campos + (chave,))
+                               fonte='harmonit',
+                               telefone=COALESCE(?, telefone)
+                        WHERE cnpj=?""", campos + (h[14], chave))
                     atualizadas += 1
                 else:
                     conn.execute("""
@@ -269,9 +273,9 @@ async def semear_empresas(usuario: dict = Depends(requer_aba("cadastros"))):
                             (cnpj, tipo_pessoa, razao, fantasia, cep, endereco,
                              numero, bairro, cidade, uf, email, situacao, ativo,
                              harmonit_id, harmonit_sync_em, atualizado_em,
-                             atualizado_por, fonte, criado_em)
-                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'harmonit',?)""",
-                        (chave,) + campos + (agora,))
+                             atualizado_por, fonte, criado_em, telefone)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'harmonit',?,?)""",
+                        (chave,) + campos + (agora, h[14]))
                     criadas["harmonit"] += 1
 
         if leitura._tem(conn, "contrato_cliente"):
@@ -335,7 +339,11 @@ async def atualizar_espelho(usuario: dict = Depends(requer_aba("cadastros"))):
                 cnpj_cpf TEXT, tipo_pessoa INTEGER, ativo INTEGER,
                 bloqueado INTEGER, cep TEXT, endereco TEXT, numero TEXT,
                 bairro TEXT, cidade TEXT, uf TEXT, email TEXT,
-                importado_em TEXT NOT NULL)""")
+                importado_em TEXT NOT NULL, telefone TEXT)""")
+        # 🆕 08/12: o espelho que já existia nasceu sem `telefone` (0 de 961
+        # fichas tinham telefone, e 7 de 8 clientes do ERP trazem).
+        if "telefone" not in {r[1] for r in conn.execute("PRAGMA table_info(harmonit_clientes)")}:
+            conn.execute("ALTER TABLE harmonit_clientes ADD COLUMN telefone TEXT")
         antes = leitura._conta(conn, "SELECT COUNT(*) FROM harmonit_clientes")
         conn.execute("DELETE FROM harmonit_clientes")
         for c in colhidos:
@@ -345,15 +353,17 @@ async def atualizar_espelho(usuario: dict = Depends(requer_aba("cadastros"))):
                 INSERT OR REPLACE INTO harmonit_clientes
                 (id, nome, nome_fantasia, codigo_cliente, situacao_desc,
                  situacao_id, cnpj_cpf, tipo_pessoa, ativo, bloqueado, cep,
-                 endereco, numero, bairro, cidade, uf, email, importado_em)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 endereco, numero, bairro, cidade, uf, email, importado_em,
+                 telefone)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (c.get("id"), c.get("nome"), c.get("nomeFantasia"),
                  c.get("codigoCliente"), c.get("situacaoClienteDesc"),
                  c.get("situacaoClienteId"), c.get("cnpJ_CPF"),
                  c.get("tipoPessoa"), 1 if c.get("ativo") else 0,
                  1 if c.get("bloqueado") else 0, end.get("cep"),
                  end.get("endereco"), end.get("numero"), end.get("bairro"),
-                 end.get("cidade"), end.get("uf"), ct.get("email"), agora))
+                 end.get("cidade"), end.get("uf"), ct.get("email"), agora,
+                 harm.telefone_do_contato(ct)))
         return {"antes": antes,
                 "depois": leitura._conta(conn, "SELECT COUNT(*) FROM harmonit_clientes"),
                 "contador_do_erp": total_erp, "em": agora}

@@ -589,6 +589,33 @@ try:
 finally:
     harm.ler_por_documento = _erp_real
 
+print("\n[16b] o telefone do contato principal vem do espelho (08/12)")
+# 🔵 "Responsável" = contato principal do Harmonit; o espelho antigo nao tinha
+# `telefone`. Espelho novo traz -> a ficha ganha; espelho sem -> nao apaga.
+como(["cadastros"])
+with sqlite3.connect(DB) as _c:
+    if "telefone" not in {r[1] for r in _c.execute("PRAGMA table_info(harmonit_clientes)")}:
+        _c.execute("ALTER TABLE harmonit_clientes ADD COLUMN telefone TEXT")
+    _c.execute("""INSERT OR REPLACE INTO harmonit_clientes
+        (id, nome, nome_fantasia, situacao_desc, cnpj_cpf, tipo_pessoa, ativo,
+         cidade, uf, email, importado_em, telefone)
+        VALUES (4343,'zz Com Telefone','ZZ TEL','Ativo','45.997.418/0001-53',1,1,
+                'Recife','PE','tel@exemplo.test','2026-12-08T10:00:00','(81) 33334444')""")
+cliente.post(PREFIXO + "/empresas/semear")
+checar("a ficha nova nasce com o telefone do espelho", "(81) 33334444",
+       cliente.get(PREFIXO + "/empresas/45997418000153").json().get("telefone"))
+with sqlite3.connect(DB) as _c:
+    _c.execute("UPDATE harmonit_clientes SET telefone = NULL WHERE id = 4343")
+cliente.post(PREFIXO + "/empresas/semear")
+checar("espelho sem telefone NAO apaga o da ficha", "(81) 33334444",
+       cliente.get(PREFIXO + "/empresas/45997418000153").json().get("telefone"))
+from fpsl_weso.painel import cadastro_harmonit as _h  # noqa: E402
+checar("o formatador usa o fixo, e o celular quando nao ha fixo",
+       ["(11) 40028922", "(21) 999990000", None],
+       [_h.telefone_do_contato({"telefone": {"ddd": "11", "phone": "40028922"}}),
+        _h.telefone_do_contato({"celular": {"ddd": "21", "phone": "999990000"}}),
+        _h.telefone_do_contato({})])
+
 print("\n[17] a ficha interna (08/12): grava controle, NAO concede acesso")
 como(["cadastros"])
 checar("ficha sem e-mail e 422", 422,
