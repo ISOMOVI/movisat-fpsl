@@ -112,5 +112,5 @@ tabelas antes: `data/cadastro_empresa_antes_telefone_0812.sql` e
   passaram de `Caio` a `Thiago` (cópia: `data/operacoes_lote_caio_antes_0812.json`),
   e a conta antiga do MoviZap (atendente **28686**, inativa) virou nome `Thiago`,
   login `Thiago_antigo`, e-mail vazio (cópia no MoviZap:
-  `dados/atendente_28686_antes_0812.json`). A empresa cliente "CAIO COLUCI" é
+  `/home/claude/backups/atendente_28686_antes_0812.json`, fora do git). A empresa cliente "CAIO COLUCI" é
   cliente, e fica.
