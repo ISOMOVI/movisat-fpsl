@@ -846,6 +846,30 @@ def _marcar_recebido(conn, leitura_id: int, cnpj: str, recebido: bool, por: str)
          leitura_id, cnpj)).rowcount
 
 
+def _em_aberto(conn, competencia: str | None = None) -> dict:
+    """Os clientes SEM "Recebido" nos fechamentos gerados -- o que abre cobrança."""
+    sql = ["""SELECT c.leitura_id, l.competencia, l.vencimento, c.cnpj, c.cliente,
+                     c.lancamentos, c.total
+                FROM car_fechamento_cliente c JOIN car_leitura l ON l.id = c.leitura_id
+               WHERE c.recebido_em IS NULL AND l.escopo = 'lote'"""]
+    p = []
+    if competencia:
+        sql.append("AND l.competencia = ?")
+        p.append(competencia)
+    sql.append("ORDER BY l.vencimento, c.cliente, c.cnpj")
+    itens = [{"leitura_id": i, "competencia": cp, "vencimento": v, "cnpj": cn,
+              "cliente": nm, "lancamentos": q, "total": t}
+             for i, cp, v, cn, nm, q, t in conn.execute(" ".join(sql), p)]
+    return {"itens": itens, "total": prefatura.somar_textos([x["total"] for x in itens])}
+
+
+@router.get("/gerar/em-aberto")
+async def em_aberto(competencia: str | None = Query(None)):
+    """🆕 08/12: 🔵 *"depois dos fechamentos gerados, os nao pagos que abrirão
+    cobrança"*. Só leitura; a tela da Cobrança mostra e deixa marcar Recebido."""
+    return await _exec(_em_aberto, competencia)
+
+
 @router.get("/gerar/fechamento/{leitura_id}")
 async def fechamento_clientes(leitura_id: int):
     """🆕 08/12: o fechamento gerado, cliente a cliente, com o "Recebido"."""

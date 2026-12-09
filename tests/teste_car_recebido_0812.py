@@ -76,6 +76,14 @@ cr._marcar_recebido(conn, lid, "11", False, "zz_teste")
 d = cr._clientes_do_fechamento(conn, lid)
 checar("desmarcar volta para em aberto", (0, 2), (d["recebidos"], d["em_aberto"]))
 
+print("\n[3b] o em aberto é o que abre cobrança")
+cr._marcar_recebido(conn, lid, "11", True, "zz_teste")
+ab = cr._em_aberto(conn, "2026-12")
+checar("só o 22 está em aberto", ["22"], [x["cnpj"] for x in ab["itens"]])
+checar("outra competência não traz nada", [], cr._em_aberto(conn, "2026-11")["itens"])
+cr._marcar_recebido(conn, lid, "11", False, "zz_teste")
+checar("desmarcado, o 11 volta ao em aberto", ["11", "22"], sorted(x["cnpj"] for x in cr._em_aberto(conn)["itens"]))
+
 print("\n[4] cliente fora do fechamento não é marcado")
 checar("cnpj 99 mexe em 0 linhas", 0, cr._marcar_recebido(conn, lid, "99", True, "zz_teste"))
 

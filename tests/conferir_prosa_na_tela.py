@@ -58,14 +58,18 @@ TETOS = {
     "contratos_movimentacao.html": 0,
     "contratos_auditoria.html": 0,
     "cadastro_placas.html": 590,
-    "conferencia_fechamento.html": 576,
+    # 08/12: padrão novo, sem prosa (576 -> 0).
+    "conferencia_fechamento.html": 0,
     "config.html": 43,
-    "contas_receber.html": 407,
-    "contas_receber_gerar.html": 90,
+    # 08/12: padrão novo, sem prosa (407 -> 0).
+    "contas_receber.html": 0,
+    # 08/12: padrão novo, sem prosa (90 -> 0).
+    "contas_receber_gerar.html": 0,
     # 🆕 08/12: a Gestão foi para o padrão novo (sem comentário em tela) -> 0.
     "contratos.html": 0,
     "demandas.html": 0,
-    "fechamento_tecnicos.html": 216,
+    # 08/12: padrão novo, sem prosa (216 -> 0).
+    "fechamento_tecnicos.html": 0,
     "gerar_os.html": 0,
     "harmonit_historico.html": 198,
     "login.html": 37,

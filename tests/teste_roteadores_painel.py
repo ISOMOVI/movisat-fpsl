@@ -182,6 +182,7 @@ ROTAS = [
     # 🆕 08/12: o "Recebido" dentro do fechamento gerado. Ler o fechamento 0
     # dá 404 autorizado (não 401/403); marcar ESCREVE -> só a tranca.
     ("GET",  "/painel/api/car/gerar/fechamento/0",   "financeiro", None, False),
+    ("GET",  "/painel/api/car/gerar/em-aberto",      "financeiro", None, False),
     ("POST", "/painel/api/car/gerar/fechamento/0/recebido", "financeiro",
      {"cnpj": "00000000000000", "recebido": True}, True),
     # 🚨 ESCREVE=True: este fecha a competencia e grava em `car_leitura` com
