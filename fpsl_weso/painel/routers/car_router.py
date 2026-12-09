@@ -945,111 +945,11 @@ async def atualizar_faturado(corpo: dict | None = None,
 # ─────────────────────────────────────────────────────────────────────────────
 # F4 — semear preço do que o Harmonit já fatura
 # ─────────────────────────────────────────────────────────────────────────────
-def _propostas(conn, competencia: str) -> dict:
-    """As propostas de preço da competência, lidas do espelho. Não grava nada."""
-    faturado = [
-        {"id": i, "tipo": t, "competencia": c, "valor": v,
-         "termo_id": tid, "termo_numero": tn, "contato": ct}
-        for i, t, c, v, tid, tn, ct in conn.execute(
-            """SELECT id, tipo, competencia, valor, termo_id, termo_numero, contato
-                 FROM car_faturado WHERE competencia = ?""", (competencia,))]
-    termos = {tid: {"id": tid, "cnpj": cnpj, "numero": num, "empresa": emp}
-              for tid, cnpj, num, emp in conn.execute(
-                  "SELECT id, cnpj, numero, empresa FROM contrato_termo")}
-    eventos = prefatura.eventos_por_termo(conn)
-    nomes = prefatura.nomes_dos_clientes(conn)
-
-    def vigente(termo_id):
-        # 🚨 `preco_vigente` devolve o EVENTO, não o número -- e o campo dele é
-        # `valor_mensal`. Ler `"valor"` aqui daria `None` em todo contrato, e a
-        # semeadura proporia preço para quem já tem, sem conflito nenhum.
-        e = motor.preco_vigente(eventos.get(termo_id, []), competencia)
-        return (e or {}).get("valor_mensal")
-
-    r = cf.propor_precos(faturado, termos, vigente, competencia)
-    for lista in (r["propostas"], r["conflitos"]):
-        for p in lista:
-            p["nome"] = nomes.get(p.get("cnpj"))
-    return r
+# 🔵 08/12/2026: as rotas GET/POST `/semear` ("Semear preço do faturado") SAÍRAM, a
+# pedido dele: *"eliminar 'Semear preço do faturado'"*. O motor
+# (`car_registro.semear_em_lote`) e o seu teste (`teste_car_semear.py`) ficam.
 
 
-@router.get("/semear")
-async def ler_semeadura(competencia: str | None = Query(None)):
-    """O que o Harmonit cobra e a CAR ainda não sabe — **proposta, não fato**.
-
-    Os conflitos saem à parte e **não entram no lote**: contrato que já tem
-    outro preço vigente pede decisão, não cópia. É a regra do "adotar por linha"
-    que ele mandou manter em 30/10.
-    """
-    comp = _competencia(competencia)
-    return await _exec(_propostas, comp)
-
-
-@router.post("/semear")
-async def semear(corpo: dict,
-                 usuario: dict = Depends(requer_aba("financeiro"))):
-    """Lança `PRECO` nos contratos escolhidos, com o valor que o Harmonit cobra.
-
-    🚨 O CORPO DIZ **QUAIS**, NUNCA **QUANTO**. `termos` é uma lista de
-    `termo_id`; o valor, a competência e o documento saem do espelho desta base.
-    Aceitar valor do corpo deixaria a tela (ou quem chama a rota) escolher
-    preço, e o preço é fato medido -- é a mesma razão de `por` sair do token.
-
-    `termos` ausente ou vazio = **todas as propostas sem conflito** da
-    competência, que é o lote dos 272 que ele aprovou.
-    """
-    comp = _competencia(corpo.get("competencia"))
-    por = _autor(usuario)
-    pedidos = corpo.get("termos")
-    if pedidos is not None and not isinstance(pedidos, list):
-        raise HTTPException(400, "termos: lista de termo_id, ou nada para o lote inteiro")
-    if isinstance(pedidos, list):
-        try:
-            pedidos = {int(x) for x in pedidos}
-        except (TypeError, ValueError):
-            raise HTTPException(400, "termos: só aceita termo_id numérico")
-
-    def _grava(conn):
-        r = _propostas(conn, comp)
-        # O conflito também pode ser adotado -- mas só **nomeado**, nunca pelo
-        # lote: é o "alguém alterou" que ele pediu que continuasse possível.
-        disponiveis = {p["termo_id"]: p for p in r["propostas"]}
-        if pedidos:
-            for p in r["conflitos"]:
-                if p.get("valor") and p["termo_id"] in pedidos:
-                    disponiveis[p["termo_id"]] = p
-            escolhidas = [p for tid, p in disponiveis.items() if tid in pedidos]
-            faltam = [{"termo_id": t, "cnpj": None,
-                       "motivo": "não há proposta para este contrato nesta competência"}
-                      for t in sorted(pedidos) if t not in disponiveis]
-        else:
-            escolhidas = list(r["propostas"])
-            faltam = []
-        if not escolhidas:
-            raise HTTPException(
-                400, "nenhuma proposta para lançar nesta competência "
-                     f"({r['totais']['propostas']} propostas, "
-                     f"{r['totais']['conflitos']} conflitos)")
-        try:
-            saida = registro.semear_em_lote(conn, escolhidas, por,
-                                            motivo=corpo.get("motivo"))
-        except registro.DadoInvalido as e:
-            raise _recusa(e)
-        saida["recusados"] = faltam + saida["recusados"]
-        saida.update({"competencia": comp, "por": por,
-                      "pedidos": len(escolhidas),
-                      "propostas_disponiveis": r["totais"]["propostas"],
-                      "conflitos": r["totais"]["conflitos"]})
-        # A derivada é cache de uma régua que acabou de mudar: refaz na mesma
-        # transação, para a tela não mostrar a carteira velha depois do lote.
-        saida["recalculado"] = registro.recalcular_todos(conn, comp)
-        return saida
-    return await _exec(_grava)
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# As cinco ações + o lote. Toda uma transação, todo autor do token.
-# ─────────────────────────────────────────────────────────────────────────────
 @router.post("/termo/{termo_id}/preco")
 async def preco(termo_id: int, corpo: dict,
                 usuario: dict = Depends(requer_aba("financeiro"))):

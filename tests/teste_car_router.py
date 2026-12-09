@@ -200,7 +200,8 @@ checar("e NAO o de producao", False, storage.DB_PATH.endswith("data/fpsl.db"))
 # contra o que a planilha diz. ⚠️ Elas entraram no FIM do arquivo de propósito:
 # o router ja tem rotas com parametro de caminho, e no FastAPI a ordem de
 # declaracao decide quem atende.
-checar("o router subiu com as 29 rotas", 29, len(car_router.router.routes))
+# 08/12: 29 -> 27, sairam GET e POST /semear (pedido dele).
+checar("o router subiu com as 27 rotas", 27, len(car_router.router.routes))
 
 # 🚨 TODA ROTA NOVA ENTRA SOB A MESMA TRANCA DE ABA. Rota solta sem a
 # dependência do router seria a porta aberta que o `requer_aba` existe para

@@ -157,7 +157,7 @@ ROTAS = [
 
     # Espelho do faturado e semeadura de preco (blocos F1 e F4, 30/10).
     ("GET",  "/painel/api/car/faturado/interruptor", "financeiro", None, False),
-    ("GET",  "/painel/api/car/semear",               "financeiro", None, False),
+    # 08/12: GET e POST /car/semear SAIRAM (pedido dele: eliminar o "Semear preço do faturado").
     # Mudar o interruptor exige `config`, como na FIN_1.1 e na auditoria da CTR
     # -- e `config` NAO entra em `concediveis` do laco [7] por ser somente_owner.
     # ⚠️ A rota exige as DUAS coisas (a aba do router mais `config`), e e por
@@ -168,8 +168,6 @@ ROTAS = [
     # 🚨 ESCREVE=True porque fala com o HARMONIT: chamar autorizado gastaria 12
     # GET na API de outra empresa dentro de um teste. Aqui so a tranca.
     ("POST", "/painel/api/car/faturado/atualizar",   "financeiro", None, True),
-    ("POST", "/painel/api/car/semear",               "financeiro",
-     {"termos": [0]}, True),
 
     # A tela OPERACIONAL do contas a receber (blocos G1-G5, 03/11). 🚨 Mesma
     # permissao da CAR_1.1 (`financeiro` desde 03/12): e a SEGUNDA PAGINA dela,

@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/painel/static/barra_status.css">
+<link rel="stylesheet" href="/painel/static/grade.css">
 <style>
   :root {
     --blue:#2563EB; --blue-dim:#EFF6FF; --green:#16a34a; --green-dim:#F0FDF4;
@@ -122,94 +123,31 @@
   </aside>
 
   <main class="main">
-    <div class="top">
+    <div class="grd-topo">
       <h1>Contas a Receber</h1>
-      <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <button class="btn btn-linha" onclick="exportarGrid()"><i class="bi bi-filetype-csv"></i> Exportar contratos</button>
-        <button class="btn btn-linha" onclick="exportarPrefatura()"><i class="bi bi-filetype-csv"></i> Exportar pré-fatura</button>
-        <button class="btn btn-linha" onclick="abrirLote()"><i class="bi bi-tags"></i> Lançar preço em lote</button>
-        <!-- 🆕 03/11, bloco G1: a tela OPERACIONAL, onde o contas a receber é
-             de fato gerado. Mesma permissão e mesma posição no menu -- é a
-             segunda página desta tela, não uma aba nova. -->
-        <a class="btn btn-primary" href="/painel/contas-receber/gerar">
-          <i class="bi bi-file-earmark-plus"></i> Gerar contas a receber</a>
-      </div>
+      <label class="grd-ordem" for="competencia">Competência
+        <input type="month" id="competencia" class="grd-campo-f" style="width:auto" onchange="recarregarTudo()"></label>
+      <button type="button" class="grd-btn" onclick="exportarGrid()"><i class="bi bi-download" aria-hidden="true"></i> Exportar</button>
+      <details class="grd-mais">
+        <summary class="grd-btn">Mais ações</summary>
+        <div class="grd-mais-menu">
+          <button type="button" onclick="exportarPrefatura()">Exportar pré-fatura</button>
+          <button type="button" onclick="this.closest('details').open=false; abrirLote()">Lançar preço em lote</button>
+          <button type="button" onclick="verEspelho()">Espelho do faturado no Harmonit</button>
+        </div>
+      </details>
+      <a class="grd-btn grd-btn-primario" href="/painel/contas-receber/gerar">Gerar contas a receber</a>
     </div>
-
-    <!-- 🚨 `M12`: a tela diz o que ela FAZ e o que ela NÃO faz. Boleto, nota
-         fiscal, vencimento, multa e juros não existem aqui, e por isso não
-         aparecem nem como botão desligado. Promessa de data futura não entra
-         em texto de tela. -->
-    <p class="sub">Um <strong>contrato</strong> por linha, e o que ele cobra na competência escolhida.
-       Desde 30/10 a conta do mês tem <strong>três colunas</strong>: o que <em>deveria</em> ser cobrado (contrato
-       × placa em uso na WESO), o que o Harmonit <em>cobrou</em> e o que foi <em>recebido</em>.<br>
-       <strong>Esta tela não emite boleto nem nota fiscal, e não escreve no Harmonit.</strong>
-       <strong>Vencimento, multa e juros não existem nesta base</strong> — a pré-fatura responde “o que cobrar no
-       mês”, e não “quando vence”.</p>
-
-    <div class="card">
-      <div class="linha">
-        <div class="campo" style="max-width:180px">
-          <label for="competencia">Competência</label>
-          <input type="month" id="competencia" onchange="recarregarTudo()">
-        </div>
-        <div class="campo">
-          <label for="busca">Buscar contrato</label>
-          <input type="text" id="busca" placeholder="número do termo ou CNPJ"
-                 onkeydown="if(event.key==='Enter') carregarGrid()">
-        </div>
-        <div class="campo" style="max-width:200px">
-          <label for="filtroSituacao">Situação</label>
-          <select id="filtroSituacao" onchange="carregarGrid()">
-            <option value="">todas</option>
-            <option value="ATIVO">ATIVO</option>
-            <option value="INATIVO">INATIVO</option>
-          </select>
-        </div>
-        <div><button class="btn btn-linha" onclick="carregarGrid()"><i class="bi bi-search"></i> Buscar</button></div>
-      </div>
-      <!-- A busca ampla dele (nome, CNPJ, placa, termo, ID em uso) responde
-           aqui embaixo, dizendo POR ONDE achou. -->
-      <div class="linha" style="margin-top:14px">
-        <div class="campo">
-          <label for="buscaAmpla">Busca ampla — nome, CNPJ, placa, número do termo ou ID em uso</label>
-          <input type="text" id="buscaAmpla" placeholder="ex.: 2HM, WQ0P6GLD000108, ABC1D23, 8786"
-                 onkeydown="if(event.key==='Enter') buscarAmplo()">
-        </div>
-        <div><button class="btn btn-linha" onclick="buscarAmplo()"><i class="bi bi-binoculars"></i> Procurar</button></div>
-      </div>
-      <div id="respostaBusca" class="nota" style="margin-top:10px"></div>
-      <div id="msg" class="msg"></div>
-    </div>
-
+    <div id="msg" class="msg"></div>
     <div class="card" id="cardTotais"><div class="nota">Carregando…</div></div>
-
-    <!-- 🆕 30/10, bloco F1: o espelho do que o Harmonit JÁ fatura.
-         🚨 O interruptor mora AQUI, na tela da própria rotina (convenção do
-         FPSL, oposta à do MoviZap). E o botão diz quando NÃO pode: com a rotina
-         ligada ele vale 1× por dia e só 4 h depois da passada automática. -->
-    <div class="card">
-      <h2>Espelho do faturado no Harmonit</h2>
-      <div id="cardEspelho"><div class="nota">Carregando…</div></div>
-    </div>
-
-    <!-- 🆕 30/10, bloco F4: semear preço do que o Harmonit já cobra.
-         🚨 Escolha linha por linha, ou o lote inteiro: lote que o operador não
-         escolhe é lote que ele não assume. Conflito NÃO entra no lote. -->
-    <div class="card">
-      <h2>Semear preço do faturado</h2>
-      <div id="cardSemear"><div class="nota">Carregando…</div></div>
-    </div>
-
-    <div class="chips" id="chips"></div>
-
-    <div class="card tabela" id="cardGrid"><div class="vazio">Carregando…</div></div>
-
-    <div class="card">
-      <h2>Fila de trabalho: contratos com placa cobrável e sem preço</h2>
-      <div id="cardFila"><div class="nota">Carregando…</div></div>
-    </div>
+    <div id="grade"></div>
+    <div id="cardFila" hidden></div>
   </main>
+  <dialog class="grd-dialogo" id="dlgEspelho">
+    <div class="grd-dialogo-topo"><span>Espelho do faturado no Harmonit</span>
+      <button type="button" class="grd-gaveta-fechar" aria-label="Fechar" onclick="document.getElementById('dlgEspelho').close()">×</button></div>
+    <div class="grd-dialogo-corpo"><div id="cardEspelho"><div class="nota">Carregando…</div></div></div>
+  </dialog>
 </div>
 
 <div class="fundo" id="fundo" onclick="fecharGaveta()"></div>
@@ -233,6 +171,7 @@
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
@@ -356,97 +295,191 @@ function pintarTresColunas(pre) {
          R$ ${esc(f.sem_competencia.total || '—')}. ${esc(f.sem_competencia.porque)}.</div>` : ''}`;
 }
 
-function pintarChips(d) {
-  const t = d.totais;
-  const c = [
-    ['', 'Contratos', t.contratos],
-    ['ATIVO', 'Ativos', t.ativos],
-    ['INATIVO', 'Inativos', t.inativos],
-  ];
-  const sit = document.getElementById('filtroSituacao').value;
-  let html = c.map(([v, rot, n]) =>
-    `<button class="chip ${sit === v && !filtroDivergencia ? 'on' : ''}" onclick="porSituacao('${v}')">
-       ${esc(rot)} <b>${n}</b></button>`).join('');
-  // 🚨 A DIVERGÊNCIA É O PRODUTO DA ABA: contrato cancelado aqui com placa
-  // rodando na CTR, ou termo sem assinatura com placa sustentada, é serviço
-  // entregue e provavelmente não cobrado.
-  html += `<button class="chip ${filtroDivergencia ? 'on' : ''}" onclick="porDivergencia()">
-             Divergências <b>${t.divergencias}</b></button>`;
-  html += `<button class="chip" onclick="porSemPreco()">Placas sem preço <b>${t.placas_sem_valor}</b></button>`;
-  document.getElementById('chips').innerHTML = html;
-}
+/* 🔵 08/12, dele: "contas a receber por cliente, resumo dentro da ficha por
+   periodo, abrindo no atual, limite de 90 dias no filtro, exportar permite
+   periodo completo" e "grid deve seguir a logica de abrir em 10 e apenas trazer
+   dados de visualização rápida, o cabeçalho tem os dados de filtro".
+   🚨 A decisão anterior ("o grid da CAR é por contrato") foi trocada por esta.
+   Os CONTRATOS, onde mora a ação (preço, cancelar, renovar), estão dentro da
+   ficha do cliente -- nenhuma ação sumiu, só mudou de lugar. */
+const porNome = (a, b) => String(a || '').trim().localeCompare(String(b || '').trim(), 'pt-BR', { sensitivity: 'base', numeric: true });
+const reais = v => (v === null || v === undefined || v === '') ? '' :
+  (typeof v === 'number' ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : String(v));
+/* 🚨 dinheiro chega como NÚMERO (500.5) ou como TEXTO brasileiro ("1.234,56"):
+   tirar o ponto de um número transformava R$ 500,50 em R$ 5.005,00. */
+const num = v => {
+  if (typeof v === 'number') return v;
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return 0;
+  return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) || 0;
+};
 
-function porSituacao(v) {
-  filtroDivergencia = false;
-  document.getElementById('filtroSituacao').value = v;
-  carregarGrid();
-}
-function porDivergencia() {
-  filtroDivergencia = !filtroDivergencia;
-  document.getElementById('filtroSituacao').value = '';
-  carregarGrid();
-}
-function porSemPreco() {
-  document.getElementById('cardFila').scrollIntoView({ behavior: 'smooth' });
-}
-
-function pintarGrid(d) {
-  if (!d.contratos.length) {
-    document.getElementById('cardGrid').innerHTML = `<div class="vazio">Nenhum contrato com este filtro.</div>`;
-    return;
+function agruparPorCliente(contratos) {
+  const m = new Map();
+  for (const c of contratos || []) {
+    if (!m.has(c.cnpj)) m.set(c.cnpj, { cnpj: c.cnpj, nome: c.nome || c.cnpj, contratos: [], ativos: 0,
+      placas_ativas: 0, placas_sem_valor: 0, valor: 0, divergencias: 0, empresas: new Set() });
+    const g = m.get(c.cnpj);
+    g.contratos.push(c);
+    if (c.situacao === 'ATIVO') g.ativos++;
+    g.placas_ativas += c.placas_ativas || 0;
+    g.placas_sem_valor += c.placas_sem_valor || 0;
+    g.valor += num(c.valor_mensal_total);
+    if (c.divergencia) g.divergencias++;
+    if (c.empresa) g.empresas.add(c.empresa);
   }
-  const linhas = d.contratos.map(l => {
-    const [cls, rot] = SIT_TAG[l.situacao] || ['t-info', l.situacao || '—'];
-    return `<tr>
-      <td><strong>${esc(l.numero || '—')}</strong><div class="nota">${esc(l.empresa || '')}</div></td>
-      <td>${esc(l.nome || '—')}<div class="nota mono">${esc(l.cnpj)}</div></td>
-      <td><span class="tag ${cls}">${esc(rot)}</span><div class="nota">${esc(l.motivo || '')}</div></td>
-      <td class="num">${l.placas_ativas == null ? '—' : l.placas_ativas}</td>
-      <td class="num">${l.placas_sem_valor ? `<strong style="color:var(--amber)">${l.placas_sem_valor}</strong>` : '0'}</td>
-      <td class="num">${l.valor_mensal_total ? esc('R$ ' + l.valor_mensal_total) : '<span class="nota">—</span>'}</td>
-      <td>${l.divergencia ? `<span class="tag t-fora">sim</span><div class="nota">${esc(l.divergencia)}</div>` : '<span class="nota">—</span>'}</td>
-      <td><button class="btn btn-mini" onclick="abrirContrato(${l.termo_id})">Abrir</button></td>
-    </tr>`;
-  }).join('');
-  document.getElementById('cardGrid').innerHTML = `
-    <table>
-      <thead><tr>
-        <th>Termo</th><th>Cliente</th><th>Situação</th><th class="num">Placas</th>
-        <th class="num">Sem preço</th><th class="num">Mensalidade</th><th>Divergência</th><th></th>
-      </tr></thead>
-      <tbody>${linhas}</tbody>
-    </table>`;
+  return [...m.values()];
 }
+
+const grade = criarGrade({
+  alvo: 'grade',
+  placeholder: 'Cliente, CNPJ, placa, número do termo ou ID em uso',
+  rotuloTotal: 'clientes',
+  colunas: [
+    { rotulo: 'Cliente', largura: '34%', classe: 'grd-forte', valor: g => String(g.nome || '').trim() },
+    { rotulo: 'CNPJ/CPF', largura: '18%', classe: 'grd-num', valor: g => g.cnpj },
+    { rotulo: 'Contratos', largura: '10%', classe: 'grd-num', valor: g => g.contratos.length },
+    { rotulo: 'Placas ativas', largura: '12%', classe: 'grd-num', valor: g => g.placas_ativas },
+    { rotulo: 'Valor mensal', largura: '16%', classe: 'grd-num', valor: g => reais(g.valor) },
+  ],
+  filtros: [
+    { chave: 'situacao', rotulo: 'Situação', tipo: 'select', opcoes: [['ATIVO', 'Com contrato ativo'], ['INATIVO', 'Só contrato inativo']],
+      testar: (g, v) => (v === 'ATIVO') === (g.ativos > 0) },
+    { chave: 'sem_valor', rotulo: 'Placa sem preço', tipo: 'select', opcoes: [['sim', 'Com placa sem preço']],
+      testar: g => g.placas_sem_valor > 0 },
+    { chave: 'divergencia', rotulo: 'Divergência', tipo: 'select', opcoes: [['sim', 'Com divergência']],
+      testar: g => g.divergencias > 0 },
+    { chave: 'empresa', rotulo: 'Empresa', tipo: 'select',
+      opcoes: ls => [...new Set(ls.flatMap(g => [...g.empresas]))].sort().map(e => [e, e]),
+      testar: (g, v) => g.empresas.has(v) },
+  ],
+  ordens: [
+    { rotulo: 'Mais placas sem preço', comparar: (a, b) => (b.placas_sem_valor - a.placas_sem_valor) || (b.placas_ativas - a.placas_ativas) },
+    { rotulo: 'Maior valor mensal', comparar: (a, b) => b.valor - a.valor },
+    { rotulo: 'Cliente (A→Z)', comparar: (a, b) => porNome(a.nome, b.nome) },
+  ],
+  texto: g => [g.nome, g.cnpj, g.contratos.map(c => c.numero).join(' ')].join(' '),
+  aoAbrir: g => abrirCliente(g),
+  /* placa, série ou ID em uso: quem acha é a busca ampla do servidor */
+  semResultado: q => procurarNoServidor(q),
+});
+const gavetaCliente = criarGaveta();
 
 async function carregarGrid() {
-  const p = new URLSearchParams();
-  const c = comp(); if (c) p.set('competencia', c);
-  const q = (document.getElementById('busca').value || '').trim();
-  if (q) p.set('q', q);
-  const sit = document.getElementById('filtroSituacao').value;
-  if (sit) p.set('situacao', sit);
-  if (filtroDivergencia) p.set('divergencia', 'true');
-  document.getElementById('cardGrid').innerHTML = `<div class="vazio">Carregando…</div>`;
+  const p = new URLSearchParams(); const c = comp(); if (c) p.set('competencia', c);
   try {
     const r = await fetch('/painel/api/car/clientes?' + p.toString(), { headers: auth() });
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
     ultimoGrid = d;
-    pintarChips(d);
-    pintarGrid(d);
-    // ⚠️ A HORA DO CACHE VAI PARA A TELA. Status derivado sem dizer de quando é
-    // seria número sem prazo -- e o aviso prévio vence pelo calendário, sem
-    // nenhum evento novo para disparar a conta.
-    const cache = d.cache || {};
-    showMsg(`${d.totais.contratos} contrato(s) na lista.`
-      + (cache.refeito_agora
-          ? ` A situação foi recalculada agora (${cache.refeito_agora.termos} termos) porque ${cache.refeito_agora.porque}.`
-          : (cache.calculado_em ? ` Situação calculada em ${cache.calculado_em.slice(0,16).replace('T',' ')} UTC.` : '')),
-      false);
-  } catch (e) {
-    document.getElementById('cardGrid').innerHTML = `<div class="vazio">Não deu para carregar.</div>`;
-    showMsg('Erro: ' + e.message, true);
-  }
+    grade.dados(agruparPorCliente(d.contratos));
+  } catch (e) { grade.erro('Não deu para carregar: ' + e.message); }
+}
+
+let ultimaProcura = '';
+async function procurarNoServidor(q) {
+  if (q === ultimaProcura) return;
+  ultimaProcura = q;
+  try {
+    const r = await fetch('/painel/api/car/busca?q=' + encodeURIComponent(q), { headers: auth() });
+    const d = await r.json();
+    if (!r.ok || grade.busca() !== q) return;
+    const partes = [];
+    (d.cnpjs || []).slice(0, 10).forEach(x => partes.push(
+      `<button type="button" class="grd-btn grd-btn-mini" onclick="verCliente('${esc(x)}')">${esc(x)}</button>`));
+    (d.termos || []).slice(0, 10).forEach(t => partes.push(
+      `<button type="button" class="grd-btn grd-btn-mini" onclick="abrirContrato(${t.id || t.termo_id})">Termo ${esc(t.numero || t.id)}</button>`));
+    const m = document.getElementById('msg');
+    m.innerHTML = partes.length ? (d.achou_por ? esc(d.achou_por) + ': ' : '') + partes.join(' ') : '';
+    m.className = partes.length ? 'msg msg-ok' : 'msg';
+  } catch (e) { /* a lista já disse "Nenhum resultado" */ }
+}
+
+function verCliente(cnpj) {
+  const g = agruparPorCliente((ultimoGrid || {}).contratos).find(x => x.cnpj === cnpj);
+  if (g) abrirCliente(g);
+}
+
+/* ── A ficha financeira do cliente ─────────────────────────────────────── */
+function mesesEntre(de, ate) {
+  const r = []; let [a, m] = de.split('-').map(Number); const [a2, m2] = ate.split('-').map(Number);
+  while (a < a2 || (a === a2 && m <= m2)) { r.push(a + '-' + String(m).padStart(2, '0')); m++; if (m > 12) { m = 1; a++; } }
+  return r;
+}
+async function lerMeses(cnpj, meses) {
+  return Promise.all(meses.map(mes =>
+    fetch(`/painel/api/car/cliente/${encodeURIComponent(cnpj)}?competencia=${mes}`, { headers: auth() })
+      .then(r => r.ok ? r.json() : null).then(d => ({ mes, t: (d && d.totais) || null }))));
+}
+const COLUNAS_RESUMO = [['contratos', 'Contratos'], ['placas', 'Placas'], ['entraram_no_mes', 'Entraram'],
+  ['sairam_no_mes', 'Saíram'], ['com_valor', 'Com preço'], ['sem_valor', 'Sem preço'], ['total', 'Valor']];
+
+function abrirCliente(g) {
+  gavetaCliente.abrir(String(g.nome || '').trim(), g.cnpj);
+  const atual = comp();
+  criarAbas(gavetaCliente.corpo, [
+    { id: 'resumo', rotulo: 'Resumo', render: () => `
+      <div class="grd-cartao">
+        <div class="grd-form" style="align-items:end">
+          <label class="grd-rotulo" for="resDe">De<input class="grd-campo-f" type="month" id="resDe" value="${atual}"></label>
+          <label class="grd-rotulo" for="resAte">Até<input class="grd-campo-f" type="month" id="resAte" value="${atual}"></label>
+          <div class="grd-acoes-ficha" style="margin:0">
+            <button type="button" class="grd-btn grd-btn-primario" id="btnResumo">Ver</button>
+            <button type="button" class="grd-btn" id="btnExpCliente"><i class="bi bi-download" aria-hidden="true"></i> Exportar período</button>
+          </div>
+        </div>
+        <div class="grd-msg" id="msgResumo" hidden></div>
+        <div id="tabResumo" style="margin-top:12px"></div>
+      </div>`,
+      aoMostrar: () => {
+        document.getElementById('btnResumo').onclick = () => verResumo(g.cnpj);
+        document.getElementById('btnExpCliente').onclick = () => exportarCliente(g);
+        verResumo(g.cnpj);
+      } },
+    { id: 'contratos', rotulo: 'Contratos', render: () => `
+      <div class="grd-cartao"><table class="grd-t"><thead><tr><th>Termo</th><th>Empresa</th><th>Situação</th>
+        <th class="grd-num">Placas</th><th class="grd-num">Sem preço</th><th class="grd-num">Valor mensal</th><th class="grd-acao"></th></tr></thead><tbody>
+        ${g.contratos.map(c => `<tr><td class="grd-forte">${esc(c.numero || '—')}</td><td>${esc(c.empresa || '')}</td>
+          <td>${esc(c.situacao || '')}${c.divergencia ? ' · divergência' : ''}</td>
+          <td class="grd-num">${c.placas_ativas || 0}</td><td class="grd-num">${c.placas_sem_valor || 0}</td>
+          <td class="grd-num">${esc(reais(c.valor_mensal_total))}</td>
+          <td class="grd-acao"><button type="button" class="grd-btn grd-btn-mini" onclick="gavetaCliente.fechar(); abrirContrato(${c.termo_id})">Abrir</button></td></tr>`).join('')}
+      </tbody></table></div>` },
+  ]);
+}
+
+/* 🔵 "limite de 90 dias no filtro": três competências, no máximo, na tela */
+async function verResumo(cnpj) {
+  const de = document.getElementById('resDe').value, ate = document.getElementById('resAte').value;
+  const m = document.getElementById('msgResumo'), alvo = document.getElementById('tabResumo');
+  m.hidden = true;
+  if (!de || !ate || de > ate) { m.textContent = 'Período inválido.'; m.className = 'grd-msg grd-msg-erro'; m.hidden = false; return; }
+  const meses = mesesEntre(de, ate);
+  if (meses.length > 3) { m.textContent = 'Na tela, até 3 competências (90 dias). Para o período inteiro, use Exportar período.'; m.className = 'grd-msg grd-msg-erro'; m.hidden = false; return; }
+  alvo.innerHTML = '<div class="grd-vazio">Carregando…</div>';
+  const linhas = await lerMeses(cnpj, meses);
+  alvo.innerHTML = `<table class="grd-t"><thead><tr><th>Competência</th>${COLUNAS_RESUMO.map(([, r]) => `<th class="grd-num">${r}</th>`).join('')}</tr></thead><tbody>
+    ${linhas.map(({ mes, t }) => `<tr><td class="grd-forte">${mes.split('-').reverse().join('/')}</td>${COLUNAS_RESUMO.map(([k]) =>
+      `<td class="grd-num">${t ? esc(k === 'total' ? reais(t[k]) : (t[k] ?? '—')) : '—'}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>`;
+}
+
+/* 🔵 "exportar permite periodo completo": sem o teto de 3 competências */
+async function exportarCliente(g) {
+  const de = document.getElementById('resDe').value, ate = document.getElementById('resAte').value;
+  if (!de || !ate || de > ate) return;
+  const linhas = await lerMeses(g.cnpj, mesesEntre(de, ate));
+  const tab = [['Cliente', 'CNPJ/CPF', 'Competência'].concat(COLUNAS_RESUMO.map(([, r]) => r))].concat(
+    linhas.map(({ mes, t }) => [String(g.nome || '').trim(), g.cnpj, mes].concat(COLUNAS_RESUMO.map(([k]) => t ? (t[k] ?? '') : ''))));
+  const csv = '﻿' + tab.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'contas_receber_' + g.cnpj + '_' + de + '_a_' + ate + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function verEspelho() {
+  document.querySelector('.grd-mais').open = false;
+  document.getElementById('dlgEspelho').showModal();
 }
 
 async function carregarPrefatura() {
@@ -604,149 +637,15 @@ async function atualizarEspelho() {
     }
     await carregarEspelho();
     await carregarPrefatura();
-    await carregarSemear();
   } catch (e) {
     if (m) { m.textContent = 'Não deu para atualizar: ' + e.message; m.className = 'msg msg-erro'; }
     await carregarEspelho();
   }
 }
 
-// ── F4: semear preço do faturado ──────────────────────────────────────────
-let semeaduraAtual = null;
-async function carregarSemear() {
-  const p = new URLSearchParams();
-  const c = comp(); if (c) p.set('competencia', c);
-  try {
-    const r = await fetch('/painel/api/car/semear?' + p.toString(), { headers: auth() });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    semeaduraAtual = d;
-    pintarSemear(d);
-  } catch (e) {
-    document.getElementById('cardSemear').innerHTML =
-      `<div class="nota">Não deu para ler as propostas: ${esc(e.message)}</div>`;
-  }
-}
-
-function pintarSemear(d) {
-  const t = d.totais || {};
-  if (!t.propostas && !t.conflitos && !t.sem_termo) {
-    document.getElementById('cardSemear').innerHTML =
-      `<div class="nota">Nenhuma proposta de preço em ${esc(d.competencia)}. O espelho precisa estar
-       lido e o contrato ainda sem preço.</div>`;
-    return;
-  }
-  const linhas = (d.propostas || []).slice(0, 100).map(p => `<tr>
-    <td><input type="checkbox" class="semear-item" value="${p.termo_id}" checked></td>
-    <td><strong>${esc(p.numero || '—')}</strong><div class="nota">${esc(p.empresa || '')}</div></td>
-    <td>${esc(p.nome || '—')}<div class="nota mono">${esc(p.cnpj || '')}</div></td>
-    <td class="num"><strong>R$ ${esc(p.valor)}</strong></td>
-    <td class="nota">${esc(p.documento)}</td>
-    <td><button class="btn btn-mini" onclick="semear([${p.termo_id}])">Adotar</button></td>
-  </tr>`).join('');
-  document.getElementById('cardSemear').innerHTML = `
-    <div class="nota">O Harmonit cobra estes valores em ${esc(d.competencia)} e a CAR ainda não tem preço
-      nestes contratos. <strong>Adotar</strong> grava um <code>PRECO</code> com o seu nome, o motivo e o
-      lançamento financeiro como documento — o valor vem do espelho, nunca da tela.</div>
-    <div class="linha" style="margin:10px 0">
-      <div><button class="btn btn-primary" onclick="semear(null)">
-        <i class="bi bi-tags"></i> Adotar as ${t.propostas} propostas</button></div>
-      <div><button class="btn btn-linha" onclick="semear(marcados())">
-        <i class="bi bi-check2-square"></i> Adotar os marcados</button></div>
-    </div>
-    <div id="msgSemear" class="msg"></div>
-    ${t.propostas ? `<table>
-      <thead><tr><th></th><th>Termo</th><th>Cliente</th><th class="num">Valor no Harmonit</th>
-        <th>Documento</th><th></th></tr></thead>
-      <tbody>${linhas}</tbody></table>
-      ${t.propostas > 100 ? `<div class="nota" style="padding:10px 12px">Mostrando 100 de ${t.propostas};
-        “Adotar as ${t.propostas}” pega todas.</div>` : ''}` : ''}
-    ${t.conflitos ? `<div class="aviso-item"><strong>${t.conflitos} contrato(s) pedem decisão, não cópia</strong>
-      — já têm preço vigente, ou o Harmonit cobra dois valores diferentes no mesmo mês. Eles
-      <strong>não entram no lote</strong>: o primeiro é
-      ${esc((d.conflitos[0].numero || '') + ' — ' + (d.conflitos[0].motivo || ''))}.</div>` : ''}
-    ${t.sem_termo ? `<div class="aviso-item">${t.sem_termo} lançamento(s) de mensalidade citam contrato que esta
-      base não conhece para aquele cliente — aparecem no espelho, não somem.</div>` : ''}`;
-}
-
-function marcados() {
-  return Array.from(document.querySelectorAll('.semear-item:checked'))
-    .map(c => Number(c.value));
-}
-
-async function semear(termos) {
-  const m = document.getElementById('msgSemear');
-  const quantos = termos === null ? ((semeaduraAtual || {}).totais || {}).propostas : termos.length;
-  if (termos !== null && !termos.length) {
-    if (m) { m.textContent = 'Marque pelo menos um contrato.'; m.className = 'msg msg-erro'; }
-    return;
-  }
-  // 🚨 PERGUNTA ANTES, porque isto grava dinheiro em lote e o autor é quem
-  // clica. Desfazer existe (ANULA), mas o histórico guarda as duas linhas.
-  if (!confirm(`Lançar preço em ${quantos} contrato(s) na competência ` +
-               `${(semeaduraAtual || {}).competencia}, com você como autor?`)) return;
-  if (m) { m.textContent = 'Lançando…'; m.className = 'msg'; }
-  try {
-    const corpo = { competencia: (semeaduraAtual || {}).competencia };
-    if (termos !== null) corpo.termos = termos;
-    const r = await fetch('/painel/api/car/semear',
-      { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' },
-        body: JSON.stringify(corpo) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    if (m) {
-      m.textContent = `${d.lancados} preço(s) lançado(s)` +
-        (d.repetidos ? ` · ${d.repetidos} já existiam` : '') +
-        (d.recusados && d.recusados.length ? ` · ${d.recusados.length} recusado(s)` : '');
-      m.className = 'msg msg-ok';
-    }
-    await carregarSemear();
-    await carregarPrefatura();
-    await carregarGrid();
-    await carregarFila();
-  } catch (e) {
-    if (m) { m.textContent = 'Não deu para lançar: ' + e.message; m.className = 'msg msg-erro'; }
-  }
-}
-
 function recarregarTudo() {
   carregarPrefatura(); carregarGrid(); carregarFila();
-  carregarEspelho(); carregarSemear();
-}
-
-// ── Busca ampla: responde SEMPRE dizendo por onde achou ────────────────────
-async function buscarAmplo() {
-  const q = (document.getElementById('buscaAmpla').value || '').trim();
-  const alvo = document.getElementById('respostaBusca');
-  if (!q) { alvo.textContent = ''; return; }
-  alvo.textContent = 'Procurando…';
-  try {
-    const r = await fetch('/painel/api/car/busca?q=' + encodeURIComponent(q), { headers: auth() });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
-    let txt = `<strong>${d.achou_por ? 'Achou por ' + esc(d.achou_por) : 'Não achei'}</strong> — ${esc(d.como || '')}`;
-    if (d.cnpjs && d.cnpjs.length) {
-      txt += `<br>${d.cnpjs.length} cliente(s): ` + d.cnpjs.slice(0, 20).map(x =>
-        `<a href="#" onclick="verCliente('${esc(x)}');return false">${esc(x)}</a>`).join(' · ');
-    }
-    if (d.termos && d.termos.length) {
-      txt += `<br>${d.termos.length} termo(s): ` + d.termos.slice(0, 20).map(t =>
-        `<a href="#" onclick="abrirContrato(${t.id || t.termo_id});return false">${esc(t.numero || t.id)}</a>`).join(' · ');
-    }
-    // ⚠️ A IDADE DO CACHE DA WESO VAI PARA A TELA quando a busca passou por ele:
-    // série de rastreador achada num cache de ontem é outra resposta.
-    if (d.cache) txt += `<br><span class="nota">Cache da WESO: ${esc(d.cache.atualizado_em || '—')}</span>`;
-    alvo.innerHTML = txt;
-  } catch (e) {
-    alvo.textContent = 'Erro: ' + e.message;
-  }
-}
-
-function verCliente(cnpj) {
-  document.getElementById('busca').value = cnpj;
-  filtroDivergencia = false;
-  document.getElementById('filtroSituacao').value = '';
-  carregarGrid();
+  carregarEspelho();
 }
 
 // ── A gaveta do contrato: as linhas do mês E a linha do tempo do preço ─────
@@ -961,11 +860,8 @@ async function rodarLote() {
 function urlComFiltro(base) {
   const p = new URLSearchParams();
   const c = comp(); if (c) p.set('competencia', c);
-  const q = (document.getElementById('busca').value || '').trim();
-  if (q) p.set('q', q);
-  const sit = document.getElementById('filtroSituacao').value;
-  if (sit) p.set('situacao', sit);
-  if (filtroDivergencia) p.set('divergencia', 'true');
+  if (grade.busca()) p.set('q', grade.busca());
+  if (grade.filtrosAplicados().divergencia) p.set('divergencia', 'true');
   return base + '?' + p.toString();
 }
 
