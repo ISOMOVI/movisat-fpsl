@@ -296,11 +296,11 @@ def teste_as_dezessete_situacoes_batem_com_as_do_movizap():
     """🚨 ESTA LISTA É CÓPIA, e a fonte é o `movizap/paineis.py`. A trava
     existe para a cópia não apodrecer calada: se divergirem, `tem_coluna` fica
     errado deste lado."""
-    assert len(os_ponte._SITUACOES_DO_PAINEL) == 17
+    assert len(os_ponte._SITUACOES_DO_PAINEL) == 16  # 09/12: a 38 saiu
     ids = [sid for sid, _ in os_ponte._SITUACOES_DO_PAINEL]
-    assert len(set(ids)) == 17
+    assert len(set(ids)) == 16
     # A primeira é a que toda OS de chamado recebe.
-    assert ids[0] == 38
+    assert ids[0] == 16487
     # 🚨 A 15694 é a PORTA DO PAINEL FINANCEIRO DO FPSL -- o id não pode
     # mudar, só o nome.
     assert 15694 in ids

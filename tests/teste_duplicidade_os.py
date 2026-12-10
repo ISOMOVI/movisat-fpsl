@@ -63,7 +63,11 @@ def rodar(c):
 
 def corpo(lote, termo="T-9999", perfil="aditivo", **kw):
     return oos.MontarInput(perfil=perfil, cliente_id=1, lote=lote, termo=termo,
-                           produto_servico_id=6966, confirmar=True,
+                           # 09/12: o servico REAL do perfil (aditivo = 141363); com
+                           # o servico amarrado, 6966 num aditivo e recusado antes
+                           # de chegar a trava de duplicidade que este teste prende.
+                           produto_servico_id=cfg.SERVICOS_DO_PERFIL.get(perfil, (6966,))[0],
+                           confirmar=True,
                            placas=[oos.PlacaOS(placa="TST 0E55")], **kw)
 
 

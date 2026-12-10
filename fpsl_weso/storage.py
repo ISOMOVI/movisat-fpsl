@@ -432,6 +432,14 @@ def init_db():
         pagamento_tabelas.criar(conn)
         pagamento_tabelas.migrar(conn)
 
+        # 🆕 09/12 (E6/E7, dele: *"Hoje, com padrão meu"*): as Regras de
+        # Cobrança (`cobranca_regra`, 5 padrão DESLIGADAS, nada dispara) e os
+        # Gastos (`gasto`, valor em CENTAVOS inteiros). Mesmo molde dos blocos
+        # de cima: a DDL mora em `painel/cobranca_gastos_tabelas.py`.
+        from .painel import cobranca_gastos_tabelas
+        cobranca_gastos_tabelas.criar(conn)
+        cobranca_gastos_tabelas.migrar(conn)
+
         # 🆕 21/10: o NOME de cada tipo de OS, para o cabecalho da mensagem do
         # agendamento (ponta 1 do plano). A rotina `sync_tipos_os` a preenche
         # 1x/dia. 🚨 DICIONARIO, NAO AUTORIDADE: 173 das 547 OS tem `tipo`

@@ -69,7 +69,6 @@ TETOS = {
     "contratos.html": 0,
     "demandas.html": 0,
     # 08/12: padrão novo, sem prosa (216 -> 0).
-    "fechamento_tecnicos.html": 0,
     "gerar_os.html": 0,
     "harmonit_historico.html": 198,
     "login.html": 37,

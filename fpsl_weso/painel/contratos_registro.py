@@ -29,6 +29,7 @@ from pathlib import Path
 from .. import storage
 from . import contratos_eventos as motor
 from . import contratos_tabelas
+from . import carteira_inventario as inventario
 
 def pasta_pdf() -> Path:
     """Onde o PDF assinado é guardado. **Resolvida na hora, nunca no import.**
@@ -259,6 +260,8 @@ def anexar_assinado(conn, termo_id: int, cnpj: str, lido: dict, *, assinado_em: 
                                 ((lido.get("valores") or {}).get("por_placa") or {}))
 
     recalcular(conn, cnpj)
+    # 🆕 09/12: o inventário de cobrança se faz com a movimentação.
+    inventario.aplicar_com_registro(conn, termo_id, enviado_por)
     return {"termo_id": termo_id, "numero": numero, "empresa": empresa,
             "valores": valores,
             "ja_estava_assinado": bool(ja_assinado), "eventos_novos": novos,
@@ -445,6 +448,7 @@ def confirmar_saida(conn, termo_id: int, placa: str, por: str) -> dict:
                 WHERE id = ?""", (conhecidas[chave], por, termo_id))
 
     situacoes = recalcular(conn, cnpj)
+    inventario.aplicar_com_registro(conn, termo_id, por)   # 🆕 09/12
     return {"termo_id": termo_id, "numero": numero, "saiu": conhecidas[chave],
             "sustentadas": motor.ativas(situacoes)}
 
@@ -683,6 +687,9 @@ async def gravar_termo(cnpj: str, lido: dict, **kw) -> dict:
     def _grava(conn):
         tid = gravar(conn, cnpj, lido, hash_arquivo=h, arquivo=destino or nome, **kw)
         recalcular(conn, cnpj)
+        # 🆕 09/12: o inventário de cobrança se faz com a movimentação. Falha
+        # aqui fica registrada (`carteira_inventario_falha`) e não derruba o termo.
+        inventario.aplicar_com_registro(conn, tid, kw.get("enviado_por") or "?")
         return tid
 
     termo_id = await _exec(_grava)

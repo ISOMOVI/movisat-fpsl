@@ -261,14 +261,16 @@ async def rotas():
            velho["resumo"]["veiculos"] >= 1 and "novo_contrato" not in velho["itens"][0])
 
     ids = [p["id"] for p in (await R.listar_perfis(None))["perfis"]]
-    checar("/perfis oferece os 12", len(ids) == 12 and PERFIL in ids, ids)
+    # 09/12: contava 12 fixo e estava vermelho desde que Venda e ressarcimentos
+    # entraram (script fora do pytest, ninguem viu). Conta contra a fonte.
+    checar("/perfis oferece todos os ativos", len(ids) == len(cfg.ativos()) and PERFIL in ids, ids)
     cfg.PERFIS["transferencia_antigo_titular"]["ativo"] = False
     try:
         ids = [p["id"] for p in (await R.listar_perfis(None))["perfis"]]
     finally:
         del cfg.PERFIS["transferencia_antigo_titular"]["ativo"]
     checar("`ativo: False` tira da escolha e só isso",
-           "transferencia_antigo_titular" not in ids and len(ids) == 11
+           "transferencia_antigo_titular" not in ids and len(ids) == len(cfg.ativos()) - 1
            and "transferencia_antigo_titular" in cfg.PERFIS)
 
     # A tela de Vínculos escolhe perfil numa lista das telas VELHAS; o termo

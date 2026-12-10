@@ -12,12 +12,14 @@ from fpsl_weso.client import start_client, stop_client
 from fpsl_weso.harmonit_client import start_harmonit_client, stop_harmonit_client
 from fpsl_weso.datascope_client import start_datascope_client, stop_datascope_client
 from fpsl_weso.routers import clientes, simcards, rastreadores, veiculos, admin
-from fpsl_weso.routers import os_ponte, pagamento_ponte
+from fpsl_weso.routers import os_ponte, pagamento_ponte, cadastro_ponte
 from fpsl_weso.painel.routers import login_router, os_router as painel_os_router
 from fpsl_weso.painel.routers import harmonit_hist_router as painel_harmonit_hist_router
 from fpsl_weso.painel.routers import usuarios_router as painel_usuarios_router
 from fpsl_weso.painel.routers import os_scan_router as painel_os_scan_router
 from fpsl_weso.painel import operacoes_rotina as painel_operacoes_rotina
+from fpsl_weso.painel import retirada_weso as painel_retirada_weso
+from fpsl_weso.painel.routers import retirada_router as painel_retirada_router
 # painel_clientes_router e painel_placas_router saíram no expurgo F7 (02/10).
 # Aba Operações (OPR_1.1) — router próprio, sem depender dos dois que
 # vão ser desmontados. Ver docs/fpsl/28_Operacoes.md.
@@ -32,13 +34,16 @@ from fpsl_weso.services.conferencia_fechamento import loop_conferencia_fechament
 from fpsl_weso.services.contratos_auditoria import loop_contratos_auditoria
 from fpsl_weso.services.sync_tecnicos import loop_sync_tecnicos
 from fpsl_weso.services.sync_tipos_os import loop_sync_tipos_os
-from fpsl_weso.services.fechamento import loop_atualizar_cartoes
 from fpsl_weso.services.sync_faturado import loop_sync_faturado
-from fpsl_weso.painel.routers import fechamento_router as painel_fechamento_router
 from fpsl_weso.painel.routers import conferencia_fechamento_router as painel_conferencia_fechamento_router
 from fpsl_weso.painel.routers import contratos_router as painel_contratos_router
 from fpsl_weso.painel.routers import car_router as painel_car_router
 from fpsl_weso.painel.routers import receita_router as painel_receita_router
+from fpsl_weso.painel.routers import cobranca_regras_router as painel_cobranca_regras_router
+from fpsl_weso.painel.routers import gastos_router as painel_gastos_router
+# 🆕 09/12: o Estoque (telas no MoviZap, EST_1.x). Doc: docs/fpsl/36_Estoque.md
+from fpsl_weso.painel.routers import estoque_router as painel_estoque_router
+from fpsl_weso.painel.estoque import loop_espelho as loop_espelho_estoque
 from fpsl_weso.painel.routers import cadastros_router as painel_cadastros_router
 from fpsl_weso import storage
 
@@ -167,6 +172,9 @@ async def lifespan(app: FastAPI):
     # que a etapa 4 deixou pendente. Ela LE o que o varredor
     # acima ja guardou -- por isso entra depois dele.
     asyncio.create_task(painel_operacoes_rotina.loop_rotina())
+    # 🆕 09/12 (E1): OS de retirada finalizada -> rastreador ao estoque na WESO.
+    # Interruptor `retirada_weso_ativa` nasce DESLIGADO (só simula).
+    asyncio.create_task(painel_retirada_weso.loop_retirada())
     # Conferência de Fechamento (Painel Financeiro, 29/09): também lê o que
     # o varredor de OS guardou, então entra depois dele também.
     asyncio.create_task(loop_conferencia_fechamento())
@@ -183,12 +191,15 @@ async def lifespan(app: FastAPI):
     # operação, e consultar o Harmonit por mensagem poria a tela do operador
     # na frente de uma rota lenta.
     asyncio.create_task(loop_sync_tipos_os())
-    asyncio.create_task(loop_atualizar_cartoes())
+    # ⛔ 09/12: `loop_atualizar_cartoes` saiu com a FIN_2.1 (extinta).
     # 🆕 30/10, bloco F1 da `CAR_1.1`: o espelho do que o Harmonit JÁ fatura.
     # 🚨 NASCE DESLIGADO (`faturado_sync_ativa`), com interruptor e botão na
     # própria tela de Contas a Receber. É o 10º laço, e só faz `GET` -- a API
     # financeira do Harmonit é 100% leitura.
     asyncio.create_task(loop_sync_faturado())
+    # 🆕 09/12: espelho do estoque do Harmonit (SÓ LEITURA, 1×/dia). Nasce
+    # DESLIGADO (`estoque_config.espelho_ativo`); o laço relê a cada volta.
+    asyncio.create_task(loop_espelho_estoque())
     yield
     await stop_datascope_client()
     await stop_harmonit_client()
@@ -259,6 +270,8 @@ app.include_router(os_ponte.router)
 # tabelas da frente. 🔵 *"É possível fazer tudo no FPSL com as rotas e
 # etc, mas o painel é aqui."*
 app.include_router(pagamento_ponte.router)
+# 09/12: a mescla do Cadastro -- o MoviZap le as entidades (so leitura).
+app.include_router(cadastro_ponte.router)
 app.include_router(admin.router)
 app.include_router(login_router.router)
 app.include_router(painel_os_router.router)
@@ -268,7 +281,8 @@ app.include_router(painel_os_scan_router.router)
 app.include_router(painel_operacoes_router.router)
 app.include_router(demandas_router.router)
 app.include_router(painel_conferencia_fechamento_router.router)
-app.include_router(painel_fechamento_router.router)
+app.include_router(painel_retirada_router.router)  # 🆕 09/12, E1
+# ⛔ 09/12: o roteador `/painel/api/fechamento` saiu com a FIN_2.1 (extinta).
 app.include_router(painel_contratos_router.router)
 app.include_router(painel_car_router.router)
 # 🆕 03/12: o modulo Cadastros. 🚨 AQUI MORA A PRIMEIRA ESCRITA DO FPSL NO
@@ -283,6 +297,11 @@ app.include_router(painel_cadastros_router.router)
 # inadimplencia sao poderes diferentes.
 app.include_router(painel_receita_router.router)
 app.include_router(painel_receita_router.router_cobranca)
+# 🆕 09/12 (E6/E7): Regras de Cobrança e Gastos -- telas COB_2.1 e FIN_3.1
+# no MoviZap, pela ponte. As regras GUARDAM, não disparam.
+app.include_router(painel_cobranca_regras_router.router)
+app.include_router(painel_gastos_router.router)
+app.include_router(painel_estoque_router.router)
 
 app.mount("/painel/static", StaticFiles(directory="frontend"), name="painel_static")
 
@@ -356,10 +375,7 @@ async def painel_conferencia_fechamento_page():
     return FileResponse("frontend/conferencia_fechamento.html")
 
 
-# -- Fechamento de Contas dos Tecnicos (06/10) --------------------------------
-@app.get("/painel/fechamento-tecnicos")
-async def painel_fechamento_tecnicos_page():
-    return FileResponse("frontend/fechamento_tecnicos.html")
+# ⛔ 09/12: a página `/painel/fechamento-tecnicos` (FIN_2.1) foi extinta.
 
 
 # -- Cadastros (CAD_2.1 a CAD_2.4, 03/12) -------------------------------------

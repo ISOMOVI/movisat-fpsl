@@ -109,6 +109,9 @@ async def listar_perfis(_=Depends(requer_aba("operacoes"))):
                 # (`descricao_titularidade`). É por isto que a etapa 1 mostra
                 # o número, ou pede quando o termo não traz.
                 "pede_relacionado": p.get("titularidade") in ("novo", "antigo"),
+                # 🆕 09/12: o serviço do cabeçalho AMARRADO (o 1º é o padrão).
+                # Lista vazia = o perfil escolhe livre (Venda: vem do termo).
+                "servicos": cfg.servicos_do_perfil(nome),
             }
             for nome, p in cfg.PERFIS.items() if nome in cfg.ativos()
         ]
@@ -748,6 +751,15 @@ async def criar_uma_placa(body: PlacaInput,
     texto = (regra_placa.formatar(body.placa) or body.placa or "").strip()
     if not texto:
         raise HTTPException(400, "Placa vazia.")
+    # 🔵 09/12 (P6), dele: *"não tentar cadastrar se tiver mais do que os 50,
+    # evitando a chamada e o retorno com erro"*. A WESO não grava descrição de
+    # veículo acima de 50 caracteres; a tela mostra a contagem e não envia, e
+    # isto aqui é a mesma regra para quem chamar a rota sem a tela.
+    if len((body.descricao or "").strip()) > cfg.LIMITE_DESCRICAO_VEICULO:
+        raise HTTPException(
+            422, f"A descrição do veículo tem {len(body.descricao.strip())} "
+                 f"caracteres; a WESO aceita até {cfg.LIMITE_DESCRICAO_VEICULO}. "
+                 "Apague o excedente e tente de novo.")
     # 🚨 O RECIPIENTE NÃO SE FORMATA. `TST0A11-MANUT` não é placa convencional
     # e ganhar espaço quebraria a chave que a geração de OS procura.
     if body.recipiente:
@@ -1328,7 +1340,11 @@ def _montar_tudo(body: "oos.MontarInput", pre: dict) -> list[dict]:
     # 🚨 DEPOIS DO CABEÇALHO, que é quem fecha o `tipo_id`, e DENTRO da
     # montagem, que a prévia e a gravação dividem (o selo "comodato" aparece na
     # prévia: regra só na gravação faria a tela mentir).
-    return retirada.aplicar(operacoes)
+    operacoes = retirada.aplicar(operacoes)
+    # 🆕 09/12 (P3): a OP de rescisão com aviso leva a data de previsão
+    # (geração + dias concedidos − 1). Aqui, e não só na gravação: a prévia
+    # mostra a mesma data que será gravada.
+    return oos.aplicar_previsao_da_rescisao(operacoes, pre["resolvidos"])
 
 
 async def _estado_das_placas(body: "oos.MontarInput", ctx: dict) -> list[dict]:
@@ -1442,11 +1458,14 @@ async def previa_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
     pre = await _preparar(body)
     estado = await _estado_das_placas(body, pre["ctx"])
     operacoes = _montar_tudo(body, pre)
+    # 🆕 09/12: o serviço do cabeçalho que a geração vai RECUSAR aparece já na
+    # prévia, com o mesmo texto -- a operadora corrige antes de clicar em gerar.
+    recusa = cfg.recusa_de_servico(body.perfil, body.produto_servico_id)
     return {
         "perfil": body.perfil, "label": pre["perfil"]["label"],
         "operacoes": operacoes,
         "placas": estado,
-        "avisos": pre["avisos"],
+        "avisos": ([recusa] if recusa else []) + pre["avisos"],
         # ⚠️ VÍNCULO PENDENTE NÃO É AVISO, É BLOQUEIO: item do termo sem vínculo
         # viraria OS sem o item, em silêncio.
         "pendentes": pre["pendentes"],
@@ -1458,10 +1477,12 @@ async def previa_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
         # ⚠️ A PRÉVIA MOSTRA O MESMO TEXTO QUE SERÁ GRAVADO. Se ela rederivasse
         # o contexto de outro jeito, a pessoa conferiria uma coisa e o Harmonit
         # receberia outra -- prévia que diverge da gravação é pior que não ter.
+        # 🔵 09/12 (P4): a Solução Técnica NÃO leva mais os passos do
+        # checklist -- o checklist vive no card (MoviZap). Fica contexto + OBS.
         "solucao_tecnica_preview": oos.formatar_solucao_tecnica(
             oos.contexto_da_os(body.solucao_tecnica, pre["resolvidos"]),
-            body.observacao, pre["perfil"].get("checklist", "")),
-        "pode_gerar": not pre["pendentes"],
+            body.observacao, ""),
+        "pode_gerar": not pre["pendentes"] and not recusa,
         # 🆕 23/09 (N1): o que este termo já gerou noutro lote. Com `trava`,
         # a tela exige a confirmação e o `/os/gerar` recusa sem ela.
         "ja_gerado": await _ja_gerado(body, pre["perfil"]),
@@ -1483,6 +1504,10 @@ async def _criar_uma_os(op: dict, solucao: str,
         "prioridadeId": op["prioridade_id"],
         "descricaoDetalhada": op["descricao"], "solucaoTecnica": solucao,
     }
+    # 🆕 09/12 (P3): só a OP de rescisão com aviso traz a previsão; sem ela o
+    # campo não vai e o Harmonit põe a data de criação, como sempre.
+    if op.get("data_previsao"):
+        payload["dataPrevisaoEntrega"] = op["data_previsao"]
     try:
         r = await harmonit_post("/OrdemServico/SalvarOrdemServico", payload)
     except HTTPException as exc:
@@ -1563,6 +1588,13 @@ async def gerar_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
                 "comece uma rodada nova.")
 
     pre = await _preparar(body)
+    # 🆕 09/12: SEM SERVIÇO VÁLIDO NO CABEÇALHO, NADA É CRIADO. O termo 8973
+    # (08/12) saiu com `produto_servico_id: 0`: o Harmonit recusou a OP e a
+    # FINANCEIRA nasceu sozinha, porque a geração cria a FIN mesmo com todas as
+    # OP falhas. A recusa vem ANTES da primeira escrita -- nenhuma OS sai.
+    recusa = cfg.recusa_de_servico(body.perfil, body.produto_servico_id)
+    if recusa:
+        raise HTTPException(422, recusa)
     # ⚠️ PENDENTE BLOQUEIA. Item do termo sem vínculo sairia da OS em silêncio,
     # e OS incompleta ninguém percebe até a cobrança não bater.
     if pre["pendentes"]:
@@ -1580,6 +1612,12 @@ async def gerar_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
         raise HTTPException(409,
             f"O termo {dup['termo']} já gerou {len(dup['existentes'])} OS que "
             f"ainda existem ({nums}). Para gerar de novo, confirme na prévia.")
+    # 🆕 09/12: "só as operacionais" é para o termo que JÁ gerou a financeira
+    # (o retroativo do 8973). Em termo novo, seria OP sem FIN.
+    if body.so_operacionais and not (dup and dup["trava"]):
+        raise HTTPException(422,
+            "\"Gerar só as operacionais\" vale apenas para termo que já gerou OS "
+            "antes -- num termo novo a financeira ficaria de fora.")
 
     if body.lote:
         _gerando.add(body.lote)
@@ -1602,11 +1640,13 @@ async def _gravar_as_os(body: "oos.MontarInput", pre: dict) -> dict:
     # cobrança ser conferível placa a placa.
     operacionais = [o for o in operacoes if not o.get("eh_financeira")]
     financeiras = [o for o in operacoes if o.get("eh_financeira")]
+    if body.so_operacionais:
+        financeiras = []  # 09/12: a FIN deste termo já existe (ver `gerar_os`)
 
     criadas, numeros = [], []
     for op in operacionais:
-        solucao = oos.formatar_solucao_tecnica(
-            contexto_base, obs_base, op.get("checklist", ""))
+        # 🔵 09/12 (P4): sem os passos do checklist (ver a prévia).
+        solucao = oos.formatar_solucao_tecnica(contexto_base, obs_base, "")
         resultado, numero = await _criar_uma_os(op, solucao, numero_na_desc)
         criadas.append(resultado)
         if numero:

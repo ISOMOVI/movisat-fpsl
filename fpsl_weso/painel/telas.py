@@ -212,19 +212,9 @@ TELAS = [
         "permissao": "financeiro",
         "fase": 1,
     },
-    # 🆕 FIN_2.1 (06/10). Fechamento de Contas dos Tecnicos -- apura valores
-    # a pagar com base nas OS finalizadas e conferidas pela E1-E3 acima.
-    # Mesma permissao `financeiro`: quem confere tambem fecha.
-    {
-        "codigo": "FIN_2.1",
-        "modulo": "Financeiro", "ordem": 8,
-        "titulo": "Fechamento Tecnicos",
-        "rota": "/painel/fechamento-tecnicos",
-        "icone": "bi-wallet2",
-        "descricao": "Apuracao de pagamento dos tecnicos por periodo.",
-        "permissao": "financeiro",
-        "fase": 1,
-    },
+    # ⛔ FIN_2.1 (Fechamento Tecnicos, 06/10) EXTINTA em 09/12 por decisão
+    # dele: *"pode extinguir pois foi substituida pela aba do painel
+    # financeiro no movizap"* (PNL_1.6). Ver CODIGOS_APOSENTADOS.
     # ---- CTR: contratos ----
     # 🆕 CTR_1.1 (13/10). O termo ASSINADO sobe aqui, vira evento por placa, e
     # a situação de cada placa passa a ser consulta em vez de reconstrução à
@@ -568,7 +558,11 @@ def ordenadas() -> list[dict]:
 #   permissões `gerar_os`/`cadastro_placas`. As páginas de Gerar OS e Cadastro
 #   de Placas seguem respondendo por URL enquanto os testes-espelho da Operações
 #   lerem o HTML delas; o Histórico de Placas foi removido inteiro.
-CODIGOS_APOSENTADOS = {"PLC_1.1", "OFC_1.1", "CAD_1.1", "OSG_1.1", "CAD_1.2"}
+#   FIN_2.1  Fechamento Tecnicos. Extinta em 09/12 (decisão dele): o
+#            pagamento dos técnicos mora no painel do MoviZap (PNL_1.6). As
+#            tabelas `fechamento_cartoes`/`fechamento_os` ficam como histórico.
+CODIGOS_APOSENTADOS = {"PLC_1.1", "OFC_1.1", "CAD_1.1", "OSG_1.1", "CAD_1.2",
+                       "FIN_2.1"}
 
 CODIGOS_VALIDOS = {t["codigo"] for t in TELAS}
 # `None` (as públicas) não é permissão e não entra.

@@ -210,7 +210,11 @@ def criar(conn) -> None:
             situacao      TEXT    NOT NULL,
             fonte         TEXT    NOT NULL,
             por           TEXT    NOT NULL,
-            criado_em     TEXT    NOT NULL
+            criado_em     TEXT    NOT NULL,
+            -- 🆕 09/12 (inventário): rescisão com aviso prévio cobra até aqui.
+            encerra_em    TEXT,
+            -- 🆕 09/12 (pareamento): a placa do contrato que herdou esta linha.
+            pareada_placa TEXT
         )
     """)
     conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_carteira_placa_chave
@@ -251,7 +255,19 @@ def criar(conn) -> None:
             por           TEXT    NOT NULL,
             criado_em     TEXT    NOT NULL,
             -- Qual linha DESTA tabela esta anula. Corrigir sem apagar.
-            anula_id      INTEGER
+            anula_id      INTEGER,
+            -- 🆕 09/12: o termo que moveu esta linha (idempotência do inventário).
+            termo_id      INTEGER
+        )
+    """)
+    # 🆕 09/12: falha do inventário ao gravar termo -- registrada, nunca calada.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS carteira_inventario_falha (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            termo_id   INTEGER,
+            cnpj       TEXT,
+            erro       TEXT NOT NULL,
+            criado_em  TEXT NOT NULL
         )
     """)
     conn.execute("""CREATE INDEX IF NOT EXISTS idx_carteira_ficha_contrato
@@ -327,9 +343,15 @@ def migrar(conn) -> list:
     """
     feitas: list = []
     tabelas = _tabelas(conn)
-    # Molde para a primeira coluna nova:
-    #   if "carteira_placa" in tabelas and "x" not in _colunas(conn, "carteira_placa"):
-    #       conn.execute("ALTER TABLE carteira_placa ADD COLUMN x TEXT")
-    #       feitas.append("carteira_placa.x")
-    del tabelas
+    # 🆕 09/12 (inventário de cobrança e pareamento).
+    for tabela, coluna, tipo in (("carteira_placa", "encerra_em", "TEXT"),
+                                 ("carteira_placa", "pareada_placa", "TEXT"),
+                                 ("carteira_ficha", "termo_id", "INTEGER")):
+        if tabela in tabelas and coluna not in _colunas(conn, tabela):
+            conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}")
+            feitas.append(f"{tabela}.{coluna}")
+    if "carteira_ficha" in tabelas:
+        conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_carteira_ficha_termo
+                          ON carteira_ficha(termo_id, cnpj, placa_chave, acao)
+                       WHERE termo_id IS NOT NULL AND anula_id IS NULL""")
     return feitas

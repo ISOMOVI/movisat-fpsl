@@ -117,8 +117,8 @@
     </div>
 
     <div class="card">
-      <h2>1 · Quanto foi cobrado, quanto entrou</h2>
-      <div id="macro1" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-top:12px"></div>
+      <h2>Quanto foi cobrado, quanto entrou</h2>
+      <div id="macro1" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-top:12px"></div>
       <div class="msg" id="msg"></div>
     </div>
 
@@ -128,7 +128,7 @@
       <div class="vazio">Carregando…</div>
     </div>
 
-    <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px">
       <div class="card" id="macro3"></div>
       <div class="card" id="macro4"></div>
     </div>
@@ -189,30 +189,29 @@ function pintar(d) {
   }).join('');
 
   document.getElementById('macro2').innerHTML =
-    '<div style="padding:16px 16px 0"><h2>2 · Envelhecimento do atraso</h2></div>'
-    + '<table><tr><th>Faixa</th><th class="num">Clientes</th><th class="num">Valor</th><th>Estado</th></tr>'
+    '<div style="padding:16px 16px 0"><h2>Envelhecimento do atraso</h2></div>'
+    + '<table><tr><th>Faixa</th><th class="num">Clientes</th><th class="num">Valor</th></tr>'
     + (d.faixas || []).map(function (f) {
         return '<tr><td>' + esc(f.faixa) + '</td>'
           + '<td class="num nota">' + (f.clientes == null ? '—' : f.clientes) + '</td>'
-          + '<td class="num nota">' + (f.valor == null ? '—' : esc(f.valor)) + '</td>'
-          + '<td class="nota">' + (f.clientes == null ? 'sem dado' : '') + '</td></tr>';
+          + '<td class="num nota">' + (f.valor == null ? '—' : esc(f.valor)) + '</td></tr>';
       }).join('') + '</table>';
 
   const dev = d.devedores || [];
-  document.getElementById('macro3').innerHTML = '<h2>3 · Quem deve</h2>'
+  document.getElementById('macro3').innerHTML = '<h2>Quem deve</h2>'
     + (dev.length
        ? '<table><tr><th>Cliente</th><th class="num">Valor</th><th>Desde</th></tr>'
          + dev.map(function (x) {
              return '<tr><td>' + esc(x.cliente) + '</td><td class="num">' + esc(x.valor)
                + '</td><td>' + esc(x.desde) + '</td></tr>';
            }).join('') + '</table>'
-       : '<div class="vazio">Sem dado — espelho desligado</div>');
+       : '<div class="vazio">Sem registros.</div>');
 
   const c = d.contraprova || {};
   const por = c.por_situacao || {};
   document.getElementById('macro4').style.borderColor = 'var(--amber)';
   document.getElementById('macro4').innerHTML =
-    '<h2>4 · O contrato cobra, o termo não sustenta</h2>'
+    '<h2>O contrato cobra, o termo não sustenta</h2>'
     + (c.existe
        ? '<div style="display:flex; align-items:baseline; gap:10px; margin:8px 0 12px">'
          + '<strong style="font-size:1.9rem; color:var(--amber)">' + c.achados + '</strong>'

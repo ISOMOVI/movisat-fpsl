@@ -8,8 +8,11 @@ Daí em diante, gerenciamento é todo pela tela de Usuários do painel.
 Quando o Google OAuth entrar em produção (~20/07), troca por validação de
 token Google + checagem de domínio (só e-mails @movisat.com.br).
 """
+import hmac
 from datetime import datetime, timedelta
-from fastapi import Depends, HTTPException, status
+from urllib.parse import unquote
+
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
 from passlib.context import CryptContext
@@ -20,7 +23,34 @@ from ..config import settings
 
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_HOURS = 8
-bearer = HTTPBearer()
+# ⚠️ `auto_error=False` desde 09/12: a dependência decide entre o token do
+# painel e a identidade da ponte. Sem nenhum dos dois, a resposta continua a
+# de antes (401 "Not authenticated").
+bearer = HTTPBearer(auto_error=False)
+
+
+def _usuario_da_ponte(chave: str, nome_cru: str | None) -> dict:
+    """🆕 09/12: quem chega pela PONTE do MoviZap (telas do Financeiro,
+    Contratual e Cadastro migradas; decisão dele: *"escrita já"*).
+
+    🚨 A chave sozinha não basta: o MoviZap manda o NOME de quem age
+    (`X-Ponte-Usuario`, URL-encoded), e é ele que fica como autor
+    (`login = "movizap:<nome>"`) no que for gravado.
+    🚨 A permissão da TELA é conferida no MoviZap (`requer_tela`); aqui a
+    ponte passa em `requer_aba`, mas NÃO é owner: gestão de usuários do FPSL
+    (`get_owner_painel`) fica fora do alcance dela.
+    """
+    segredo = settings.ponte_fpsl_segredo
+    if not segredo or not hmac.compare_digest(chave or "", segredo):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Chave da ponte inválida")
+    nome = unquote(nome_cru or "").strip()[:80]
+    if not nome:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="A ponte precisa dizer quem age")
+    return {"id": None, "login": f"movizap:{nome}", "nome": nome,
+            "admin": True, "owner": False, "ativo": True, "abas": [],
+            "ponte": True}
 pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
@@ -62,8 +92,18 @@ async def validar_login(login: str, senha: str) -> dict | None:
 
 
 async def get_usuario_painel(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> dict:
+    chave = request.headers.get("x-ponte-key")
+    if chave is not None:
+        return _usuario_da_ponte(chave, request.headers.get("x-ponte-usuario"))
+    if credentials is None:
+        # ⚠️ 401, como o `HTTPBearer()` desta versão do FastAPI respondia
+        # (medido pelos scripts de roteadores em 09/12: 403 aqui foi regressão).
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Not authenticated",
+                            headers={"WWW-Authenticate": "Bearer"})
     try:
         payload = jwt.decode(credentials.credentials, settings.painel_jwt_secret, algorithms=[ALGORITHM])
     except JWTError:
@@ -103,6 +143,8 @@ def requer_aba(*aba_ids: str):
     Basta ter UMA das abas listadas.
     """
     async def _checar(usuario: dict = Depends(get_usuario_painel)) -> dict:
+        if usuario.get("ponte"):
+            return usuario          # 🆕 09/12: a tela é conferida no MoviZap
         if not any(abas_painel.pode_acessar(usuario, a) for a in aba_ids):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

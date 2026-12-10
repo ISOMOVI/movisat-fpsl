@@ -184,9 +184,12 @@
           <div class="campo campo-largo">
             <label for="servicoCampo">Produto/Serviço do cabeçalho</label>
             <div class="campo-com-botao">
+              <!-- 🆕 09/12: o serviço AMARRADO ao perfil (a lista vem de /perfis). -->
+              <select id="servicoLista" style="display:none"
+                      onchange="escolherServicoDaLista()"></select>
               <input type="text" id="servicoCampo" readonly
                      placeholder="Nenhum serviço selecionado">
-              <button class="btn btn-ghost" onclick="abrirModalServico()">Buscar</button>
+              <button class="btn btn-ghost" id="btnBuscarServico" onclick="abrirModalServico()">Buscar</button>
             </div>
           </div>
           <div class="campo">
@@ -235,6 +238,11 @@
           <label class="linha-check">
             <input type="checkbox" id="confirmaDuplicado" onchange="liberarGerar()">
             Sei que já existe e quero gerar de novo
+          </label>
+          <!-- 🆕 09/12: o retroativo do 8973 -- a FIN já existe, falta a OP. -->
+          <label class="linha-check">
+            <input type="checkbox" id="soOperacionais">
+            Gerar só as OS operacionais (a financeira deste termo já existe)
           </label>
         </div>
 
@@ -596,6 +604,7 @@ async function carregarPerfis() {
     perfisCarregados = d.perfis;
     sel.onchange = () => { zerarRodada(); pintarEtapa(1); mostrarPerfil(d.perfis); };
     mostrarPerfil(d.perfis);
+    aplicarServicoDoPerfil();
   } catch (e) {
     msg('msgEtapa1', 'Não consegui carregar os tipos de operação: '
         + escapeHtml(e.message), 'msg-erro');
@@ -658,6 +667,7 @@ function zerarRodada() {
   document.getElementById('servicoCampo').value = '';
   document.getElementById('clienteCampo').value = '';
   document.getElementById('buscaCliente').value = '';
+  aplicarServicoDoPerfil();
 }
 
 /* ── etapa 1: ler o termo ───────────────────────────────────────────────────
@@ -1495,7 +1505,8 @@ function desenharPlacas() {
         ? `<td>${escapeHtml(l.veiculo || '')}</td>
            <td><code>${escapeHtml(l.placa || '')}</code></td>`
         : `<td><input type="text" data-campo="veiculo" data-linha="${n}"
-                      value="${escapeHtml(l.veiculo || '')}"></td>
+                      value="${escapeHtml(l.veiculo || '')}">
+             ${contadorVeiculo(l.veiculo, n)}</td>
            <td><input type="text" data-campo="placa" data-linha="${n}"
                       value="${escapeHtml(l.placa || '')}"></td>`}
       <td>${(l.recipiente || gravada(l)) ? '' :
@@ -1515,6 +1526,23 @@ function inverter(n) {
   [l.veiculo, l.placa] = [l.placa, l.veiculo];
   desenharPlacas();
 }
+
+/* 🆕 09/12 (P6). 🔵 Dele: *"deve exibir no campo de veículos o tanto de
+   caracteres que tem, para que o operador apague o excedente à mão e não tentar
+   cadastrar se tiver mais do que os 50, evitando a chamada e o retorno com
+   erro"*. A WESO não grava descrição acima de 50. */
+const LIMITE_VEICULO = 50;
+function contadorVeiculo(texto, n) {
+  const t = (texto || '').trim().length;
+  const passou = t > LIMITE_VEICULO;
+  return `<small id="cv-${n}" style="display:block;${passou ? 'color:var(--erro,#b42318);font-weight:600' : 'opacity:.7'}">${t}/${LIMITE_VEICULO}${passou ? ` — apague ${t - LIMITE_VEICULO}` : ''}</small>`;
+}
+document.addEventListener('input', (ev) => {
+  const el = ev.target;
+  if (!el.matches || !el.matches('#tabelaPlacas input[data-campo="veiculo"]')) return;
+  const alvo = document.getElementById(`cv-${el.dataset.linha}`);
+  if (alvo) alvo.outerHTML = contadorVeiculo(el.value, el.dataset.linha);
+});
 
 function lerCampos() {
   document.querySelectorAll('#tabelaPlacas input, #tabelaPlacas select').forEach((el) => {
@@ -1539,6 +1567,17 @@ function situacaoHtml(s) {
 async function processarPlacas() {
   lerCampos();
   const p = perfilAtual();
+
+  /* 🆕 09/12 (P6): descrição acima de 50 não sai daqui -- nenhuma chamada. */
+  const longas = linhasPlacas
+    .map((l, n) => ({ n: n + 1, t: (l.veiculo || '').trim().length }))
+    .filter((x) => x.t > LIMITE_VEICULO);
+  if (longas.length) {
+    msg('msgEtapa3', 'A WESO aceita até ' + LIMITE_VEICULO + ' caracteres na descrição do '
+        + 'veículo. Apague o excedente na(s) linha(s): '
+        + longas.map((x) => `${x.n} (${x.t})`).join(', ') + '.', 'msg-erro');
+    return;
+  }
 
   /* 🚨 CONFIRMA SO QUANDO ESCREVE (decisao dele, 21/08: "as duas confirmam").
      O que pesa aqui e que o Harmonit NAO TEM DELETE DE VEICULO -- placa criada
@@ -1745,6 +1784,38 @@ async function carregarApoio() {
    lista mudava sob o dedo de quem estava digitando. */
 let servicoSelecionado = null;
 
+/* 🆕 09/12: O SERVIÇO DO CABEÇALHO É AMARRADO AO PERFIL. 🔵 Dele: *"nenhuma é
+   criada de qualquer jeito, elas vêm do painel que foi validado e amarrado"*.
+   O termo 8973 (08/12) saiu sem serviço -- a busca livre ficou vazia, a tela
+   mandou 0, o Harmonit recusou a OP e a FINANCEIRA nasceu sozinha. Agora o
+   perfil traz a lista (o 1º já escolhido) e a busca livre só aparece no perfil
+   sem lista (a Venda, cujo serviço vem do termo). O servidor recusa o resto. */
+function aplicarServicoDoPerfil() {
+  const lista = perfilAtual().servicos || [];
+  const sel = document.getElementById('servicoLista');
+  const campo = document.getElementById('servicoCampo');
+  const buscar = document.getElementById('btnBuscarServico');
+  if (lista.length) {
+    sel.innerHTML = lista.map((s) =>
+      `<option value="${s.id}">${escapeHtml(s.descricao)} (#${s.id})</option>`).join('');
+    sel.value = String(lista[0].id);
+    servicoSelecionado = lista[0];
+    sel.style.display = '';
+    campo.style.display = 'none';
+    buscar.style.display = 'none';
+  } else {
+    sel.innerHTML = '';
+    sel.style.display = 'none';
+    campo.style.display = '';
+    buscar.style.display = '';
+  }
+}
+
+function escolherServicoDaLista() {
+  const v = document.getElementById('servicoLista').value;
+  servicoSelecionado = (perfilAtual().servicos || []).find((s) => String(s.id) === v) || null;
+}
+
 function abrirModalServico() {
   abrirModal('modalServico');
   buscarServico(document.getElementById('buscaServico').value || '');
@@ -1864,6 +1935,7 @@ function corpoOS(confirmar) {
     })),
     confirmar: !!confirmar,
     confirmar_duplicado: !!(document.getElementById('confirmaDuplicado') || {}).checked,
+    so_operacionais: !!(document.getElementById('soOperacionais') || {}).checked,
   };
 }
 
@@ -2009,6 +2081,7 @@ function desenharDuplicado(j) {
   const trava = !!(j && j.trava);
   wrap.style.display = trava ? 'block' : 'none';
   document.getElementById('confirmaDuplicado').checked = false;
+  document.getElementById('soOperacionais').checked = false;
   if (!trava) return;
   const porRodada = {};
   j.existentes.forEach((e) => {

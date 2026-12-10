@@ -91,8 +91,9 @@ async def main():
         # ⚠️ E A CONTAGEM DE ABAS CONCEDIVEIS NAO MEXEU: as tres pedem
         # `contratos`, que a CTR_1.1 ja pedia. Tela nova nem sempre e permissao
         # nova, e tratar as duas como a mesma coisa foi o X0 de 28/10.
-        checar("owner enxerga as 22 telas do menu",
-               len(me.get("abas", [])) == 22, str(len(me.get("abas", []))))
+        # ⛔ 09/12: 21, e não 22 -- a FIN_2.1 (Fechamento Tecnicos) foi EXTINTA.
+        checar("owner enxerga as 21 telas do menu",
+               len(me.get("abas", [])) == 21, str(len(me.get("abas", []))))
         # 🚨 O MENU SAI AGRUPADO, E O AGRUPAMENTO E O PEDIDO DELE DE 03/12.
         # O `sidebar.js` desenha o titulo quando `a.modulo` muda: se o servidor
         # mandar fora de ordem, o mesmo grupo aparece DUAS vezes na tela, e
@@ -168,8 +169,9 @@ async def main():
         # Sem isto, quem liga `financeiro` lê "Conferência de Fechamento" e não
         # fica sabendo que está dando também a CAR_1.2, que precifica em lote.
         _fin = next((a for a in catalogo if a["id"] == "financeiro"), {})
-        checar("a linha `financeiro` lista as 6 telas",
-               len(_fin.get("telas") or []) == 6,
+        # ⛔ 09/12: 5, e não 6 -- a FIN_2.1 (Fechamento Tecnicos) foi EXTINTA.
+        checar("a linha `financeiro` lista as 5 telas",
+               len(_fin.get("telas") or []) == 5,
                str([t.get("codigo") for t in (_fin.get("telas") or [])]))
         checar("contratos E concedivel (23/10, era so-owner desde 13/10)",
                "contratos" in ids, str(ids))

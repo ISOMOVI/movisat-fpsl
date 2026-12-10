@@ -168,9 +168,12 @@ checar("nenhuma tela ativa e concedivel fica fora do modal", set(), deviam - no_
 checar("e o modal nao inventa tela que nao existe", set(), no_modal - deviam)
 
 # As duas que o defeito escondia, pelo nome, para a regressao doer.
-checar("FIN_2.1 aparece em `financeiro`", True,
+# ⛔ 09/12: a FIN_2.1 foi EXTINTA por ele (substituída pelo painel do MoviZap).
+# A trava agora prova o contrário: ela não volta ao modal e está aposentada.
+checar("FIN_2.1 NÃO aparece mais em `financeiro`", False,
        "FIN_2.1" in {t["codigo"] for l in catalogo if l["id"] == "financeiro"
                      for t in l["telas"]})
+checar("FIN_2.1 está aposentada", True, "FIN_2.1" in telas.CODIGOS_APOSENTADOS)
 checar("HST_4.1 aparece em `operacoes`", True,
        "HST_4.1" in {t["codigo"] for l in catalogo if l["id"] == "operacoes"
                      for t in l["telas"]})

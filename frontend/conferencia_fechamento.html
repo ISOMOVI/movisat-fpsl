@@ -97,21 +97,15 @@
 
     <div id="msg" class="msg"></div>
 
-    <div class="card">
-      <div style="overflow-x:auto">
-      <table>
-        <thead><tr>
-          <th>OS</th><th>Finalizada em</th><th>Ação × problema</th><th>Vínculo na WESO</th><th>Modelo</th><th>DataScope</th><th>Detalhe</th><th>Conferido em</th>
-        </tr></thead>
-        <tbody id="tbody"><tr><td colspan="8" class="empty">Carregando…</td></tr></tbody>
-      </table>
-      </div>
-    </div>
+    <!-- 🆕 09/12 (F1): a grade padrão de 08/12 (busca, filtros, ordem, 10 por
+         página, "Abrir" com a ficha), como as demais telas do Financeiro. -->
+    <div id="grade"></div>
   </main>
 </div>
 
 <script src="/painel/static/barra_status.js"></script>
 <script src="/painel/static/sidebar.js"></script>
+<script src="/painel/static/grade.js"></script>
 <script>
 const token = localStorage.getItem('fpsl_painel_token');
 if (!token) window.location.href = '/painel';
@@ -151,26 +145,62 @@ function veredito(ok) {
   return '<span class="badge badge-gray">—</span>';
 }
 
+/* 🆕 09/12 (F1): a grade padrão. A coluna "Detalhe", longa, saiu da linha e
+   foi para a ficha do "Abrir" -- a linha fica de visualização rápida. */
+const txtV = (ok) => ok === true ? 'bate' : ok === false ? 'diverge' : '';
+const txtS = (ok) => ok === true ? 'bate' : ok === false ? 'não bate' : 'ainda não';
+const algumaDiverge = (c) => [c.acao_ok, c.weso_ok, c.modelo_ok].includes(false) || c.datascope_ok === false;
+const tudoBate = (c) => c.acao_ok === true && c.weso_ok === true && c.modelo_ok === true && c.datascope_ok === true;
+const grade = criarGrade({
+  alvo: 'grade',
+  placeholder: 'OS, quem finalizou ou detalhe',
+  rotuloTotal: 'OS',
+  colunas: [
+    { rotulo: 'OS', largura: '10%', classe: 'grd-forte', valor: c => c.numero_os },
+    { rotulo: 'Finalizada em', largura: '16%', valor: c => (c.finalizado_em ? quando(c.finalizado_em) : '') },
+    { rotulo: 'Ação × problema', largura: '13%', valor: c => txtV(c.acao_ok), html: c => veredito(c.acao_ok) },
+    { rotulo: 'Vínculo na WESO', largura: '13%', valor: c => txtV(c.weso_ok), html: c => veredito(c.weso_ok) },
+    { rotulo: 'Modelo', largura: '12%', valor: c => txtV(c.modelo_ok), html: c => veredito(c.modelo_ok) },
+    { rotulo: 'DataScope', largura: '13%', valor: c => txtS(c.datascope_ok), html: c => sinal(c.datascope_ok) },
+    { rotulo: 'Conferido em', largura: '15%', valor: c => quando(c.conferido_em) },
+  ],
+  filtros: [
+    { chave: 'resultado', rotulo: 'Resultado', tipo: 'select',
+      opcoes: [['diverge', 'Alguma divergência'], ['bate', 'Tudo bate'], ['outra', 'Sem veredito completo']],
+      testar: (c, v) => v === 'diverge' ? algumaDiverge(c) : v === 'bate' ? tudoBate(c) : (!algumaDiverge(c) && !tudoBate(c)) },
+    { chave: 'datascope', rotulo: 'DataScope', tipo: 'select',
+      opcoes: [['bate', 'Bate'], ['nao', 'Não bate'], ['ainda', 'Ainda não']],
+      testar: (c, v) => v === 'bate' ? c.datascope_ok === true : v === 'nao' ? c.datascope_ok === false : c.datascope_ok == null },
+  ],
+  ordens: [
+    { rotulo: 'Finalizadas mais recentes', comparar: (a, b) => String(b.finalizado_em || '').localeCompare(String(a.finalizado_em || '')) },
+    { rotulo: 'OS (maior primeiro)', comparar: (a, b) => (+b.numero_os || 0) - (+a.numero_os || 0) },
+  ],
+  texto: c => [c.numero_os, c.finalizado_por, c.detalhe, c.status_str].join(' '),
+  aoAbrir: c => abrirFicha(c),
+});
+const gaveta = criarGaveta();
+
+function abrirFicha(c) {
+  const linha = (rotulo, html) => `<div style="display:flex; gap:12px; padding:6px 0; border-bottom:1px solid var(--border,#E2E8F0)"><div style="width:150px; color:var(--text2)">${rotulo}</div><div style="flex:1">${html}</div></div>`;
+  gaveta.corpo.innerHTML =
+    linha('Situação no ERP', esc(c.status_str) || '—') +
+    linha('Finalizada em', c.finalizado_em ? esc(quando(c.finalizado_em)) : '<span class="badge badge-gray">sem data</span>') +
+    linha('Finalizada por', esc(c.finalizado_por) || '—') +
+    linha('Ação × problema', veredito(c.acao_ok)) +
+    linha('Vínculo na WESO', veredito(c.weso_ok)) +
+    linha('Modelo', veredito(c.modelo_ok)) +
+    linha('DataScope', sinal(c.datascope_ok) + (c.datascope_form_state ? ` (${esc(c.datascope_form_state)})` : '')) +
+    linha('Detalhe', `<div style="white-space:pre-wrap">${esc(c.detalhe) || '—'}</div>`) +
+    linha('Conferido em', esc(quando(c.conferido_em)));
+  gaveta.abrir('OS ' + c.numero_os, c.status_str || '');
+}
+
 async function carregar() {
   const res = await fetch('/painel/api/conferencia-fechamento?limit=500', { headers: auth() });
   if (res.status === 401) { window.location.href='/painel'; return; }
   const data = await res.json();
-  const tb = document.getElementById('tbody');
-  if (!data.itens.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">Nenhuma OS com oficina em "Serviço Realizado" nos últimos 30 dias.</td></tr>'; return; }
-  tb.innerHTML = data.itens.map(c => `<tr>
-      <td><strong>${esc(c.numero_os)}</strong>${c.status_str
-            ? `<div style="color:var(--text2); font-size:.74rem">${esc(c.status_str)}</div>` : ''}</td>
-      <td>${c.finalizado_em
-            ? esc(quando(c.finalizado_em)) + (c.finalizado_por
-                ? `<div style="color:var(--text2); font-size:.74rem">${esc(c.finalizado_por)}</div>` : '')
-            : '<span class="badge badge-gray">sem data</span>'}</td>
-      <td>${veredito(c.acao_ok)}</td>
-      <td>${veredito(c.weso_ok)}</td>
-      <td>${veredito(c.modelo_ok)}</td>
-      <td>${sinal(c.datascope_ok)}${c.datascope_form_state ? ` <span style="color:var(--text2); font-size:.76rem">(${esc(c.datascope_form_state)})</span>` : ''}</td>
-      <td class="detalhe">${esc(c.detalhe)||'—'}</td>
-      <td style="color:var(--text2)">${esc(quando(c.conferido_em))}</td>
-    </tr>`).join('');
+  grade.dados(data.itens || []);
 }
 
 // ── Interruptor da rotina ────────────────────────────────────────────────────

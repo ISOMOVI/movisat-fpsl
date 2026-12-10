@@ -55,6 +55,8 @@
   .t-muda  { background:var(--amber-dim); color:var(--amber); }
   .t-info  { background:var(--blue-dim); color:var(--blue); }
   .t-aviso { background:var(--amber-dim); color:var(--amber); }
+  .t-ativa { background:var(--green-dim); color:var(--green); }
+  .t-fora  { background:var(--red-dim); color:var(--red); }
   .msg { font-size:.84rem; padding:10px 12px; border-radius:7px; margin-top:12px; display:none; }
   .msg-erro { background:var(--red-dim); color:var(--red); display:block; }
   .nota { font-size:.8rem; color:var(--text2); }
@@ -192,6 +194,14 @@ if (!token) window.location.href = '/painel';
 montarSidebar('contratos');
 function auth() { return { 'Authorization': 'Bearer ' + token }; }
 const esc = grdEsc;
+// 🆕 09/12: o Conferir quebrava com "TAG is not defined" em termo com placas --
+// o mapa so existia em contratos.html (achado na migracao para o MoviZap).
+const TAG = {
+  'ATIVA':            ['t-ativa', 'Ativa'],
+  'EM_AVISO_PREVIO':  ['t-aviso', 'Em aviso prévio'],
+  'SUBSTITUIDA':      ['t-info',  'Substituída'],
+  'RESCINDIDA':       ['t-fora',  'Rescindida'],
+};
 function msgModal(t, erro) { const m=document.getElementById('msgModal'); m.textContent=t; m.className='msg '+(erro?'msg-erro':'msg-ok'); }
 
 /* 🔵 08/12, dele: "o grid é um extrato dessa movimentação da aba 'Operações'
@@ -474,7 +484,9 @@ async function gravar() {
   }
   if (ultimaConferencia && ultimaConferencia.cnpj && ultimaConferencia.cnpj !== cnpj) {
     if (!confirm(`O documento traz o CNPJ ${ultimaConferencia.cnpj} e você vai gravar em ${cnpj}.\n\n`
-      + 'A auditoria achou 33 documentos com CNPJ divergente do cliente do Harmonit. Confirma?')) return;
+      // 09/12 (F3): saiu o "a auditoria achou 33 documentos" -- número fixo
+      // no código envelhece e a tela não comenta o dado.
+      + 'Confirma a gravação neste CNPJ?')) return;
   }
   const saidas = Array.from(document.getElementById('saida').selectedOptions).map(o => o.value);
 

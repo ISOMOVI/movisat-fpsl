@@ -38,6 +38,8 @@ import logging
 import re
 import unicodedata
 from collections import Counter
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from datetime import datetime
 
 from fastapi import HTTPException
@@ -110,6 +112,10 @@ class MontarInput(BaseModel):
     # 🆕 23/09 (N1): o termo já gerou OS noutro lote e a pessoa marcou "sei
     # que já existe e quero gerar de novo". Sem isto o `/os/gerar` recusa.
     confirmar_duplicado: bool = False
+    # 🆕 09/12: "gerar só as operacionais" -- o retroativo do termo 8973, cuja
+    # FIN (17215) nasceu sozinha em 08/12. Só vale com o termo já gerado antes
+    # (o `/os/gerar` recusa o resto): senão seria OP sem FIN, o defeito ao contrário.
+    so_operacionais: bool = False
 
 
 # ── Conversões ───────────────────────────────────────────────────────────────
@@ -202,6 +208,49 @@ def prazo_do_aviso(descricao: str) -> str:
     """Os prazos escritos na linha, na ordem: '(90) 30' -> '90/30'."""
     numeros = re.findall(r"\d+", _sem_acento(descricao).split(AVISO_PREVIO_SUFIXO)[0])
     return "/".join(numeros)
+
+
+def dias_concedidos_do_aviso(resolvidos: list[dict]) -> int | None:
+    """🆕 09/12 (P3): os dias de aviso CONCEDIDOS no termo, ou None sem aviso.
+
+    📏 `(90) 30 DIAS DE AVISO PREVIO...`: o modelo traz 90 e a cláusula
+    concedeu 30 (caso do termo 8848, `docs/fpsl/28`). Os concedidos são o
+    ÚLTIMO número da linha; com um número só, é ele.
+    """
+    for item in resolvidos:
+        if not eh_aviso_previo(item.get("descricao") or ""):
+            continue
+        numeros = [int(n) for n in prazo_do_aviso(item["descricao"]).split("/") if n.isdigit()]
+        if numeros and numeros[-1] > 0:
+            return numeros[-1]
+    return None
+
+
+def previsao_da_rescisao(dias: int, hoje: date | None = None) -> str:
+    """🆕 09/12 (P3), regra DELE: *"data da geração"* + dias concedidos − 1,
+    às 08:00, no ISO que o Harmonit aceita em `dataPrevisaoEntrega` (o mesmo
+    formato que a ponte já grava, `routers/os_ponte.py`)."""
+    hoje = hoje or datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    alvo = hoje + timedelta(days=dias - 1)
+    return f"{alvo.isoformat()}T08:00:00"
+
+
+def aplicar_previsao_da_rescisao(operacoes: list[dict], resolvidos: list[dict],
+                                 hoje: date | None = None) -> list[dict]:
+    """🆕 09/12 (P3): põe `data_previsao` na OP de RESCISÃO (tipo do perfil
+    `rescisao`) quando o termo traz aviso prévio. A financeira não leva; sem
+    aviso no termo nada muda (a OS segue nascendo com a data de criação, que é
+    o que o Harmonit põe sozinho). Chamado pela montagem que a prévia e a
+    gravação dividem: a prévia mostra a data que será gravada."""
+    dias = dias_concedidos_do_aviso(resolvidos)
+    if not dias:
+        return operacoes
+    tipo = cfg.PERFIS["rescisao"]["tipo_id"]
+    data = previsao_da_rescisao(dias, hoje)
+    for op in operacoes:
+        if op.get("tipo_id") == tipo and not op.get("eh_financeira"):
+            op["data_previsao"] = data
+    return operacoes
 
 
 def contexto_do_termo(resolvidos: list[dict]) -> str:

@@ -101,7 +101,9 @@ async def main():
     # `contratos_movimentacao.html` e `contratos_auditoria.html` (CTR_2.x).
     # ⚠️ Sobem 3 aqui e 3 no menu, mas ZERO em abas concediveis: as tres
     # dividem a permissao `contratos`, que ja existia.
-    checar("achou as 24 paginas do painel", paginas == 24, f"achou {paginas}")
+    # ⛔ 23 desde 09/12: `fechamento_tecnicos.html` saiu com a FIN_2.1 (extinta
+    # por ele, substituída pelo painel do MoviZap).
+    checar("achou as 23 paginas do painel", paginas == 23, f"achou {paginas}")
 
     print("\n[3] o servidor devolve o req id")
     u = await storage.buscar_usuario_painel("admin")

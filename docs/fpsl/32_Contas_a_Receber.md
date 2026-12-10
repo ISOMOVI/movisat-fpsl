@@ -872,3 +872,111 @@ resposta "viram filtro" não tem o que converter.
 
 Testes: `teste_car_recebido_0812.py` (13), `teste_car_router` (30 rotas, 169),
 `teste_roteadores_painel` (185); prosa com teto 0 nas quatro telas.
+
+## 09/12/2026 — as sobras de 08/12 (auditadas contra as frases dele)
+
+- **F1:** `FIN_1.1` Conferência de Fechamento na grade padrão (busca, filtros
+  Resultado/DataScope, ordem, 10 por página; o "Detalhe" longo foi para a ficha
+  do "Abrir"). `FIN_2.1` Fechamento Técnicos: o **kanban fica** (tela de ação:
+  gerar, avançar, recibo, cancelar); a aba **Relatórios** passou à grade padrão,
+  com a consulta ao servidor no topo e as OS do fechamento na ficha.
+- **F2:** saiu *"a rotina da Conferencia esta desligada"* do Fechamento Técnicos.
+- **F3:** a confirmação da Movimentação não cita mais "a auditoria achou 33
+  documentos" (número fixo no código).
+- Provas: scripts das telas 56/56, prosa na tela 30/30, pytest 473/473.
+- Pendências antigas 5, 6, 14, 22 e E5–E12: 🔵 "entram no plano de hoje" —
+  levantamento e proposta à parte, antes de executar.
+
+
+---
+
+## 🆕 09/12/2026 — o inventário de cobrança se faz com a movimentação (pend. 5 e 14)
+
+🔵 Dele: *"os valores que serão cobrados deverão estar gerados na ficha de cada
+cliente e daí disponíveis conforme a movimentação"*; aprovou executar no mesmo
+dia e a tela de pareamento. Código: `fpsl_weso/painel/carteira_inventario.py`.
+
+**O que mudou.** Até 09/12 só a carga da planilha (02/12) escrevia em
+`carteira_placa`/`carteira_ficha`. Agora **gravar termo** (Movimentação: novo,
+anexar e confirmar saída) escreve o inventário na mesma transação, num
+SAVEPOINT: se falhar, desfaz só o inventário, grava em
+`carteira_inventario_falha` e o termo continua gravado (a aba Inventário mostra
+a falha).
+
+**Por evento do termo** (o motor de contratos julga; só entra placa que o
+contrato sustenta depois de recalcular, e só sai placa que ele não sustenta
+mais):
+
+| evento | inventário |
+|---|---|
+| ENTRA | COBRÁVEL. Valor: item do termo → valor do evento → mesmo valor da placa que SAIU no mesmo termo (substituição) → mesmo valor da mesma placa noutro cliente, que SAI de lá (transferência) → valor ÚNICO do cliente na carteira → SEM VALOR (nulo, nunca R$ 0) |
+| SAI (substituição) | ENCERRADA na data do termo |
+| RESCINDE | fim = `aviso_ate` do motor (assinatura + 90 dias). Fim no futuro: segue COBRÁVEL com `encerra_em`, e o CAR (`car_prefatura.valores_da_carteira(conn, competencia)`) deixa de contar da competência seguinte ao fim |
+| UPGRADE | só muda valor quando o termo traz valor (ficha VALOR de→para) |
+| ANULA | nada; evento anulado não aplica |
+
+Fonte `termo`, motivo com o número e o tipo do termo. Idempotente por
+`carteira_ficha.termo_id` + cnpj + placa + ação (índice único).
+
+**Colunas novas** (no CREATE e no `migrar`): `carteira_placa.encerra_em`,
+`carteira_placa.pareada_placa`, `carteira_ficha.termo_id`; tabela
+`carteira_inventario_falha`.
+
+**Rotas** (`/painel/api/car`, aba `financeiro`): `GET /inventario/{cnpj}`,
+`GET /pareamento`, `POST /pareamento` `{cnpj, placa_contrato,
+carteira_placa_id}`, `POST /pareamento/desfazer` `{cnpj, placa_contrato}`.
+
+**Pareamento.** Placa ATIVA do contrato sem valor × linha da carteira com valor
+cuja placa não está ativa no contrato. Sugestão só quando dá para provar: termo
+com 1 SAI e 1 ENTRA (substituição), mesma placa normalizada, ou chassi (8
+últimos). Casar grava a placa do contrato com o valor da linha (fonte
+`pareamento`, autor = quem age) e marca a linha da planilha; desfazer apaga a
+linha criada e anula a ficha. 📏 Numa cópia do banco em 09/12: 519 placas em 90
+clientes (antes da herança do valor único), 10 sugestões provadas (8
+substituição, 2 chassi).
+
+**Tela:** MoviZap `CAR_1.1` — aba **Inventário** na ficha do cliente e
+**Pareamento com a planilha** em "Mais ações".
+
+⚠️ O lote de PDFs assinados (`contratos_assinados.py`) chama o modo anexar: ao
+rodar, ele também escreve o inventário dos termos que anexar (com a guarda do
+motor). Não está no crontab.
+
+---
+
+## 🆕 09/12/2026 (noite) — A PLANILHA É A LEI NA PRÉ-FATURA
+
+**Pedido:** pergunta 1 de 09/12 (`Desktop\planilha_e_lei_091226.md`) e, dele:
+*"se tiver dúvidas é para fazer"*. 🚨 O código contrariava a D24/D25 dele
+("reservado não impede cobrar"): a pré-fatura percorria só as placas ATIVAS do
+contrato e buscava o valor na planilha por placa — linha da planilha que o
+contrato não sustenta ficava fora da cobrança.
+
+**Agora** (`painel/car_prefatura.py`, `linhas_da_planilha` +
+`_grupos_so_na_planilha`): toda linha **COBRÁVEL com valor** da `carteira_placa`
+(respeitando `encerra_em`) cuja placa não está entre as placas do contrato do
+cliente na competência entra como grupo **`SO_NA_PLANILHA`** (por cliente e
+número de contrato da planilha, termo resolvido quando existe), com
+`so_na_planilha: true`, `fonte_do_valor: "planilha"` e o motivo da reserva
+("sem placa", "chassi", "rescindida", "substituída", "não está no contrato",
+"aviso prévio"). Cliente sem termo nesta base entra só com esse grupo. A
+resposta ganhou `so_na_planilha` (linhas, clientes, valor, por motivo); o lote
+(`car_lote.montar`) repassa o mesmo resumo, e a tela **Gerar** do MoviZap
+mostra o bloco "Conferir antes de fechar" acima do **Fechar competência** —
+**sem barrar**. O CSV traz as linhas com a situação `SO_NA_PLANILHA`.
+
+📏 **Medido em 12/2026 (só leitura, produção):** **1.719 linhas com valor =
+as 1.719 linhas cobráveis da planilha**; soma exata **R$ 148.968,72**; bloco
+"só na planilha" **535 linhas, 128 clientes**; **0** linha com valor de fonte
+que não a planilha. ⚠️ O "total" da tela soma cada linha já arredondada em
+centavos (valores como `81,9055`) e dá **R$ 148.969,23** (+R$ 0,51) —
+arredondamento que já existia.
+
+**Consequências:** o **pareamento** deixa de decidir cobrança (vira só
+identificação — pergunta 7); o **acerto retroativo do inventário** (§3.7)
+**não roda**: com a planilha mandando, a placa rescindida no contrato que a
+planilha ainda cobra é cobrada e aparece no bloco para conferir.
+
+**Provas:** `tests/teste_car_planilha_lei_0912.py` (4, base temporária) +
+`teste_car_prefatura` 53 · `teste_car_lote` 87 · `teste_car_router` 173 ·
+`teste_car_prorata` 45 · `teste_car_conferencia` 45 · `teste_carteira_inventario_0912` 12.

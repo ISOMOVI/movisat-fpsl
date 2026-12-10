@@ -196,7 +196,10 @@ def main():
            "ALTER TABLE CONTRATO_" in sql)
     checar("o SQL do módulo não tem UPDATE", False, "UPDATE " in sql)
     checar("o SQL do módulo não tem DROP", False, "DROP " in sql)
-    checar("e tem as 4 tabelas", 4, sql.count("CREATE TABLE IF NOT EXISTS"))
+    # 09/12: 5 desde 08/12 -- a `car_fechamento_cliente` (o "Recebido" dentro do
+    # fechamento) nasceu no mesmo módulo. Ela fica fora de `TABELAS` (que segue
+    # com 4), por isso este número e aquele divergem de propósito.
+    checar("e tem as 5 tabelas", 5, sql.count("CREATE TABLE IF NOT EXISTS"))
 
     conn.close()
     print("\n" + "=" * 52)

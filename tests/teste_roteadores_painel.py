@@ -96,15 +96,13 @@ ROTAS = [
     # dono, e a tranca disso é a permissão `config` -- que é `somente_owner`,
     # logo não entra no conjunto `concediveis` do laço [7].
     ("GET",  "/painel/api/conferencia-fechamento/interruptor", "financeiro", None, False),
+    # 🆕 09/12 (E1): retirada finalizada -> estoque na WESO. Só LEITURA aqui:
+    # o PUT do interruptor e o rodar-agora escrevem e não entram na matriz.
+    ("GET",  "/painel/api/retirada-weso", "operacoes", None, False),
     ("PUT",  "/painel/api/conferencia-fechamento/interruptor", "config",
      {"ativa": False}, True),
 
-    # Fechamento de Tecnicos (FIN_2.1, 06/10) -- as 11 rotas ficam atras de
-    # `requer_aba("financeiro")` declarado no proprio APIRouter
-    # (fechamento_router.py:28), e a matriz nao tinha NENHUMA linha delas ate
-    # 28/10. Era a pendencia A8 da auditoria de 27/10.
-    ("GET",  "/painel/api/fechamento/tecnicos",      "financeiro", None, False),
-    ("POST", "/painel/api/fechamento/cartoes/gerar", "financeiro", None, True),
+    # ⛔ 09/12: as rotas de /painel/api/fechamento saíram com a FIN_2.1 (extinta).
 
     # Gestao de Contratos (CTR_1.1, 13/10) -- as 18 rotas ficam atras de
     # `requer_aba("contratos")` declarado no proprio APIRouter
@@ -183,6 +181,13 @@ ROTAS = [
     # dá 404 autorizado (não 401/403); marcar ESCREVE -> só a tranca.
     ("GET",  "/painel/api/car/gerar/fechamento/0",   "financeiro", None, False),
     ("GET",  "/painel/api/car/gerar/em-aberto",      "financeiro", None, False),
+    # 09/12: inventário de cobrança e pareamento (pend. 5 e 14 dele).
+    ("GET",  "/painel/api/car/inventario/00000000000000", "financeiro", None, False),
+    ("GET",  "/painel/api/car/pareamento",           "financeiro", None, False),
+    ("POST", "/painel/api/car/pareamento",           "financeiro",
+     {"cnpj": "0", "placa_contrato": "X", "carteira_placa_id": 0}, True),
+    ("POST", "/painel/api/car/pareamento/desfazer",  "financeiro",
+     {"cnpj": "0", "placa_contrato": "X"}, True),
     ("POST", "/painel/api/car/gerar/fechamento/0/recebido", "financeiro",
      {"cnpj": "00000000000000", "recebido": True}, True),
     # 🚨 ESCREVE=True: este fecha a competencia e grava em `car_leitura` com
@@ -203,6 +208,21 @@ ROTAS = [
     # para medir. E o mesmo cuidado do corpo JSON do `termo/0/preco` acima.
     ("GET",  "/painel/api/cobranca/macros?competencia=2026-12",
      "financeiro", None, False),
+
+    # 🆕 09/12 (E6/E7) -- Regras de Cobranca (COB_2.1) e Gastos (FIN_3.1), telas
+    # do MoviZap pela ponte. Aqui so as LEITURAS (`escreve=False`): as escritas
+    # ficam provadas no `teste_cobranca_regras_gastos_0912.py`, em banco
+    # temporario. 🚨 So passam aqui depois do restart do `fpsl-weso`.
+    ("GET",  "/painel/api/cobranca/regras",          "financeiro", None, False),
+    ("GET",  "/painel/api/gastos",                   "financeiro", None, False),
+    ("GET",  "/painel/api/gastos/categorias",        "financeiro", None, False),
+
+    # 🆕 09/12 -- Estoque (EST_1.x, telas no MoviZap). `estoque` NAO esta no
+    # registro do FPSL (nao e concedivel aqui), logo nao entra no laco [7].
+    # Leituras so; as escritas ficam no `teste_estoque_0912.py`. 🚨 So
+    # passam aqui depois do restart do `fpsl-weso`.
+    ("GET",  "/painel/api/estoque/resumo",           "estoque", None, False),
+    ("GET",  "/painel/api/estoque/compras",          "estoque", None, False),
 
     # 🆕 03/12 -- O MODULO CADASTROS (CAD_2.1 a CAD_2.4). A permissao
     # `cadastros` nasce com estas telas, logo ela entra no laco [7] HOJE, e

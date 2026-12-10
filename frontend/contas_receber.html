@@ -211,7 +211,7 @@ function pintarTotais(pre) {
   const cob = t.cobertura === null || t.cobertura === undefined ? null : Math.round(t.cobertura * 100);
   const bloco = (rot, val, pe) => `<div><label>${rot}</label><div class="grande">${val}</div><div class="nota">${pe}</div></div>`;
   document.getElementById('cardTotais').innerHTML = `
-    <div class="totais" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; align-items:start">
+    <div class="totais" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; align-items:start">
       ${bloco('Mensalidade do contrato', esc(rs(t.total)), `${t.com_valor ?? '—'} de ${t.placas ?? '—'} placas com preço${cob === null ? '' : ' · ' + cob + '%'}`)}
       ${bloco('Cobrado no Harmonit', esc(rs(ft.mensalidade)), `${ft.clientes ?? 0} cliente(s)`)}
       ${bloco('Recebido', esc(rs(ft.recebido)), '')}

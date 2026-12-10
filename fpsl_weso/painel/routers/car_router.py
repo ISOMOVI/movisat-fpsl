@@ -1238,6 +1238,55 @@ async def p8_competencias():
     return await _exec(cf.competencias)
 
 
+# ── 🆕 09/12: inventário de cobrança por cliente e pareamento ────────────────
+# 🔵 Dele: *"os valores que serão cobrados deverão estar gerados na ficha de
+# cada cliente"* e a tela de pareamento (pend. 14). Regras em
+# `carteira_inventario.py`.
+@router.get("/inventario/{cnpj}")
+async def inventario_do_cliente(cnpj: str):
+    from .. import carteira_inventario as inv
+    doc = "".join(c for c in cnpj if c.isdigit())
+    return await _exec(inv.inventario, doc)
+
+
+@router.get("/pareamento")
+async def pareamento_lista():
+    from .. import carteira_inventario as inv
+    return await _exec(inv.pareamento)
+
+
+@router.post("/pareamento")
+async def pareamento_casar(corpo: dict, usuario: dict = Depends(requer_aba("financeiro"))):
+    from .. import carteira_inventario as inv
+    cnpj = "".join(c for c in str(_texto_obrigatorio(corpo, "cnpj")) if c.isdigit())
+    placa = _texto_obrigatorio(corpo, "placa_contrato")
+    try:
+        lid = int(corpo.get("carteira_placa_id"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "carteira_placa_id é obrigatório")
+
+    def _grava(conn):
+        try:
+            return inv.casar(conn, cnpj, placa, lid, _autor(usuario))
+        except inv.Recusa as e:
+            raise _recusa(e)
+    return await _exec(_grava)
+
+
+@router.post("/pareamento/desfazer")
+async def pareamento_desfazer(corpo: dict, usuario: dict = Depends(requer_aba("financeiro"))):
+    from .. import carteira_inventario as inv
+    cnpj = "".join(c for c in str(_texto_obrigatorio(corpo, "cnpj")) if c.isdigit())
+    placa = _texto_obrigatorio(corpo, "placa_contrato")
+
+    def _grava(conn):
+        try:
+            return inv.desfazer(conn, cnpj, placa, _autor(usuario))
+        except inv.Recusa as e:
+            raise _recusa(e)
+    return await _exec(_grava)
+
+
 @router.get("/conferencia/{competencia}")
 async def p8_conferencia(competencia: str, cnpj: str | None = Query(None)):
     """O que a `CAR_1.2` geraria x o que a planilha diz, por cliente.

@@ -358,7 +358,7 @@ def recalcular_todos(conn, competencia: str) -> dict:
     # tem de contar as placas COM valor pela mesma régua que a tela usa --
     # se contasse por outra, as duas abas mentiriam uma para a outra, que é
     # justo o que a coluna `divergencia` existe para acusar.
-    carteira = pf.valores_da_carteira(conn)
+    carteira = pf.valores_da_carteira(conn, competencia)
     agora = _agora()
 
     conn.execute("DELETE FROM car_contrato")

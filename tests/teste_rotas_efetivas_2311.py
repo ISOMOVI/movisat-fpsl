@@ -103,7 +103,11 @@ class TestAVarreduraVeTodasAsRotas:
         # 📏 Os DEZ namespaces medidos em 23/11. ⚠️ O `/api/pagamento/` entrou
         # porque esta propria trava o achou: sao as 15 rotas da aba 2
         # (Servico dos tecnicos), e eu havia listado so o `/api/os/`.
-        CONHECIDOS = ("/api/os/", "/api/pagamento/", "/painel", "/weso/",
+        # 🆕 09/12: `/api/cadastro/` -- a ponte de leitura da mescla do Cadastro
+        # (`routers/cadastro_ponte.py`). Medido antes de entrar: o nginx não tem
+        # regra para `/api/os/` nem `/api/pagamento/` (caem no `location /`, a
+        # chave `X-Ponte-Key` é quem protege), e a nova cai no mesmo lugar.
+        CONHECIDOS = ("/api/os/", "/api/pagamento/", "/api/cadastro/", "/painel", "/weso/",
                       "/demandas/", "/admin/", "/docs", "/redoc",
                       "/openapi.json", "/health")
         fora = sorted({

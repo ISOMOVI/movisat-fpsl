@@ -47,7 +47,8 @@ async def caso_ida_e_volta():
 
 
 async def caso_sem_registro():
-    r = await rotinas.ultima("cartoes_fechamento")
+    # 09/12: "cartoes_fechamento" saiu com a FIN_2.1; outro laço nunca carimbado no teste.
+    r = await rotinas.ultima("sync_tipos_os")
     ok(r["sem_registro"] is True, "laço nunca carimbado responde 'sem registro'")
     ok(r["atrasada"] is False,
        "'sem registro' NÃO é atraso -- senão a tela acusa VPS recém-reiniciada")

@@ -310,6 +310,9 @@ def montar(prefatura: dict, variavel: dict, vencimento: str | None = None,
         "documentos": documentos,
         "lancamentos": linhas,
         "fora": fora,
+        # 🆕 09/12 (noite): a planilha é a lei -- o que ela cobra e o contrato
+        # não sustenta, para o bloco de conferência antes do "Fechar".
+        "so_na_planilha": prefatura.get("so_na_planilha"),
         "totais": {
             "documentos": len(documentos),
             "geraveis": sum(1 for d in documentos if d["geravel"]),

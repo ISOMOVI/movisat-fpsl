@@ -41,16 +41,22 @@ LACOS: dict[str, tuple[str, int]] = {
     "contratos_auditoria": ("Auditoria de Contratos", 21600),
     "sync_tecnicos": ("Sync de técnicos", 86400),
     "sync_tipos_os": ("Sync de tipos de OS", 86400),
-    "cartoes_fechamento": ("Semáforo dos cartões", 3600),
+    # ⛔ 09/12: "cartoes_fechamento" saiu com a FIN_2.1 (extinta).
     # O 10º laço (30/10): o espelho do faturado do Harmonit da `CAR_1.1`.
     # Nasce desligado, e por isso "desligada" é o resultado esperado da passada
     # até ele ligar na tela.
     "faturado": ("Espelho do faturado (Harmonit)", 86400),
+    # 🆕 09/12 (E1): OS de retirada em "Atendimento finalizado" -> rastreador
+    # ao estoque na WESO. A cada 15 min; nasce em simulação (interruptor).
+    "retirada_weso": ("Retirada finalizada -> estoque na WESO", 900),
     # O 11o laco (25/11): a varredura da aba 2 do Financeiro, no cron das
     # 05:10. Diaria, entao 48 h de tolerancia antes de chamar de muda.
     # ⚠️ Ela e a unica fonte dos cards de pagamento de tecnico -- cron parado
     # significa OS com valor que nunca aparece para ninguem pagar.
     "pagamento_servico": ("Varredura do pagamento de tecnico", 86400),
+    # 🆕 09/12: o espelho do estoque do Harmonit (EST_1.x no MoviZap). Nasce
+    # desligado -- "desligada" é o resultado esperado até ligar.
+    "estoque_espelho": ("Espelho do estoque (Harmonit)", 86400),
 }
 
 TOLERANCIA = 2  # dobro do intervalo antes de chamar de atrasada

@@ -114,3 +114,53 @@ tabelas antes: `data/cadastro_empresa_antes_telefone_0812.sql` e
   login `Thiago_antigo`, e-mail vazio (cópia no MoviZap:
   `/home/claude/backups/atendente_28686_antes_0812.json`, fora do git). A empresa cliente "CAIO COLUCI" é
   cliente, e fica.
+
+
+## 6. 09/12/2026 — a mescla do Cadastro com o MoviZap (backend)
+
+🔵 Dele, 08/12: *"deve permanecer em FPSL porém acessado pelo movizap"*. O FPSL
+é a base oficial de entidades; o `cliente` do MoviZap passa a ser espelho dela.
+O lado do MoviZap está em `movizap_painel/docs/19_Mescla_Cadastro.md`.
+
+**2.2a: o Cadastro se atualiza sozinho.** `scripts/cadastro_diario.py` roda em
+cron às 05:20 e às 17:20 e grava em `~/logs/fpsl_cadastro_diario.log`.
+- Chama as MESMAS funções dos botões "Atualizar espelho" e "Preencher do que já
+  se sabe" (`atualizar_espelho` e `semear_empresas`), com
+  `atualizado_por = 'rotina-cadastro'`.
+- Ficha `manual` continua preservada.
+- Espelho que falha não roda a semeadura.
+- Primeira rodada (09/12, 12:01):
+  - espelho 962 → 962 (o contador do ERP também dava 962);
+  - 921 fichas atualizadas, 0 criadas, 41 sem documento no espelho;
+  - base de 963 fichas: 912 `harmonit` e 51 `contrato`.
+
+**2.2b: `GET /api/cadastro/entidades[?desde=ISO]`.** Fica em `fpsl_weso/routers/cadastro_ponte.py`.
+- Chave `X-Ponte-Key` (`verificar_segredo`), **só leitura**.
+- Devolve `{entidades:[{documento, tipo_pessoa, razao, fantasia, email,
+  telefone, cidade, uf, harmonit_id, ativo, origem, situacao, atualizado_em}], total}`.
+- `origem` é a `fonte` da ficha (`harmonit`, `contrato`, `manual`).
+- Teste: `tests/teste_cadastro_ponte_0912.py`. Ele PEDE a rota ao app real,
+  porque router incluído não aparece em `app.routes`.
+
+⚠️ **O CNPJ alfanumérico não entra aqui:** `cnpj` guarda só dígitos, e a
+Pastelaria Velasco (`WQ0P6GLD000108`) fica sem ficha. Pendente.
+
+
+## 🆕 09/12/2026 — documento escrito no nome (decisão dele: "2 sim")
+
+Regra: tirar do nome o documento escrito nele **só quando é IGUAL ao documento
+da ficha** (prova por valor). Função `cadastro_tabelas.nome_sem_documento`,
+aplicada na **semeadura** (`cadastros_router.semear_empresas`, nos dois ramos:
+espelho do Harmonit e contrato) — é ela que reescreve a razão a cada rodada
+(05:20/17:20), então limpar só a ficha deixaria o número voltar. Ficha
+`fonte='manual'` continua preservada. Nome que é SÓ o documento não vira vazio.
+Teste: `tests/teste_nome_sem_documento_0912.py`.
+- 📏 Medido 09/12: pela regra, **1 caso** nas três camadas ("Fabiano Araújo
+  97193054368", espelho do Harmonit) — limpo no FPSL e no MoviZap (cliente
+  1413); cópia em `~/backups/nome_com_documento_antes_2026-12-09.json`. O
+  Harmonit NÃO foi escrito (o nome lá continua com o número; a semeadura limpa
+  na entrada).
+- Os "50" do levantamento eram números de qualquer tipo no nome. Ficaram, em
+  `Desktop\clientes_numero_no_nome_091226.md`: **48** com número DIFERENTE do
+  documento (em geral o CPF do dono no nome da empresa), **5** MEI com a raiz do
+  CNPJ (parte da razão social do MEI) e **1** ficha sem documento.

@@ -33,7 +33,10 @@ ENTREGA_OS_ID = 285367  # serviço "ENTREGA OS" -- fixo em toda OS gerada por es
 # Por isso os `tipo_id*` dos PERFIS abaixo estão SUPERSEDED (mantidos só como
 # referência histórica; a geração usa TIPO_CONTRATO_ID).
 TIPO_CONTRATO_ID = 2            # "Tipo" = Contrato — em toda OS do painel
-SITUACAO_NOVA_ID = 38          # "Nova sollicitação" — situação padrão da OS operacional
+# 🔵 09/12: a OP nasce em 16487 "Pendente de ação da Movisat" -- mesma regra e
+# mesmo valor de `operacoes_config.SITUACAO_NOVA_ID` (a geração existe duas
+# vezes: `operacoes_router` e `os_router`; as duas mudam juntas).
+SITUACAO_NOVA_ID = 16487       # OS operacional nasce em "Pendente de ação da Movisat"
 SITUACAO_FINANCEIRO_ID = 15746  # situação da OS financeira
 
 # OS financeira (uma por termo) — passam a ser usados a partir da E3

@@ -31,7 +31,15 @@ ENTREGA_OS_ID = 285367  # serviço "ENTREGA OS" -- fixo em toda OS gerada aqui
 # Problema + Produto/Serviço, não no tipoId. A manutenção foge disto e resolve
 # pelo nome.
 TIPO_CONTRATO_ID = 2
-SITUACAO_NOVA_ID = 38           # "Nova sollicitação" -- OS operacional
+# 🔵 09/12, DELE: toda OS OPERACIONAL gerada pelo FPSL (termo E Venda) nasce em
+# 16487 "Pendente de ação da Movisat" -- era 38 "Novo Solicitação 1ª". Frase:
+# *"só nasce em pendente movisat o que vem de OS - o 'Nova solicitação' se não
+# for usado para nada deve sumir"*; e, perguntado sobre a Venda, escolheu 16487.
+# É o mapa de etapa inicial de 11/11 ("OP vai para Pendente Ação Movisat").
+# 📏 Medido em 09/12: a 38 tinha 0 de 74 OS abertas no painel.
+# ⚠️ O NOME FICOU (`SITUACAO_NOVA_ID`) de propósito: é a situação em que a OP
+# NASCE. Trocar o nome mexeria em 8 chamadores sem mudar comportamento.
+SITUACAO_NOVA_ID = 16487        # OS operacional nasce em "Pendente de ação da Movisat"
 SITUACAO_FINANCEIRO_ID = 15746  # OS financeira
 
 # "Pendente de ação da Movisat" -- uma das 17 colunas do painel da Operação.
@@ -60,6 +68,84 @@ FINANCEIRO_TECNICO_ID = 9617            # técnico Karla Alves (só na financeir
 # 381 Baixa · 382 Normal · 383 Alta · 384 Urgente.
 # A operacional usa a escolhida na tela; a FINANCEIRA é SEMPRE Normal.
 PRIORIDADE_NORMAL_ID = 382
+
+# ── O serviço do CABEÇALHO da OP, amarrado por perfil (09/12) ─────────────────
+#
+# 🔵 DELE, 09/12: *"os serviços já existem nas listas de tipo e na OS é só
+# amarrar e pronto - nenhuma é criada de qualquer jeito, elas vêm do painel que
+# foi validado e amarrado"*.
+#
+# 🚨 O DEFEITO QUE ISTO FECHA (termo 8973, 08/12): a tela mandava
+# `produto_servico_id: 0` quando ninguém escolhia o serviço na busca livre; o
+# Harmonit recusou a OP ("Produto é obrigatório") e a FINANCEIRA, que tem
+# cabeçalho fixo, nasceu sozinha -- card no Financeiro sem OS na Operação.
+# Mesmo erro em 08/09 e 07/10.
+#
+# A lista é o que a operação USOU de fato (📏 `operacoes_passo` × `os_historico`,
+# 24/08 a 08/12), e o PRIMEIRO de cada lista é o padrão que a tela já traz
+# escolhido. Nomes lidos do catálogo do Harmonit em 09/12.
+#
+# ⚠️ SUBSTITUIÇÃO: 6967 fica, por decisão dele em 09/12, embora o catálogo o
+# mostre "Inativo" e o 54845 (mesmo nome) "Ativo". Reavaliar se o Harmonit
+# recusar o 6967.
+# ⚠️ SEM LISTA = só "nunca 0": a VENDA (o serviço vem do código do item do
+# termo, decisão de 04/12) e a `manutencao_upgrade` (nenhuma OS no histórico
+# para medir).
+SERVICO_NOME = {
+    141363: "INSTALAÇÃO",
+    7277: "RETIRADA CLIENTE",
+    6968: "RETIRADA CAMPINAS",
+    87496: "UPGRADE",
+    13645: "TRANSFERÊNCIA DE CONTRATO",
+    6966: "MANUTENÇÃO",
+    12809: "MANUTENÇÃO COBRADA - CAMPINAS",
+    12810: "MANUTENÇÃO COBRADA - CLIENTE",
+    6967: "SUBSTITUIÇÃO DIA, HORÁRIO OU LOCAL DIFERENTE - CLIENTE",
+    12808: "SUBSTITUIÇÃO MESMO DIA, HORÁRIO OU LOCAL - CLIENTE",
+    12807: "SUBSTITUIÇÃO DIA, LOCAL E HORÁRIO DIFERENTE - CAMPINAS",
+    7276: "SUBSTITUIÇÃO MESMO DIA, LOCAL E HORÁRIO - CAMPINAS",
+    48028: "RESSARCIMENTO",
+}
+SERVICOS_DO_PERFIL = {
+    "contrato_novo": (141363,),
+    "aditivo": (141363,),
+    "rescisao": (7277, 6968),
+    "upgrade": (87496,),
+    "transferencia_novo_titular": (13645,),
+    "transferencia_antigo_titular": (13645,),
+    "transferencia_termo_novo": (13645,),
+    "manutencao_local": (6966, 12809, 12810),
+    "manutencao_troca": (6966, 12809, 12810),
+    "substituicao": (6967, 12808, 12807, 7276),
+    "ressarcimento_sem_termo": (48028,),
+    "ressarcimento_com_termo": (48028,),
+}
+
+
+# 🔵 09/12 (P6): a WESO não grava descrição de veículo acima de 50 caracteres.
+LIMITE_DESCRICAO_VEICULO = 50
+
+
+def servicos_do_perfil(perfil: str) -> list[dict]:
+    """A lista que a tela oferece, o padrão primeiro. Vazia = escolha livre."""
+    return [{"id": i, "descricao": SERVICO_NOME.get(i, str(i))}
+            for i in SERVICOS_DO_PERFIL.get(perfil, ())]
+
+
+def recusa_de_servico(perfil: str, produto_servico_id) -> str | None:
+    """O recado que impede a geração, ou None. Chamado ANTES de criar qualquer OS."""
+    try:
+        sid = int(produto_servico_id or 0)
+    except (TypeError, ValueError):
+        sid = 0
+    if sid <= 0:
+        return ("Escolha o serviço do cabeçalho da OS antes de gerar — sem ele o "
+                "Harmonit recusa a OS operacional e a financeira sairia sozinha.")
+    lista = SERVICOS_DO_PERFIL.get(perfil)
+    if lista and sid not in lista:
+        nomes = ", ".join(f"{i} {SERVICO_NOME.get(i, '')}".strip() for i in lista)
+        return (f"O serviço {sid} não é deste tipo de operação. Use um destes: {nomes}.")
+    return None
 
 # ── Ids dos perfis novos (conferidos ao vivo em 2026-08-19) ──────────────────
 RESSARCIMENTO_SERVICO_ID = 48028   # serviço "RESSARCIMENTO" -- nome bate exato
@@ -483,7 +569,9 @@ PERFIS = {
     # OS de comodato, então a híbrida não pode continuar existindo. Passa a ser
     # 1 operacional de comodato + 1 financeira com o cabeçalho padrão.
     "transferencia_novo_titular": {
-        "checklist": CHECKLIST_TRANSFERENCIA,
+        # 🔵 09/12, dele: *"novo titular precisa de OS na OP para as ações
+        # sistêmicas tbm, mas pode nascer com o checklist em branco por enquanto"*.
+        "checklist": "",
         "label": "Transferência — Novo titular",
         "problema_id": 7474,   # TRANSFERÊNCIA DE TITULARIDADE
         "os_por_placa": 1,     # informativo; a geração é agregada

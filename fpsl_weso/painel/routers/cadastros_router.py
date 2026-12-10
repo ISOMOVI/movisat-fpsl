@@ -253,7 +253,9 @@ async def semear_empresas(usuario: dict = Depends(requer_aba("cadastros"))):
                 if atual and atual[0] == "manual":
                     preservadas += 1
                     continue
-                campos = (h[4], h[1] or "(sem nome)", h[2], h[5], h[6], h[7],
+                # 🆕 09/12: o documento igual ao da ficha sai do nome (decisão dele).
+                campos = (h[4], tabelas.nome_sem_documento(h[1], chave) or "(sem nome)",
+                          h[2], h[5], h[6], h[7],
                           h[8], h[9], h[10], h[11], h[12],
                           1 if h[13] else 0, h[0], agora, agora, por)
                 if atual:
@@ -292,7 +294,8 @@ async def semear_empresas(usuario: dict = Depends(requer_aba("cadastros"))):
                         (cnpj, razao, ativo, atualizado_em, atualizado_por,
                          fonte, criado_em)
                     VALUES (?,?,1,?,?, 'contrato', ?)""",
-                    (chave, cc[1] or "(sem nome)", agora, por, agora))
+                    (chave, tabelas.nome_sem_documento(cc[1], chave) or "(sem nome)",
+                     agora, por, agora))
                 criadas["contrato"] += 1
 
         return {"criadas": criadas, "atualizadas": atualizadas,

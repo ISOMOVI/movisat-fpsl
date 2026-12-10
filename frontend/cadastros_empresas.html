@@ -115,7 +115,6 @@
         <summary class="grd-btn">Mais ações</summary>
         <div class="grd-mais-menu">
           <button type="button" id="btnEspelho">Atualizar espelho do Harmonit</button>
-          <button type="button" id="btnSemear">Preencher do que já se sabe</button>
         </div>
       </details>
       <button type="button" class="grd-btn grd-btn-primario" id="btnNova">+ Nova entidade</button>
@@ -444,13 +443,9 @@ async function acao(botao, url, pergunta, conta) {
   finally { b.disabled = false; b.textContent = rot; }
 }
 
-document.getElementById('btnSemear').onclick = () => acao('btnSemear',
-  '/painel/api/cadastros/empresas/semear',
-  'Preencher as fichas a partir do espelho do Harmonit e do contrato?\n\nFicha editada à mão não é tocada.',
-  d => `${d.criadas.harmonit} do espelho, ${d.criadas.contrato} do contrato, ` +
-       `${d.atualizadas} atualizadas, ${d.preservadas_manuais} preservadas` +
-       ((d.sem_documento && (d.sem_documento.harmonit + d.sem_documento.contrato))
-         ? `, ${d.sem_documento.harmonit + d.sem_documento.contrato} sem CNPJ ou CPF usável.` : '.'));
+/* 🆕 09/12: o botão "Preencher do que já se sabe" SAIU. 🔵 Dele: "sai quando a
+   mescla rodar" -- rodou em 09/12, e `scripts/cadastro_diario.py` (05:20/17:20)
+   faz o mesmo trabalho sozinho. A rota /empresas/semear continua no servidor. */
 
 document.getElementById('btnEspelho').onclick = () => acao('btnEspelho',
   '/painel/api/cadastros/espelho/atualizar',

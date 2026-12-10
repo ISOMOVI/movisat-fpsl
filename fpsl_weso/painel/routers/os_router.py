@@ -851,6 +851,14 @@ async def gerar_os(body: GerarOsInput, _=Depends(requer_aba("gerar_os"))):
         raise HTTPException(400, "Manutenção é uma placa por geração — "
                                  "gere uma OS para cada veículo.")
 
+    # 🆕 09/12 (X2): a mesma recusa da Operações, ANTES de qualquer escrita --
+    # serviço 0 fez o termo 8973 sair só com a FIN. Perfil desta rota que não
+    # está em SERVICOS_DO_PERFIL só tem a checagem do zero.
+    from fpsl_weso.painel import operacoes_config as _cfg
+    recusa = _cfg.recusa_de_servico(body.perfil, body.produto_servico_id)
+    if recusa:
+        raise HTTPException(422, recusa)
+
     # Placa repetida no termo -> 1 OS só + aviso (decisão do usuário 2026-07-23).
     body.placas, avisos_dup = _dedup_placas(body.placas)
 

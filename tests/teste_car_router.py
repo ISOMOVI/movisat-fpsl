@@ -203,7 +203,9 @@ checar("e NAO o de producao", False, storage.DB_PATH.endswith("data/fpsl.db"))
 # 08/12: 29 -> 27, sairam GET e POST /semear (pedido dele); 27 -> 29, entraram
 # GET /gerar/fechamento/{id} e POST /gerar/fechamento/{id}/recebido.
 # 08/12: 29 -> 30, entrou GET /gerar/em-aberto (o que abre cobrança).
-checar("o router subiu com as 30 rotas", 30, len(car_router.router.routes))
+# 09/12: 30 -> 34, entraram GET /inventario/{cnpj}, GET e POST /pareamento e
+# POST /pareamento/desfazer (inventário de cobrança, pend. 5 e 14 dele).
+checar("o router subiu com as 34 rotas", 34, len(car_router.router.routes))
 
 # 🚨 TODA ROTA NOVA ENTRA SOB A MESMA TRANCA DE ABA. Rota solta sem a
 # dependência do router seria a porta aberta que o `requer_aba` existe para

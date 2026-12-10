@@ -154,7 +154,7 @@ def itens_com_valor(conn) -> dict:
         "WHERE valor_mensal IS NOT NULL AND trim(valor_mensal) <> ''")}
 
 
-def valores_da_carteira(conn) -> dict:
+def valores_da_carteira(conn, competencia: str | None = None) -> dict:
     """`carteira_placa.valor_vigente` por (cnpj, placa_chave). 02/12.
 
     🚨 É O DEGRAU QUE PASSOU A TER DADO. Pela **D29** dele, *"o valor entra no
@@ -177,10 +177,65 @@ def valores_da_carteira(conn) -> dict:
     ).fetchone()
     if not existe:
         return {}
+    # 🆕 09/12 (inventário): rescisão em aviso prévio continua COBRAVEL com
+    # `encerra_em`; da competência SEGUINTE ao fim em diante ela não conta.
+    filtro, args = "", ()
+    colunas = {r[1] for r in conn.execute("PRAGMA table_info(carteira_placa)")}
+    if competencia and "encerra_em" in colunas:
+        filtro, args = " AND (encerra_em IS NULL OR encerra_em >= ?)", (competencia + "-01",)
     return {(c, p): v for c, p, v in conn.execute(
         "SELECT cnpj, placa_chave, valor_vigente FROM carteira_placa "
         "WHERE situacao = 'COBRAVEL' AND valor_vigente IS NOT NULL "
-        "AND trim(valor_vigente) <> '' AND placa_chave <> ''")}
+        "AND trim(valor_vigente) <> '' AND placa_chave <> ''" + filtro, args)}
+
+
+# 🆕 09/12 (noite) — "A PLANILHA É A LEI" NA COBRANÇA (pergunta 1 de 09/12).
+# 🚨 O CÓDIGO CONTRARIAVA A D24/D25 DELE: a pré-fatura percorria as placas do
+# CONTRATO e buscava o valor da planilha por placa -- linha da planilha cuja
+# placa o contrato daquele cliente não tem (sem placa, chassi, rescindida no
+# contrato, substituída, de outro termo) NÃO ENTRAVA, embora "reservado não
+# impede cobrar" esteja escrito na própria tabela. 📏 Medido em 09/12: 535
+# linhas, R$ 47.008,39/mês, 128 clientes fora. Agora entram, marcadas
+# `so_na_planilha`, com o motivo da reserva -- o contrato vira CONFERÊNCIA, não
+# barreira. A tela mostra o bloco à parte para conferir antes de fechar.
+MOTIVOS_SO_NA_PLANILHA = {
+    "sem_placa": "a linha da planilha não traz placa",
+    "chassi": "a planilha traz chassi ou código no lugar da placa",
+    "rescindida": "no contrato a placa está rescindida",
+    "substituida": "no contrato a placa foi substituída",
+    "nao_existe_na_ctr": "a placa não está no contrato deste cliente",
+    "em_aviso_previo": "no contrato a placa está em aviso prévio",
+}
+
+
+def linhas_da_planilha(conn, competencia: str, cnpj: str | None = None) -> dict:
+    """Toda linha COBRÁVEL da planilha com valor, por CNPJ (uma por linha).
+    `{}` sem a tabela, como `valores_da_carteira`."""
+    existe = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='carteira_placa'"
+    ).fetchone()
+    if not existe:
+        return {}
+    colunas = {r[1] for r in conn.execute("PRAGMA table_info(carteira_placa)")}
+    filtro, args = "", []
+    if "encerra_em" in colunas:
+        filtro += " AND (encerra_em IS NULL OR encerra_em >= ?)"
+        args.append(competencia + "-01")
+    if cnpj:
+        filtro += " AND cnpj = ?"
+        args.append(cnpj)
+    saida: dict = {}
+    for r in conn.execute(
+            "SELECT id, cnpj, numero, placa_chave, placa_texto, item, valor_vigente, "
+            "       reservado, reservado_motivo "
+            "  FROM carteira_placa "
+            " WHERE situacao = 'COBRAVEL' AND valor_vigente IS NOT NULL "
+            "   AND trim(valor_vigente) <> ''" + filtro + " ORDER BY id", args):
+        saida.setdefault(r[1], []).append({
+            "id": r[0], "cnpj": r[1], "numero": r[2], "placa_chave": r[3] or "",
+            "placa_texto": r[4], "item": r[5], "valor": r[6],
+            "reservado": bool(r[7]), "reservado_motivo": r[8]})
+    return saida
 
 
 def faturado_do_mes(conn, competencia: str) -> dict:
@@ -469,7 +524,7 @@ def montar(conn, competencia: str, cnpj: str | None = None,
 
     nomes = nomes_dos_clientes(conn)
     itens = itens_com_valor(conn)
-    carteira = valores_da_carteira(conn)
+    carteira = valores_da_carteira(conn, competencia)
     eventos_car = eventos_por_termo(conn)
     faturado = faturado_do_mes(conn, competencia)
     # 🆕 FASE 2 (03/12): o que e preciso para o rateio proporcional. ⚠️ Lidos
@@ -490,10 +545,71 @@ def montar(conn, competencia: str, cnpj: str | None = None,
     clientes = []
     sem_termo = []          # placa cobrável cuja origem não resolve: tem de APARECER
     t_placas = t_com = t_sem = t_contratos = 0
+    # 🆕 09/12 (noite): a planilha é a lei -- ver `linhas_da_planilha`.
+    planilha = linhas_da_planilha(conn, competencia, cnpj)
+    so_planilha_resumo = {"linhas": 0, "clientes": 0, "por_motivo": {}, "valores": []}
 
+    def _grupos_so_na_planilha(doc, termos, chaves_no_contrato):
+        """As linhas da planilha que o contrato do cliente não cobre, em grupos
+        por número de contrato da planilha. Uma linha da planilha = uma linha
+        de cobrança; nunca soma duas vezes a mesma placa."""
+        grupos: dict = {}
+        for r in planilha.get(doc, []):
+            if r["placa_chave"] and r["placa_chave"] in chaves_no_contrato:
+                continue        # já cobrada pela placa do contrato
+            motivo_cod = r["reservado_motivo"] or ("sem_placa" if not r["placa_chave"]
+                                                    else "nao_existe_na_ctr")
+            grupos.setdefault(r["numero"], []).append({
+                "tipo": "mensalidade",
+                "placa": r["placa_texto"] or r["placa_chave"] or "(em branco)",
+                "placa_chave": r["placa_chave"],
+                "situacao": "SO_NA_PLANILHA",
+                "base": None, "aviso_ate": None,
+                "entrou_no_mes": False, "saiu_no_mes": False,
+                "valor": r["valor"], "valor_cheio": r["valor"],
+                "rateado": False, "rateio_dias": None, "rateio_dias_no_mes": None,
+                "rateio_motivo": None,
+                "fonte_do_valor": "planilha",
+                "motivo": "cobrado pela planilha (D25); conferir: "
+                          + MOTIVOS_SO_NA_PLANILHA.get(motivo_cod, motivo_cod),
+                "so_na_planilha": True,
+                "reservado_motivo": motivo_cod,
+                "carteira_id": r["id"],
+                "em_uso_weso": _em_uso(r["placa_chave"]) if r["placa_chave"] else None,
+                "situacao_weso": (None if weso is None or not r["placa_chave"]
+                                  else weso.get(r["placa_chave"])),
+            })
+        saida = []
+        for numero, linhas in sorted(grupos.items()):
+            termo = resolver_termo(termos, numero) if termos else None
+            em_uso = sum(1 for l in linhas if l["em_uso_weso"])
+            for l in linhas:
+                so_planilha_resumo["linhas"] += 1
+                so_planilha_resumo["valores"].append(l["valor"])
+                m = l["reservado_motivo"]
+                so_planilha_resumo["por_motivo"][m] = so_planilha_resumo["por_motivo"].get(m, 0) + 1
+            saida.append({
+                "termo_id": termo["id"] if termo else None, "numero": numero,
+                "empresa": termo.get("empresa") if termo else None,
+                "assinado": bool(termo.get("assinado")) if termo else False,
+                "situacao": "SO_NA_PLANILHA",
+                "motivo": ("a planilha cobra e o contrato não sustenta estas placas "
+                           "— conferir antes de fechar"),
+                "divergencia": None, "cancelado": False,
+                "so_na_planilha": True,
+                "placas": len(linhas), "com_valor": len(linhas), "sem_valor": 0,
+                "em_uso": None if weso is None else em_uso,
+                "contratadas_sem_uso": None if weso is None else len(linhas) - em_uso,
+                "faturado": None,
+                "linhas": linhas,
+            })
+        return saida
+
+    docs_feitos = set()
     for doc, termos in sorted(termos_por_cnpj.items()):
+        docs_feitos.add(doc)
         cobraveis, entrou, saiu = cobraveis_do_mes(termos, inicio, fim)
-        if not cobraveis:
+        if not cobraveis and not planilha.get(doc):
             continue
 
         # Agrupa as placas pelo termo que as sustenta naquele mês.
@@ -608,7 +724,21 @@ def montar(conn, competencia: str, cnpj: str | None = None,
             t_com += com
             t_sem += len(linhas) - com
 
-        contratos.sort(key=lambda c: (-c["sem_valor"], c["numero"] or ""))
+        # 🆕 09/12 (noite): o que a planilha cobra e o contrato não sustenta.
+        no_contrato = {l["placa_chave"] for ct in contratos for l in ct["linhas"]}
+        extras = _grupos_so_na_planilha(doc, termos, no_contrato)
+        for g in extras:
+            t_contratos += 1
+            t_placas += g["placas"]
+            t_com += g["com_valor"]
+        if extras:
+            so_planilha_resumo["clientes"] += 1
+        contratos.extend(extras)
+        if not contratos:
+            continue
+
+        contratos.sort(key=lambda c: (bool(c.get("so_na_planilha")),
+                                      -c["sem_valor"], c["numero"] or ""))
         em_uso_cli = sum(c["em_uso"] or 0 for c in contratos)
         do_cliente = faturado["por_cliente"].get(doc, {})
         clientes.append({
@@ -635,6 +765,38 @@ def montar(conn, competencia: str, cnpj: str | None = None,
             "em_uso_sem_faturar": (None if weso is None else
                                    em_uso_cli > 0 and not do_cliente.get("mensalidade")),
             "contratos": contratos,
+        })
+
+    # 🆕 09/12 (noite): cliente que a planilha cobra e que não tem termo nesta
+    # base -- entra só com o bloco "só na planilha".
+    for doc in sorted(set(planilha) - docs_feitos):
+        extras = _grupos_so_na_planilha(doc, None, set())
+        if not extras:
+            continue
+        so_planilha_resumo["clientes"] += 1
+        for g in extras:
+            t_contratos += 1
+            t_placas += g["placas"]
+            t_com += g["com_valor"]
+        em_uso_cli = sum(c["em_uso"] or 0 for c in extras)
+        do_cliente = faturado["por_cliente"].get(doc, {})
+        clientes.append({
+            "cnpj": doc, "nome": nomes.get(doc),
+            "placas": sum(c["placas"] for c in extras),
+            "com_valor": sum(c["com_valor"] for c in extras), "sem_valor": 0,
+            "em_uso": None if weso is None else em_uso_cli,
+            "contratadas_sem_uso": None if weso is None else
+            sum(c["placas"] for c in extras) - em_uso_cli,
+            "faturado": {
+                "mensalidade": do_cliente.get("mensalidade"),
+                "avulso": do_cliente.get("avulso"),
+                "recebido": do_cliente.get("recebido"),
+                "em_aberto": do_cliente.get("em_aberto"),
+                "lancamentos": do_cliente.get("lancamentos", 0),
+            },
+            "em_uso_sem_faturar": (None if weso is None else
+                                   em_uso_cli > 0 and not do_cliente.get("mensalidade")),
+            "contratos": extras,
         })
 
     # 🔵 ORDEM NOVA (30/10, decisão dele): primeiro quem tem placa EM USO e não
@@ -680,6 +842,15 @@ def montar(conn, competencia: str, cnpj: str | None = None,
             # tela que mente por omissão.
             "total": _somar(clientes),
             "cobertura": (t_com / t_placas) if t_placas else None,
+        },
+        # 🆕 09/12 (noite): o bloco para conferir antes de fechar -- o que a
+        # planilha cobra e o contrato não sustenta (a planilha é a lei, D25).
+        "so_na_planilha": {
+            "linhas": so_planilha_resumo["linhas"],
+            "clientes": so_planilha_resumo["clientes"],
+            "valor": somar_textos(so_planilha_resumo["valores"]),
+            "por_motivo": {MOTIVOS_SO_NA_PLANILHA.get(k, k): v
+                           for k, v in sorted(so_planilha_resumo["por_motivo"].items())},
         },
         # F2: o cobrado e o recebido do Harmonit, por cliente, na competência.
         # `lido: false` com o porquê é o que impede a tela de desenhar R$ 0 onde

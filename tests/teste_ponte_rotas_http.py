@@ -64,14 +64,14 @@ CHAVE = "zz-chave-de-teste-da-ponte"
 # saber recortar, e `date()` devolveria zero linha.
 OS_DE_MENTIRA = [
     # numero, situacao, status_str, cliente, previsao, excluida
-    (90001, 38, "Nova", 998063, "25/10/2026 09:00:00", 0),
+    (90001, 16487, "Nova", 998063, "25/10/2026 09:00:00", 0),
     (90002, 1316, "Iniciada", 998063, "26/10/2026 09:00:00", 0),
     (90003, 15746, "Finalizado", 54406, "27/10/2026 09:00:00", 0),
     (90004, 0, "Nova", 54406, "28/10/2026 09:00:00", 0),
     # ⚠️ ANTES do corte: tem de ficar de fora.
-    (90005, 38, "Nova", 998063, "10/10/2026 09:00:00", 0),
+    (90005, 16487, "Nova", 998063, "10/10/2026 09:00:00", 0),
     # 🚨 EXCLUÍDA: nunca entra, com interruptor ou sem.
-    (90006, 38, "Nova", 998063, "27/10/2026 09:00:00", 1),
+    (90006, 16487, "Nova", 998063, "27/10/2026 09:00:00", 1),
 ]
 
 
@@ -939,7 +939,7 @@ class TestOAvisoDeConflitoDizONome:
 
     def test_o_nome_entre_aspas_no_lugar_do_numero(self):
         assert os_ponte._nome_da_situacao(890) == '"Agendar serviço"'
-        assert os_ponte._nome_da_situacao(38) == '"Novo Solicitação 1ª"'
+        assert os_ponte._nome_da_situacao(16487) == '"Pendente de ação da Movisat"'  # 09/12: a 38 saiu
 
     def test_situacao_DESCONHECIDA_cai_no_numero(self):
         """⚠️ Nunca um rótulo inventado: este aviso dispara justamente quando a

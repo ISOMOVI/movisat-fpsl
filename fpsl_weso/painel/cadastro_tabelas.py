@@ -187,6 +187,32 @@ def so_digitos(doc: str | None) -> str:
     return "".join(c for c in (doc or "") if c.isdigit())
 
 
+_PADRAO_NUMERO = __import__("re").compile(r"\d[\d.\-/ ]{8,22}\d")
+
+
+def nome_sem_documento(nome: str | None, documento: str | None) -> str | None:
+    """Tira do NOME o documento escrito nele, SÓ quando é IGUAL ao da ficha.
+
+    🔵 Dele, 09/12 ("2 sim"): limpar o nome quando o documento do texto é o
+    mesmo do cliente (prova por VALOR, dígito a dígito). Número diferente fica
+    (vai para lista); a raiz de 8 dígitos do MEI fica (é parte da razão social
+    dele). Nome que é SÓ o documento não vira vazio: fica como está.
+    ⚠️ Mora na semeadura: o espelho do Harmonit traz o nome com o número a cada
+    rodada, e limpar só a ficha deixaria o número voltar às 05:20/17:20.
+    """
+    if not nome:
+        return nome
+    d = so_digitos(documento)
+    if not d:
+        return nome
+    novo = nome
+    for m in _PADRAO_NUMERO.finditer(nome):
+        if so_digitos(m.group(0)) == d:
+            novo = novo.replace(m.group(0), " ")
+    novo = " ".join(novo.split()).strip(" -–—,;:/")
+    return novo if novo else nome
+
+
 def documento_serve(doc: str | None) -> bool:
     """O documento da para usar como CHAVE de cadastro?
 

@@ -2267,3 +2267,87 @@ falar de OS financeira usa `eh_financeira`, nunca o tipo. Perguntado se queria
 trava para isso, ele disse que não precisa.
 
 **Status:** ✅ No ar e testado — 2026-11-17.
+
+
+## 09/12/2026 — nenhuma FIN nasce sem OP; toda OP nasce em 16487
+
+**O defeito (termo 8973, 08/12, Claudia):** a OP de comodato das 5 placas falhou
+no Harmonit com *"Produto é obrigatório"* e a FIN 17215 nasceu sozinha, com card
+no Financeiro e nada na Operação. Causa: `operacoes.html` mandava
+`produto_servico_id: 0` quando a busca livre ficava vazia; `MontarInput` aceitava
+`int` 0; e `_gravar_as_os` cria a FIN mesmo com todas as OP falhas. Mesmo erro
+em 08/09 e 07/10 (sem FIN). Medido: 43 lotes desde 10/11, único descasamento.
+
+**🔵 Decisões dele (09/12), e o que entrou no ar (10:53–11:24):**
+
+| | o quê | onde |
+|---|---|---|
+| 1 | Serviço do cabeçalho AMARRADO por perfil (`SERVICOS_DO_PERFIL`, o 1º é o padrão; lista medida no histórico). Venda e `manutencao_upgrade` sem lista = só "nunca 0" | `operacoes_config.py` |
+| 2 | Recusa (422) ANTES de criar qualquer OS: serviço 0 ou fora da lista do perfil. A prévia mostra o mesmo recado e não deixa gerar | `operacoes_router.gerar_os` / `previa_os` |
+| 3 | Toda OP (termo e Venda) nasce em **16487** "Pendente de ação da Movisat" (`SITUACAO_NOVA_ID`, nas DUAS gerações: `operacoes_config` e `templates_config`) | — |
+| 4 | Novo titular: checklist em branco | perfil `transferencia_novo_titular` |
+| 5 | P4: a Solução Técnica sem os passos `CHECKLIST_*` (o checklist vive no card) | as 2 chamadas de `formatar_solucao_tecnica` |
+| 6 | P6: contador N/50 no campo do veículo; acima de 50 a tela não envia e `/placas/uma` recusa antes da WESO | `operacoes.html`, `LIMITE_DESCRICAO_VEICULO` |
+| 7 | "Gerar só as OS operacionais" (`so_operacionais`) — só vale para termo JÁ gerado (senão 422: seria OP sem FIN) | o retroativo do 8973 |
+| 8 | Substituição mantém **6967** (decisão dele, embora o catálogo o mostre "Inativo" e o 54845 "Ativo") | Reavaliar se o Harmonit recusar |
+
+**Retroativo do 8973 (gesto da operadora):** subir o termo 8973 de novo, perfil
+novo titular → a prévia mostra "já gerou 1 OS (17215)" → marcar "Sei que já
+existe" **e** "Gerar só as OS operacionais" → gerar. O PDF não fica guardado no
+FPSL; por isso não dá para remontar a OP sem o termo.
+
+**P3 (previsão da rescisão = geração + dias concedidos − 1): ENTROU em 09/12 (tarde).**
+O campo de gravação é `dataPrevisaoEntrega` (ISO), o mesmo que a ponte já grava
+ao criar OS de chamado (`routers/os_ponte.py`); a leitura devolve `dataPrevisao`.
+
+| o quê | como |
+|---|---|
+| dias concedidos | o ÚLTIMO número da linha de aviso: `(90) 30 DIAS…` = **30** (o modelo traz 90, a cláusula concedeu 30 — caso 8848); `90 DIAS…` = 90 (`operacoes_os.dias_concedidos_do_aviso`) |
+| a data | data da geração (America/Sao_Paulo) + dias − 1, às 08:00 (`previsao_da_rescisao`): gerada em 09/12 com 30 dias → `2027-01-07T08:00:00` |
+| quem leva | só a OP do tipo da rescisão (57) quando o termo traz aviso; a financeira NÃO; sem aviso no termo nada muda (o Harmonit põe a data de criação, como sempre) |
+| onde | `_montar_tudo` (prévia e gravação dividem: a prévia mostra a data) → `_criar_uma_os` manda `dataPrevisaoEntrega` só quando há `data_previsao` |
+| prova | `tests/teste_previsao_rescisao_0912.py` (6; 5 falhavam antes) · pytest do FPSL 542/542 · `teste_operacoes_f1` 62 · `teste_duplicidade_os` 39 · `teste_retirada_sem_comodato` 50 · `teste_aviso_previo` 43 · `teste_servico_amarrado_0912` 21 |
+
+⚠️ **A conferência por releitura NÃO existe neste fluxo:** a geração não relê a OS
+depois de criar (só a trava de duplicidade lê, e é antes). Não criei chamada extra
+ao Harmonit. A prova no ERP fica para a **1ª rescisão real com aviso**: abrir a OS
+e ver a previsão.
+
+**Travas:** `tests/teste_servico_amarrado_0912.py` (21, escrito antes do
+conserto). Ajustadas por fixture irreal: `teste_duplicidade_os` (aditivo com
+6966 → o serviço do perfil) e `teste_transf_termo_novo` (contava 12 perfis fixo;
+vermelho desde que Venda/ressarcimentos entraram — script fora do pytest).
+Suíte 473/473, scripts da Operação verdes, varredura de sombra 0.
+
+
+---
+
+## 🆕 09/12/2026 — E1: retirada finalizada devolve o rastreador ao estoque na WESO
+
+🔵 Dele: *"O card estiver na etapa de 'Atendimento Finalizado' - então a oficina
+feita de retirada desativa a placa e libera o ID na weso"*.
+
+**O que "desativar a placa" quer dizer aqui é a regra 14 dele (19/08):** inativar =
+devolver o equipamento ao estoque. O rastreador vai para `Estoque` e o veículo fica
+com `rastreador_id` nulo — não transmite, não aparece, não some. **Não** se escreve
+`status_veiculo` e **não** se usa `/Veiculos/Excluir`. O Harmonit não é tocado.
+
+| | |
+|---|---|
+| gatilho | OS em **15694 "Atendimento finalizado"** com oficina de **desinstalação** (`status == 2`) no `os_historico` |
+| caminho | laço de 15 min (`painel/retirada_weso.py`, `loop_retirada`) lendo o cache — pega o card movido no painel e a OS mudada direto no Harmonit; a rota da ponte não foi tocada |
+| ação | por placa da oficina de desinstalação: lê a placa ao vivo na WESO; sem rastreador → `sem_rastreador`; já em Estoque → `ja_em_estoque`; senão `/Rastreadores/Atualizar` para `Estoque` **confirmando relendo** → `liberado` ou `erro` |
+| linha de base | na 1ª passada, toda OS que JÁ estava finalizada com desinstalação é só anotada (`retirada_weso_base`) e nunca tocada — 15 OS em 09/12 |
+| registro | `retirada_weso_registro` (OS, placa, rastreador, ação, detalhe, quem, quando) |
+| erro da WESO | não trava card nem OS; volta na passada seguinte, até 5 tentativas |
+| leitura | `GET /painel/api/retirada-weso` (interruptor + registro), aba `operacoes` |
+| interruptor | **`retirada_weso_ativa`, nasce DESLIGADO** — desligado, só registra `simulada` ("seria devolvido ao estoque") e não chama a WESO |
+| ligar | `PUT /painel/api/retirada-weso/interruptor {"ativa": true}` (aba `config`); as simuladas são feitas na passada seguinte |
+| rodar já | `POST /painel/api/retirada-weso/rodar-agora` (aba `operacoes`) |
+
+⚠️ **Convive com a rotina de 6 h da Operação** (`operacoes_rotina._caso_devolver`), que
+devolve ao estoque as rescisões/ressarcimentos GERADOS pela aba. As duas conferem o
+estado relendo antes de escrever: quem chegar depois encontra `Estoque` e não escreve.
+A E1 cobre também OS de retirada que não nasceram na aba.
+
+Teste: `tests/teste_retirada_weso_0912.py` (9; duplo na borda da WESO).

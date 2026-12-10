@@ -1427,8 +1427,11 @@ async def gravar_endereco_da_os(entrada: EnderecoDaOS):
 #
 # 🚨 POR QUE `SalvarOrdemServico` E NÃO `SalvarOrdemServicoBasica`: a básica
 # aceita 5 campos e não aceita `situacaoId` nem `produtoServicoId` — e os dois
-# são decisão dele (38 e o `ABERTURA DE OS` de R$ 0,01). A OS nasceria fora da
-# primeira coluna do painel e sem o item que ele criou para contar abertura.
+# são decisão dele (a situação inicial e o `ABERTURA DE OS` de R$ 0,01). A OS
+# nasceria fora da primeira coluna do painel e sem o item que ele criou para
+# contar abertura. ⚠️ 09/12: a situação vem do MoviZap (`chamado_os.
+# SITUACAO_INICIAL`), que passou de 38 para **16487** "Pendente ação Movisat";
+# a 38 saiu do painel (decisão dele).
 #
 # 🚨 OS IDS DE CATÁLOGO FORAM CONFERIDOS CONTRA O ERP em 29/10, lendo: `1782`
 # Demanda Interna · `1783` Solicitação de Cliente · `12760` ANÁLISE
@@ -1808,7 +1811,7 @@ def _nome_da_situacao(situacao_id) -> str:
 
 
 _SITUACOES_DO_PAINEL = (
-    (38, "Novo Solicitação 1ª"),
+    # 09/12: a 38 "Novo Solicitação 1ª" SAIU (decisão dele; 0 OS abertas nela).
     (16487, "Pendente de ação da Movisat"),
     (251, "Configurar equipamentos e Sistemas"),
     (16488, "Entrega de materiais prontos"),
