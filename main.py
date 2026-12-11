@@ -302,6 +302,17 @@ app.include_router(painel_receita_router.router_cobranca)
 app.include_router(painel_cobranca_regras_router.router)
 app.include_router(painel_gastos_router.router)
 app.include_router(painel_estoque_router.router)
+# 🆕 10/12: entrega de C (mockups aprovados) -- um módulo por frente.
+from fpsl_weso.painel.routers import c1_cliente_1012_router as _c1_cliente_1012_router  # noqa: E402
+app.include_router(_c1_cliente_1012_router.router)
+from fpsl_weso.painel.routers import c2_gerar_1012_router as _c2_gerar_1012_router  # noqa: E402
+app.include_router(_c2_gerar_1012_router.router)
+from fpsl_weso.painel.routers import c4_operacoes_termo_1012_router as _c4_operacoes_termo_1012_router  # noqa: E402
+app.include_router(_c4_operacoes_termo_1012_router.router)
+from fpsl_weso.painel.routers import c6_entrar_cobranca_1012_router as _c6_entrar_cobranca_1012_router  # noqa: E402
+app.include_router(_c6_entrar_cobranca_1012_router.router)
+from fpsl_weso.painel.routers import c7_os_do_chamado_1012_router as _c7_os_do_chamado_1012_router  # noqa: E402
+app.include_router(_c7_os_do_chamado_1012_router.router)
 
 app.mount("/painel/static", StaticFiles(directory="frontend"), name="painel_static")
 

@@ -15,7 +15,13 @@ parecer verdade enquanto a base de contratos tem gente que a de cadastros nao
 tem.
 """
 
+from datetime import date as _date
+
 from .cadastro_tabelas import documento_serve, so_digitos
+
+# 🆕 10/12: a carga em massa das fichas (Harmonit e contratos) terminou em
+# 09/12; o que tem `criado_em` a partir daqui ENTROU depois, e conta como novo.
+NOVOS_DESDE = "2026-12-10"
 
 # Quantas linhas uma lista devolve sem pedir pagina. 🚨 TETO, NAO FILTRO: a
 # tela diz quantas ficaram de fora. Mudar e decisao dele.
@@ -72,7 +78,21 @@ def resumo(conn) -> dict:
             WHERE NOT EXISTS (SELECT 1 FROM cadastro_empresa e WHERE e.cnpj = cc.cnpj)
         """)
 
+    # 🆕 10/12, dele: *"Cadastro deve medir novos cadastros inseridos"*. 🚨 O
+    # `criado_em` da ficha é a data da CARGA para tudo o que veio do Harmonit e
+    # dos contratos até 09/12 (963 fichas com 12/2026) -- contar por ele diria
+    # que tudo é novo. Só se conta o que entrou DEPOIS da carga (pessoa ou a
+    # rotina diária), a partir de `NOVOS_DESDE`; antes disso não há como medir
+    # (`None`, e a tela mostra "—").
+    hoje = _date.today()
+    mes = f"{hoje.year:04d}-{hoje.month:02d}"
+    desde = max(NOVOS_DESDE, mes + "-01")
+    novos = {"competencia": mes, "desde": desde,
+             "quantos": _conta(conn, "SELECT COUNT(*) FROM cadastro_empresa "
+                                     "WHERE substr(criado_em, 1, 10) >= ?", (desde,))}
+
     return {
+        "novos": novos,
         "empresas": {
             "total": _conta(conn, "SELECT COUNT(*) FROM cadastro_empresa"),
             "ativas": _conta(conn, "SELECT COUNT(*) FROM cadastro_empresa WHERE ativo = 1"),

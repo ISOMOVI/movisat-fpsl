@@ -14,6 +14,20 @@
   .bloco-sub { font-size:.8rem; color:var(--text2); margin-bottom:14px; }
   tr.clicavel { cursor:pointer; }
   tr.clicavel:hover { background:var(--bg2); }
+  /* 🆕 10/12 (C4, mockup 5): o termo na mesma linha */
+  .hist__filtros { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:14px; }
+  .hist__campo { display:flex; flex-direction:column; gap:4px; font-size:.75rem; color:var(--text2); }
+  .hist__campo select, .hist__campo input { height:40px; padding:0 10px; border:1px solid var(--border, #D1D5DB);
+    border-radius:8px; font-size:.9rem; font-family:inherit; background:#fff; color:inherit; }
+  .hist__campo select { min-width:160px; }
+  .hist__campo input { width:240px; max-width:100%; }
+  .hist__rolagem { overflow-x:auto; }
+  .hist__rolagem table { min-width:1150px; }
+  .hist__rolagem td, .hist__rolagem th { vertical-align:top; }
+  .hist__cliente { font-size:.74rem; color:var(--text2); font-weight:400; margin-top:2px; }
+  .hist__dim { color:var(--text2); font-size:.78rem; }
+  .hist__abrir { white-space:nowrap; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -50,10 +64,25 @@
 
     <div class="card" style="margin-top:16px">
       <div class="bloco-titulo">As rodadas</div>
-      <div class="bloco-sub">Cada linha é um termo que passou pela aba. Clique
-        para ver passo a passo o que foi escrito em cada sistema.</div>
+      <div class="bloco-sub">Cada linha é um termo que passou pela aba.
+        Abrir mostra o passo a passo em cada sistema.</div>
+      <div class="hist__filtros">
+        <label class="hist__campo">Período
+          <select id="filtroPeriodo" onchange="filtrar()">
+            <option value="7">Últimos 7 dias</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="90">Últimos 90 dias</option>
+            <option value="">Tudo</option>
+          </select></label>
+        <label class="hist__campo">Operação
+          <select id="filtroOperacao" onchange="filtrar()"><option value="">Todas</option></select></label>
+        <label class="hist__campo">Buscar
+          <input id="filtroBusca" type="search" placeholder="Termo, placa ou cliente" oninput="filtrar()"></label>
+      </div>
       <div class="msg" id="msg" style="display:none"></div>
-      <table id="tabelaLotes"><thead></thead><tbody></tbody></table>
+      <div class="hist__rolagem">
+        <table id="tabelaLotes"><thead></thead><tbody></tbody></table>
+      </div>
     </div>
 
     <div class="card" style="margin-top:16px;display:none" id="cardDetalhe">
@@ -111,14 +140,28 @@ function quando(iso) {
 }
 
 let dados = null;
+let linhasTermo = [];
 
 async function carregar() {
   msg('Carregando… <span class="spinner"></span>', '');
   try {
-    const res = await fetch('/painel/api/operacoes/historico', { headers: auth() });
+    const [res, resTermo] = await Promise.all([
+      fetch('/painel/api/operacoes/historico', { headers: auth() }),
+      /* 🆕 10/12 (C4): a mesma rodada com os dados do termo na linha */
+      fetch('/painel/api/contratos/operacoes-termo-1012?limite=500', { headers: auth() }),
+    ]);
     dados = await lerResposta(res);
     desenharPendencias(dados);
-    desenharLotes(dados.lotes || []);
+    /* ⚠️ A rodada NÃO depende da rota do termo: se ela falhar, as rodadas
+       aparecem do jeito de antes, com as colunas do termo em "—". */
+    try {
+      linhasTermo = (await lerResposta(resTermo)).linhas || [];
+    } catch (e) {
+      linhasTermo = (dados.lotes || []).map((l) => ({ ...l, operacao: l.perfil, cliente: null,
+        entram: [], saem: [], valor_por_placa: null, adicionais: null, cobrancas_unicas: null }));
+    }
+    montarFiltroOperacao(linhasTermo);
+    filtrar();
     msg('', '');
   } catch (e) {
     msg(escapeHtml(e.message), 'msg-erro');
@@ -183,24 +226,89 @@ async function rodarRotina() {
   btn.disabled = false;
 }
 
-/* ── as rodadas ─────────────────────────────────────────────────────────── */
-function desenharLotes(lotes) {
+/* ── as rodadas ───────────────────────────────────────────────────────────
+   🆕 10/12 (C4, mockup 5 aprovado): o termo na MESMA linha -- placas que
+   entram e saem, valor por placa e adicionais. Sem dado é "—", nunca zero. */
+function dinheiro(v) {
+  return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function montarFiltroOperacao(linhas) {
+  const sel = document.getElementById('filtroOperacao');
+  const ops = [...new Set(linhas.map((l) => l.operacao).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Todas</option>' +
+    ops.map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+}
+
+function filtrar() {
+  const dias = document.getElementById('filtroPeriodo').value;
+  const op = document.getElementById('filtroOperacao').value;
+  const busca = document.getElementById('filtroBusca').value.trim().toLowerCase();
+  const desde = dias ? Date.now() - Number(dias) * 86400000 : null;
+  const semEspaco = (s) => String(s || '').toLowerCase().replace(/[\s-]/g, '');
+  desenharLotes(linhasTermo.filter((l) => {
+    if (desde && new Date(l.criado_em).getTime() < desde) return false;
+    if (op && l.operacao !== op) return false;
+    if (!busca) return true;
+    const placas = [...l.entram, ...l.saem].map((p) => p.placa);
+    return [l.termo, l.cliente, l.usuario, ...placas].some((c) =>
+      String(c || '').toLowerCase().includes(busca) || semEspaco(c).includes(semEspaco(busca)));
+  }));
+}
+
+function celulaPlacas(lista, rotulo) {
+  if (!lista.length) return '—';
+  return lista.map((p) => escapeHtml(p.placa)).join(' · ') +
+    (rotulo ? ` <span class="hist__dim">${escapeHtml(rotulo)}</span>` : '');
+}
+
+function celulasDasPlacas(l) {
+  const contratos = [...new Set(l.entram.map((p) => p.contrato).filter(Boolean))];
+  const mesmas = l.entram.length && l.saem.length === l.entram.length &&
+    l.saem.every((s) => l.entram.some((e) => e.placa === s.placa));
+  if (contratos.length) {
+    return [celulaPlacas(l.entram, `(novo titular · contrato ${contratos.join(', ')})`),
+            mesmas ? `as mesmas ${l.saem.length} <span class="hist__dim">(titular anterior)</span>`
+                   : celulaPlacas(l.saem, '(titular anterior)')];
+  }
+  if (l.perfil === 'transferencia_novo_titular') return [celulaPlacas(l.entram, '(novo titular)'), celulaPlacas(l.saem)];
+  if (l.perfil === 'transferencia_antigo_titular') return [celulaPlacas(l.entram), celulaPlacas(l.saem, '(titular anterior)')];
+  return [celulaPlacas(l.entram), celulaPlacas(l.saem)];
+}
+
+function celulaAdicionais(l) {
+  if (!l.adicionais || !l.adicionais.length) return '—';
+  const sai = l.sentido === 'sai' ? ' <span class="hist__dim">(sai)</span>' : '';
+  return l.adicionais.map((a) => `${escapeHtml(a.descricao)} · ${dinheiro(a.valor)}${sai}`).join('<br>');
+}
+
+function desenharLotes(linhas) {
   document.querySelector('#tabelaLotes thead').innerHTML = `<tr>
-    <th>Quando</th><th>Tipo</th><th>Termo</th><th>Quem</th>
-    <th>Passos</th><th>OS</th><th>Falhas</th></tr>`;
-  document.querySelector('#tabelaLotes tbody').innerHTML = lotes.length
-    ? lotes.map((l) => `<tr class="clicavel" onclick="abrirLote('${escapeHtml(l.lote)}')">
+    <th scope="col" style="width:10%">Quando</th><th scope="col" style="width:8%">Operador</th>
+    <th scope="col" style="width:14%">Operação</th><th scope="col" style="width:6%">Termo</th>
+    <th scope="col" style="width:16%">Placas que entram</th><th scope="col" style="width:16%">Placas que saem</th>
+    <th scope="col" style="width:9%">Valor por placa</th><th scope="col" style="width:13%">Adicionais</th>
+    <th scope="col" style="width:8%"><span class="sr-only">Abrir</span></th></tr>`;
+  document.querySelector('#tabelaLotes tbody').innerHTML = linhas.length
+    ? linhas.map((l) => {
+        const [entram, saem] = celulasDasPlacas(l);
+        return `<tr>
         <td>${escapeHtml(quando(l.criado_em))}</td>
-        <td>${escapeHtml(l.perfil || '')}</td>
-        <td>${escapeHtml(l.termo || '—')}</td>
         <td>${escapeHtml(l.usuario || '—')}</td>
-        <td>${l.passos}</td>
-        <td>${l.os_criadas}</td>
-        <td>${l.falhas ? `<span class="badge badge-red">${l.falhas}</span>` : '0'}</td>
-      </tr>`).join('')
-    : `<tr><td colspan="7" style="color:var(--text2);font-size:.82rem">
-         Nenhuma rodada ainda. Elas aparecem aqui assim que alguém subir um
-         termo na aba Operações.</td></tr>`;
+        <th scope="row">${escapeHtml(l.operacao || '')}${l.cliente
+          ? `<div class="hist__cliente">${escapeHtml(l.cliente)}</div>` : ''}</th>
+        <td>${escapeHtml(l.termo || '—')}</td>
+        <td>${entram}</td>
+        <td>${saem}</td>
+        <td>${l.valor_por_placa == null ? '—' : dinheiro(l.valor_por_placa)}</td>
+        <td>${celulaAdicionais(l)}</td>
+        <td class="hist__abrir"><button class="btn btn-ghost" onclick="abrirLote('${escapeHtml(l.lote)}')">Abrir</button>${l.falhas
+          ? ` <span class="badge badge-red">${l.falhas} falha(s)</span>` : ''}</td>
+      </tr>`;
+      }).join('')
+    : `<tr><td colspan="9" style="color:var(--text2);font-size:.82rem">
+         ${linhasTermo.length ? 'Nenhuma rodada neste filtro.'
+           : 'Nenhuma rodada ainda. Elas aparecem aqui assim que alguém subir um termo na aba Operações.'}</td></tr>`;
 }
 
 async function abrirLote(lote) {
@@ -216,9 +324,15 @@ async function abrirLote(lote) {
                             '?conferir=1', { headers: auth() });
     const d = await lerResposta(res);
     const cab = d.lote || {};
+    /* 🆕 10/12 (C4): as cobranças únicas da OS financeira do termo */
+    const daLinha = linhasTermo.find((x) => x.lote === lote) || {};
+    const unicas = (daLinha.cobrancas_unicas || []).map((u) =>
+      `${escapeHtml(u.descricao)} ${u.quantidade} × ${dinheiro(u.valor)}`).join(' · ');
     document.getElementById('detalheSub').innerHTML =
-      `${escapeHtml(cab.perfil || '')} · termo ${escapeHtml(cab.termo || '—')} · ` +
-      `${escapeHtml(quando(cab.criado_em))} · ${escapeHtml(cab.usuario || '—')}`;
+      `${escapeHtml(daLinha.operacao || cab.perfil || '')} · termo ${escapeHtml(cab.termo || '—')} · ` +
+      `${escapeHtml(quando(cab.criado_em))} · ${escapeHtml(cab.usuario || '—')}` +
+      (daLinha.financeira_os ? ` · OS financeira ${escapeHtml(String(daLinha.financeira_os))}` : '') +
+      (unicas ? `<br>Cobranças únicas: ${unicas}` : '');
 
     /* 🚨 `ignorado` NÃO É ERRO, e a cor tem de dizer isso. Descartar de
        propósito (recipiente que não entra no Harmonit) é comportamento certo;

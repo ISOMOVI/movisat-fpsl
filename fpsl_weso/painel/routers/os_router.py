@@ -26,6 +26,7 @@ from ..pdf_extractor import extrair_campos
 # que também fica.
 from .. import operacoes_extracao as extracao_operacoes
 from .. import operacoes_retirada as retirada
+from .. import nascimento_movizap
 from ..equipamentos import (MARCADOR_NAO_LOCALIZADO, MARCADOR_SERIE_A_PREENCHER,
                             buscar_seriais, chave_recipiente, dados_das_placas,
                             descricao_da_placa, liberar_recipiente,
@@ -689,6 +690,9 @@ async def _criar_uma_os(op: dict, solucao_txt: str,
     """Cria 1 OS no Harmonit: cabeçalho + materiais + técnico (se houver). Devolve
     (resultado, numeroOrdem). Não levanta -- erros viram campos do resultado, pra
     uma OS que falha não derrubar as outras."""
+    # 🆕 10/12 (D21, dele): mesma regra da Operações -- nasce na etapa do mapa
+    # do MoviZap e o MoviZap é avisado. Ver `nascimento_movizap`.
+    await nascimento_movizap.aplicar_etapa_inicial(op)
     payload = {
         "id": 0, "empresaId": 98, "clienteId": op["cliente_id"],
         "tipoId": op["tipo_id"], "problemaId": op["problema_id"],
@@ -742,6 +746,7 @@ async def _criar_uma_os(op: dict, solucao_txt: str,
             tecnico_ok = op["tecnico_id"]
         except HTTPException as exc:
             materiais_erro.append(f"técnico {op['tecnico_id']}: {exc.detail}")
+    await nascimento_movizap.avisar_nascimento(op, os_id, numero)
     return {
         "placa": op["placa"], "rotulo": op.get("rotulo"), "cliente_id": op["cliente_id"],
         "os_id": os_id, "numero_ordem": numero, "ok": True,

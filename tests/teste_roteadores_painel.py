@@ -285,6 +285,26 @@ ROTAS = [
     # morreu com estas duas.
     ("GET", "/painel/api/car/conferencia/competencias", "financeiro", None, False),
     ("GET", "/painel/api/car/conferencia/2026-11", "financeiro", None, False),
+    # 🆕 10/12 (entrega de C, mockups aprovados): as rotas novas do Financeiro
+    # herdam `financeiro` do router de cada módulo; a do histórico de operação
+    # pede `operacoes`; os cartões dos resumos, `financeiro` e `contratos`.
+    # Nenhuma permissão nasceu nem morreu. Escritas: SÓ a tranca.
+    ("GET",  "/painel/api/car/cliente-1012/0", "financeiro", None, False),
+    ("POST", "/painel/api/car/cliente-1012/0/cobrar", "financeiro", None, True),
+    ("GET",  "/painel/api/car/cliente-1012/0/cobrar/historico", "financeiro", None, False),
+    ("GET",  "/painel/api/car/cliente-1012/0/termos", "financeiro", None, False),
+    ("GET",  "/painel/api/car/cliente-1012/0/termos/0", "financeiro", None, False),
+    ("GET",  "/painel/api/car/gerar-1012/cliente", "financeiro", None, False),
+    ("POST", "/painel/api/car/gerar-1012/selecao", "financeiro", None, True),
+    ("POST", "/painel/api/car/gerar-1012/lancamento", "financeiro", None, True),
+    ("POST", "/painel/api/car/gerar-1012/lancamento/0/anular", "financeiro", None, True),
+    ("GET",  "/painel/api/car/entrar-cobranca-1012/lista", "financeiro", None, False),
+    ("POST", "/painel/api/car/entrar-cobranca-1012/conferir", "financeiro", None, True),
+    ("POST", "/painel/api/car/entrar-cobranca-1012/entrar", "financeiro", None, True),
+    ("POST", "/painel/api/car/entrar-cobranca-1012/desfazer", "financeiro", None, True),
+    ("GET",  "/painel/api/contratos/operacoes-termo-1012", "operacoes", None, False),
+    ("GET",  "/painel/api/contratos/visao/cartoes", "contratos", None, False),
+    ("GET",  "/painel/api/receita/cartoes", "financeiro", None, False),
 ]
 
 

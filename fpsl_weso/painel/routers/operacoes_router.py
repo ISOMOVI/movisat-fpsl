@@ -68,6 +68,7 @@ from ...harmonit_client import harmonit_get, harmonit_post
 from ... import placas as regra_placa
 from .. import operacoes_equipamentos as eqp
 from .. import operacoes_os as oos
+from .. import nascimento_movizap
 from .. import operacoes_retirada as retirada
 from .. import operacoes_extracao as extracao
 from ... import storage
@@ -1496,6 +1497,9 @@ async def _criar_uma_os(op: dict, solucao: str,
     ⚠️ NÃO LEVANTA. Erro vira campo do resultado, para uma OS que falha não
     derrubar as outras do mesmo termo.
     """
+    # 🆕 10/12 (D21, dele): a OS nasce na etapa do mapa do MoviZap e, criada,
+    # o MoviZap é avisado (`nascimento_movizap`, o MESMO da outra geração).
+    await nascimento_movizap.aplicar_etapa_inicial(op)
     payload = {
         "id": 0, "empresaId": 98, "clienteId": op["cliente_id"],
         "tipoId": op.get("tipo_id"), "problemaId": op["problema_id"],
@@ -1557,6 +1561,7 @@ async def _criar_uma_os(op: dict, solucao: str,
         except HTTPException as exc:
             materiais_erro.append(f"técnico {op['tecnico_id']}: {exc.detail}")
 
+    await nascimento_movizap.avisar_nascimento(op, os_id, numero)
     return ({"placa": op["placa"], "rotulo": op.get("rotulo"),
              "os_id": os_id, "numero_ordem": numero, "ok": True,
              "materiais_ok": materiais_ok, "materiais_erro": materiais_erro,

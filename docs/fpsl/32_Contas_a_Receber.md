@@ -980,3 +980,27 @@ planilha ainda cobra é cobrada e aparece no bloco para conferir.
 **Provas:** `tests/teste_car_planilha_lei_0912.py` (4, base temporária) +
 `teste_car_prefatura` 53 · `teste_car_lote` 87 · `teste_car_router` 173 ·
 `teste_car_prorata` 45 · `teste_car_conferencia` 45 · `teste_carteira_inventario_0912` 12.
+
+## 🆕 10/12/2026 — entrega de C (mockups aprovados por ele): cliente, Gerar, Entrar na cobrança, cartões
+
+**A regra que vale para tudo abaixo continua: a planilha é a lei.** O contrato não tem preço (`contrato_item` vazio nas 6.463 linhas); valor só vem da `carteira_placa`.
+
+### Ficha do cliente (MoviZap `ContasAReceber.vue`) — `/painel/api/car/cliente-1012/*` (`financeiro`)
+- Abre na aba **Competência**: saldo líquido pelos termos, entraram/saíram no mês, quantas com "cobrar" ligado, valor mensal; grade das placas (planilha + placas que só o contrato tem). A aba "Contratos" virou **Termos** (termo aberto na própria aba, com Voltar; divergência escrita na linha; par MOVISAT/INSTITUTO conta a placa uma vez).
+- **"Cobrar" por placa VALE NA COBRANÇA:** tabela `car_cobrar_flag` (script `scripts/criar_c1_cobrar_1012.py`); regra única `c1_cliente_1012.linhas_desligadas()`, chamada por `car_prefatura._desligadas`. Desligada da competência marcada em diante → sai da pré-fatura, do lote e da Expectativa; religada → volta.
+
+### Gerar com o cliente aberto — `/painel/api/car/gerar-1012/*` (`financeiro`)
+- Mensalidade placa a placa e serviços OS a OS, seleção por item, faturar junto/separado, **lançamento avulso** na hora. Tabelas `car_gerar_selecao` (o que não fatura), `car_gerar_modo`, `car_lancamento` (anula, não apaga) — script `scripts/criar_tabelas_gerar_1012.py`. `car_router._montar_lote` aplica antes de montar: `/gerar`, CSV e `/gerar/fechar` levam o que a tela mostra. Valor digitado: ponto é milhar ("100.50" recusado).
+
+### Entrar na cobrança (as placas ativas sem cobrança) — `/painel/api/car/entrar-cobranca-1012/*` (`financeiro`)
+- Candidatas em `car_entrada_candidata` (329 placas, 95 CNPJs, lista de 10/12); a linha entra COBRÁVEL direto na `carteira_placa` (fonte `entrar_cobranca`; a carga da planilha é única e sem DELETE — um teste avisa se alguém puser DELETE); início/autor/desfazer em `car_entrada_cobranca`. `car_prefatura._fora_por_entrada`: não conta antes da competência escolhida. Sem retroativo. Tudo-ou-nada, `confirmado` obrigatório, resumo recalculado no servidor. Script `scripts/c6_entrar_cobranca_1012_tabelas.py --aplicar`.
+
+### Cartões dos resumos
+- `GET /painel/api/receita/cartoes` (`financeiro`): Faturado (planilha executada do mês anterior), Entradas/Saídas (operações de termo), Expectativa (fixo das placas cobráveis + fila variável), respeitando `car_cobrar_flag` e a competência de início.
+- `GET /painel/api/contratos/visao/cartoes` (`contratos`): os mesmos em quantidade.
+
+### Busca
+- A busca de clientes acha pelo **nome fantasia** (`cadastro_empresa.fantasia`), não só pela razão social.
+
+### Validação de 10/12
+- Escritas de dinheiro provadas pelo HTTP real numa CÓPIA do banco de produção (20/20; produção intocada): entrar só a partir da competência escolhida e desfazer; "cobrar" desligado/religado; lançamento avulso + anular; seleção do Gerar. As 16 rotas novas estão na trava `tests/teste_roteadores_painel.py` (249 verificações). Backup do banco antes das tabelas: `~/backups/fpsl/fpsl_antes_c_2026-12-10.db`.

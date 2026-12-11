@@ -18,6 +18,10 @@ número, rótulo curto e estado. A varredura `conferir_prosa_na_tela.py` mede.
 """
 from . import contratos_registro as registro
 
+import logging  # noqa: E402
+
+log = logging.getLogger("fpsl.receita_leitura")
+
 # As faixas de envelhecimento do atraso (D20 item 2). Rótulos curtos.
 FAIXAS = ("a vencer", "1 a 7", "8 a 30", "31 a 60", "60+")
 
@@ -214,6 +218,144 @@ def cobranca(conn, competencia: str) -> dict:
 
 
 # ─── pontes assíncronas ──────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# OS CARTÕES DOS RESUMOS (10/12/2026) — Financeiro em valor, Contratual em
+# quantidade, a MESMA leitura.
+# ─────────────────────────────────────────────────────────────────────────────
+# 🔵 Dele, 10/12: *"Do financeiro deve ter o faturado mês anterior | Entradas
+# (as OS dos termos que geraram acréscimos fixos ou variáveis) e saídas (mesmo
+# conceito - somente OS de termos) | Expectativa do próximo mês | // Contratual
+# mesmos dados mas ao invés de valores, quantidades totais nos cards por item de
+# OS"*.
+#
+# DE ONDE SAI CADA NÚMERO (medido em 10/12, nada inventado):
+# · FATURADO DO MÊS ANTERIOR = a planilha EXECUTADA da competência anterior
+#   (`carteira_executado`, sem as CANCELADAS) — "a planilha é a lei". O espelho
+#   do ERP (`car_faturado`) parou em 30/10 e NÃO entra; a CAR ainda não fechou
+#   competência nenhuma (a 1ª é 12/2026).
+# · ENTRADAS / SAÍDAS = as OPERAÇÕES DE TERMO do FPSL da competência anterior
+#   (`operacoes_lote` por perfil; as placas/OS em `operacoes_espera`). 🚨 O
+#   VALOR fica `None`: a operação NÃO grava o valor do acréscimo nem da baixa, e
+#   o contrato não recebe termo novo desde 08/10 — somar de outra fonte seria
+#   inventar. Manutenção e ressarcimento SEM termo não entram ("somente OS de
+#   termos"); substituição troca sem somar nem tirar, e também não entra.
+# · EXPECTATIVA = o que a planilha manda cobrar na PRÓXIMA competência a faturar
+#   (a corrente: 12/2026 fecha no fim do mês) — fixo = placas COBRÁVEIS da
+#   carteira; variável = a fila de OS a gerar da CAR (`car_variavel.fila`).
+ENTRADA_TERMO = ("contrato_novo", "aditivo", "upgrade", "transferencia_novo_titular",
+                 "transferencia_termo_novo", "ressarcimento_com_termo")
+SAIDA_TERMO = ("rescisao", "transferencia_antigo_titular")
+
+
+def _competencia_de(d, delta_meses: int = 0) -> str:
+    m = d.year * 12 + (d.month - 1) + delta_meses
+    return f"{m // 12:04d}-{m % 12 + 1:02d}"
+
+
+def _operacoes(conn, competencia: str, perfis) -> dict:
+    """Operações de termo da competência: quantas, quantas placas/OS, por tipo."""
+    vazio = {"competencia": competencia, "termos": 0, "placas": 0,
+             "por_tipo": [], "valor": None}
+    if not _tem(conn, "operacoes_lote"):
+        return vazio
+    marcas = ",".join("?" * len(perfis))
+    lotes = conn.execute(
+        f"SELECT lote, perfil FROM operacoes_lote "
+        f" WHERE substr(criado_em, 1, 7) = ? AND perfil IN ({marcas})",
+        (competencia,) + tuple(perfis)).fetchall()
+    # 🚨 AS PLACAS SAEM DOS PASSOS da operação (a placa que ela digitou/gravou),
+    # distintas por lote -- a mesma placa passa no Harmonit E na WESO. Medido em
+    # 10/12: `operacoes_espera` só guarda o que ficou pendente (aditivo de 11
+    # dava 0 placa), e ligar `os_historico` pelo número do termo traz OS antigas
+    # (o termo 8802 tem 71 OS, desde a 16611).
+    placas_por_lote = {}
+    if lotes and _tem(conn, "operacoes_passo"):
+        m2 = ",".join("?" * len(lotes))
+        placas_por_lote = dict(conn.execute(
+            f"""SELECT lote, COUNT(DISTINCT COALESCE(placa_gravada, placa_digitada))
+                  FROM operacoes_passo WHERE lote IN ({m2})
+                 GROUP BY lote""",
+            tuple(l for l, _ in lotes)).fetchall())
+    try:  # o nome do tipo é o MESMO do contrato (`contratos_leitura.PERFIS`)
+        from .contratos_leitura import PERFIS
+    except Exception:  # noqa: BLE001
+        PERFIS = {}
+    por = {}
+    for lote, perfil in lotes:
+        p = por.setdefault(perfil, {
+            "tipo": perfil, "rotulo": (PERFIS.get(perfil) or {}).get("label") or perfil,
+            "termos": 0, "placas": 0})
+        p["termos"] += 1
+        p["placas"] += placas_por_lote.get(lote, 0)
+    vazio["por_tipo"] = sorted(por.values(), key=lambda x: -x["termos"])
+    vazio["termos"] = len(lotes)
+    vazio["placas"] = sum(p["placas"] for p in por.values())
+    return vazio
+
+
+def cartoes(conn, hoje=None) -> dict:
+    from datetime import date
+    hoje = hoje or date.today()
+    anterior, atual = _competencia_de(hoje, -1), _competencia_de(hoje, 0)
+
+    faturado = {"competencia": anterior, "total": None, "linhas": 0}
+    if _tem(conn, "carteira_executado"):
+        cent, achou, n = 0, False, 0
+        for (v,) in conn.execute(
+                "SELECT valor FROM carteira_executado WHERE competencia = ? "
+                "   AND futura = 0 "
+                "   AND COALESCE(situacao_planilha, '') NOT LIKE '%CANCELADA%'",
+                (anterior,)):
+            n += 1
+            c = _centavos(v)
+            if c is not None:
+                cent += c
+                achou = True
+        faturado.update(total=_reais(cent) if achou else None, linhas=n)
+
+    fixo_cent, fixo_achou, placas = 0, False, 0
+    if _tem(conn, "carteira_placa"):
+        # 🆕 10/12 (F12): a placa que entrou pela tela "Entrar na cobrança" só
+        # conta da competência de início dela (a mesma régua da pré-fatura).
+        # e a linha com "cobrar" desligado à mão (`car_cobrar_flag`) sai.
+        from .car_prefatura import _desligadas, _fora_por_entrada
+        f_entrada, a_entrada = _fora_por_entrada(conn, atual)
+        desl = _desligadas(conn, atual)
+        for (v, cnpj_, num_, k_, item_) in conn.execute(
+                "SELECT valor_vigente, cnpj, numero, placa_chave, item FROM carteira_placa "
+                "WHERE situacao = 'COBRAVEL'" + f_entrada, a_entrada):
+            if (cnpj_, num_ or "", k_ or "", item_ or "") in desl:
+                continue
+            placas += 1
+            c = _centavos(v)
+            if c is not None:
+                fixo_cent += c
+                fixo_achou = True
+    variavel, os_var = None, 0
+    try:
+        from .routers import car_router
+        tot = car_router._variavel(conn, atual)["totais"]
+        os_var = tot.get("os_a_gerar") or 0
+        # zero OS a gerar é ZERO medido; com OS e sem valor é "não se sabe"
+        variavel = tot.get("total") if os_var else "0,00"
+    except Exception:  # noqa: BLE001 -- a fila não derruba os cartões
+        log.exception("cartoes: a fila variavel nao respondeu")
+    total = None
+    if fixo_achou and variavel is not None:
+        total = _reais(fixo_cent + (_centavos(variavel) or 0))
+    expectativa = {"competencia": atual, "fixo": _reais(fixo_cent) if fixo_achou else None,
+                   "placas": placas, "variavel": variavel, "os": os_var, "total": total}
+
+    return {"anterior": anterior, "atual": atual, "faturado": faturado,
+            "entradas": _operacoes(conn, anterior, ENTRADA_TERMO),
+            "saidas": _operacoes(conn, anterior, SAIDA_TERMO),
+            "expectativa": expectativa}
+
+
+async def ler_cartoes() -> dict:
+    return await registro._exec(cartoes)
+
+
 async def ler_topo() -> dict:
     return await registro._exec(topo)
 

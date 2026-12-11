@@ -54,6 +54,14 @@ async def topo():
     return await leitura.ler_topo()
 
 
+@router.get("/cartoes")
+async def cartoes():
+    """🆕 10/12: os cartões do Resumo do Financeiro (faturado do mês anterior,
+    entradas e saídas por OS de termo, expectativa). A fonte de cada número está
+    no `receita_leitura.cartoes`; o que não tem fonte vem `None` (a tela: "—")."""
+    return await leitura.ler_cartoes()
+
+
 @router.get("/serie")
 async def serie():
     """Uma linha por competência, com `agendado` marcando a cauda do carnê.

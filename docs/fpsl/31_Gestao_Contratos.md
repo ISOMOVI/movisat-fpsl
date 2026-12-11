@@ -1368,3 +1368,9 @@ comentários mais"* e *"todos os botões de subir termo direciona para tela de
 Testes: `teste_contratos_tela.py` reescrito para as regras novas (114; o antigo
 exigia as frases e os chips que ele mandou tirar); `conferir_prosa_na_tela.py`
 com teto da Gestão 737 → 0 e a autoprova na âncora `#grade`.
+
+## 🆕 10/12/2026 — os dados do termo na linha do histórico de operação (mockup 5 aprovado)
+
+- `frontend/operacoes_historico.html` (tabela "As rodadas") + `GET /painel/api/contratos/operacoes-termo-1012` (`operacoes`; `painel/c4_operacoes_termo_1012.py`). Só tabelas locais, nenhuma leitura do Harmonit.
+- Placas que entram/saem: pelas OS que a própria rodada criou (rótulo e perfil). Valor e adicionais: pelos itens da OS financeira do termo guardados no `os_historico` (os mesmos que a descrição lista). Duas OS financeiras na rodada: itens somados.
+- "Valor por placa" fica "—": a mensalidade não aparece em nenhuma OS (preço só na planilha); "Mensalidade + Sinal 4G" (R$ 5,00) é adicional. A data de assinatura não está em tabela local nenhuma.

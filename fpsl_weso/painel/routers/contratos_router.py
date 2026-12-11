@@ -527,6 +527,16 @@ async def visao_resumo():
     return await _ler_visao(visao.resumo)
 
 
+@router.get("/visao/cartoes")
+async def visao_cartoes():
+    """🆕 10/12: os cartões do Resumo do Contratual -- *"mesmos dados [do
+    Financeiro] mas ao invés de valores, quantidades totais nos cards por item de
+    OS"*. A MESMA leitura do Financeiro (`receita_leitura.cartoes`), sob a
+    permissão do Contratual; a tela mostra só as quantidades."""
+    from .. import receita_leitura
+    return await receita_leitura.ler_cartoes()
+
+
 @router.get("/visao/movimentacao")
 async def visao_movimentacao(desde: str | None = Query(None),
                              ate: str | None = Query(None),

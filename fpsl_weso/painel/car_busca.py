@@ -71,9 +71,24 @@ def _vazio(q, como):
             "placas": [], "cache": None}
 
 
+def fantasias(conn) -> dict:
+    """`{cnpj: nome fantasia}` do cadastro (`cadastro_empresa.fantasia`).
+
+    🔵 10/12, dele: a busca pelo NOME FANTASIA não achava nada -- o nome que o
+    operador conhece é o fantasia, e a busca só olhava `contrato_cliente.nome`
+    (a razão social). Base sem a tabela de cadastro devolve `{}`, não erro."""
+    try:
+        return {c: f for c, f in conn.execute(
+            "SELECT cnpj, fantasia FROM cadastro_empresa "
+            "WHERE fantasia IS NOT NULL AND TRIM(fantasia) <> ''")}
+    except sqlite3.OperationalError:
+        return {}
+
+
 def _clientes(conn) -> list:
-    return [{"cnpj": c, "nome": n} for c, n in conn.execute(
-        "SELECT cnpj, nome FROM contrato_cliente")]
+    fant = fantasias(conn)
+    return [{"cnpj": c, "nome": n, "fantasia": fant.get(c)}
+            for c, n in conn.execute("SELECT cnpj, nome FROM contrato_cliente")]
 
 
 def _idade_do_cache(caminho: str):
@@ -205,7 +220,8 @@ def resolver(conn, q: str, cache_weso: str = CACHE_WESO) -> dict:
     # ── 1. tem letra -> nome ────────────────────────────────────────────────
     if any(ch.isalpha() for ch in alvo):
         achados = [c for c in _clientes(conn)
-                   if alvo in (c["nome"] or "").lower()]
+                   if alvo in (c["nome"] or "").lower()
+                   or alvo in (c["fantasia"] or "").lower()]
         if achados:
             return {"achou_por": "nome", "como": f"nome contendo {bruto!r}",
                     "q": q, "cnpjs": [c["cnpj"] for c in achados],

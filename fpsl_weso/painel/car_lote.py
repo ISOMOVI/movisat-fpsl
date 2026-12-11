@@ -246,6 +246,22 @@ def lancamentos_do_documento(doc: dict, competencia: str,
             "valor": c["valor"],
         })
     for o in doc.get("variavel_linhas") or []:
+        # 🆕 10/12 (C2, F8): o LANÇAMENTO NOVO do Gerar com o cliente aberto
+        # (`c2_gerar_1012.aplicar` o põe na fila do cliente). Não é OS: a
+        # descrição, o centro e a categoria vêm do lançamento.
+        if o.get("avulso"):
+            linhas.append({
+                "cnpj": doc["cnpj"], "cliente": doc["nome"],
+                "tipo": "avulso",
+                "lancamento_id": o.get("lancamento_id"),
+                "numero_os": None,
+                "descricao": o.get("descricao"),
+                "centro_custo": o.get("centro_custo") or CENTRO_SERVICO,
+                "categoria": o.get("categoria") or CATEGORIA_SERVICO,
+                "vencimento": vencimento,
+                "valor": o["total"],
+            })
+            continue
         linhas.append({
             "cnpj": doc["cnpj"], "cliente": doc["nome"],
             "tipo": "servico",

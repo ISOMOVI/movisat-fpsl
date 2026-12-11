@@ -154,6 +154,30 @@ def itens_com_valor(conn) -> dict:
         "WHERE valor_mensal IS NOT NULL AND trim(valor_mensal) <> ''")}
 
 
+def _fora_por_entrada(conn, competencia: str | None):
+    """🆕 10/12 (F12): a linha que entrou pela tela "Entrar na cobrança"
+    (`c6_entrar_cobranca_1012.py`) só conta da competência escolhida em diante.
+    Filtro SQL + argumentos; vazio sem competência ou sem a tabela."""
+    if not competencia or not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='car_entrada_cobranca'").fetchone():
+        return "", ()
+    return (" AND id NOT IN (SELECT carteira_placa_id FROM car_entrada_cobranca "
+            "WHERE desfeito_em IS NULL AND carteira_placa_id IS NOT NULL "
+            "AND competencia_inicio > ?)", (competencia,))
+
+
+def _desligadas(conn, competencia: str | None) -> set:
+    """🆕 10/12 (F12): as linhas com "cobrar" DESLIGADO à mão na competência
+    (`car_cobrar_flag`, tela do cliente do Financeiro), como
+    `(cnpj, numero, placa_chave, item)`. A régua é a da própria marcação
+    (`c1_cliente_1012.linhas_desligadas`); sem a tabela, vazio."""
+    if not competencia:
+        return set()
+    from . import c1_cliente_1012 as c1
+    return c1.linhas_desligadas(conn, competencia)
+
+
 def valores_da_carteira(conn, competencia: str | None = None) -> dict:
     """`carteira_placa.valor_vigente` por (cnpj, placa_chave). 02/12.
 
@@ -183,10 +207,14 @@ def valores_da_carteira(conn, competencia: str | None = None) -> dict:
     colunas = {r[1] for r in conn.execute("PRAGMA table_info(carteira_placa)")}
     if competencia and "encerra_em" in colunas:
         filtro, args = " AND (encerra_em IS NULL OR encerra_em >= ?)", (competencia + "-01",)
-    return {(c, p): v for c, p, v in conn.execute(
-        "SELECT cnpj, placa_chave, valor_vigente FROM carteira_placa "
+    f_entrada, a_entrada = _fora_por_entrada(conn, competencia)
+    filtro, args = filtro + f_entrada, tuple(args) + a_entrada
+    desl = _desligadas(conn, competencia)
+    return {(c, p): v for c, p, v, n, i in conn.execute(
+        "SELECT cnpj, placa_chave, valor_vigente, numero, item FROM carteira_placa "
         "WHERE situacao = 'COBRAVEL' AND valor_vigente IS NOT NULL "
-        "AND trim(valor_vigente) <> '' AND placa_chave <> ''" + filtro, args)}
+        "AND trim(valor_vigente) <> '' AND placa_chave <> ''" + filtro, args)
+        if (c, n or "", p, i or "") not in desl}
 
 
 # 🆕 09/12 (noite) — "A PLANILHA É A LEI" NA COBRANÇA (pergunta 1 de 09/12).
@@ -224,13 +252,19 @@ def linhas_da_planilha(conn, competencia: str, cnpj: str | None = None) -> dict:
     if cnpj:
         filtro += " AND cnpj = ?"
         args.append(cnpj)
+    f_entrada, a_entrada = _fora_por_entrada(conn, competencia)
+    filtro += f_entrada
+    args.extend(a_entrada)
     saida: dict = {}
+    desl = _desligadas(conn, competencia)
     for r in conn.execute(
             "SELECT id, cnpj, numero, placa_chave, placa_texto, item, valor_vigente, "
             "       reservado, reservado_motivo "
             "  FROM carteira_placa "
             " WHERE situacao = 'COBRAVEL' AND valor_vigente IS NOT NULL "
             "   AND trim(valor_vigente) <> ''" + filtro + " ORDER BY id", args):
+        if (r[1], r[2] or "", r[3] or "", r[5] or "") in desl:
+            continue            # "cobrar" desligado à mão nesta competência
         saida.setdefault(r[1], []).append({
             "id": r[0], "cnpj": r[1], "numero": r[2], "placa_chave": r[3] or "",
             "placa_texto": r[4], "item": r[5], "valor": r[6],
@@ -525,6 +559,9 @@ def montar(conn, competencia: str, cnpj: str | None = None,
     nomes = nomes_dos_clientes(conn)
     itens = itens_com_valor(conn)
     carteira = valores_da_carteira(conn, competencia)
+    # 🆕 10/12 (F12): placa com "cobrar" desligado (na linha da planilha ou na
+    # placa que só o contrato tem) sai da pré-fatura -- e do lote, que é dela.
+    desl_placas = {(c, k) for c, _n, k, _i in _desligadas(conn, competencia) if k}
     eventos_car = eventos_por_termo(conn)
     faturado = faturado_do_mes(conn, competencia)
     # 🆕 FASE 2 (03/12): o que e preciso para o rateio proporcional. ⚠️ Lidos
@@ -636,6 +673,8 @@ def montar(conn, competencia: str, cnpj: str | None = None,
 
             linhas = []
             for chave, sit in sorted(placas, key=lambda x: x[1].get("placa") or x[0]):
+                if (doc, chave) in desl_placas and (doc, chave) not in carteira:
+                    continue        # "cobrar" desligado à mão
                 v = motor.valor_da_placa(eventos, competencia, chave,
                                          valor_do_item=itens.get((doc, chave)),
                                          valor_carteira=carteira.get((doc, chave)))

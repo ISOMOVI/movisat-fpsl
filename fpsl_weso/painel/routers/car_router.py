@@ -44,6 +44,7 @@ from fastapi.responses import PlainTextResponse
 from ... import rotinas, storage
 from ...services import sync_faturado
 from ..auth import requer_aba
+from .. import c2_gerar_1012 as c2
 from .. import car_busca as busca
 from .. import car_faturado as cf
 from .. import car_lote as lote
@@ -250,11 +251,15 @@ def _grid(conn, competencia: str, q=None, situacao=None, empresa=None,
     sql.append("ORDER BY placas_sem_valor DESC, placas_ativas DESC, numero")
 
     nomes = prefatura.nomes_dos_clientes(conn)
+    # 🔵 10/12: o fantasia vai junto, para a busca da tela achar pelo nome que
+    # o operador conhece (a razão social sozinha não achava pelo fantasia).
+    fantasias = busca.fantasias(conn)
     linhas = []
     for (tid, cnpj, numero, emp, sit, mot, ativas, com, sem, total, div,
          comp, calc) in conn.execute(" ".join(sql), p):
         linhas.append({
             "termo_id": tid, "cnpj": cnpj, "nome": nomes.get(cnpj),
+            "fantasia": fantasias.get(cnpj),
             "numero": numero, "empresa": emp, "situacao": sit, "motivo": mot,
             "placas_ativas": ativas, "placas_com_valor": com,
             "placas_sem_valor": sem, "valor_mensal_total": total,
@@ -600,7 +605,12 @@ def _montar_lote(conn, competencia: str, vencimento: str | None,
                  apenas=None) -> dict:
     pre = _montar_com_weso(conn, competencia)
     var = _variavel(conn, competencia)
+    # 🆕 10/12 (C2, F8): o que o operador desmarcou no cliente aberto sai, e o
+    # lançamento novo entra -- ANTES de montar, para o `/gerar`, o CSV e o
+    # `/gerar/fechar` verem a mesma seleção. Sem as tabelas, não muda nada.
+    c2.aplicar(conn, pre, var, competencia, prefatura.nomes_dos_clientes(conn))
     saida = lote.montar(pre, var, vencimento=vencimento, apenas=apenas)
+    c2.marcar_documentos(conn, saida, competencia)
     # O que a tela precisa para desenhar o cabeçalho sem uma segunda chamada:
     # de quando é a WESO, se o espelho leu, e a cobertura da janela.
     saida["weso"] = pre["weso"]

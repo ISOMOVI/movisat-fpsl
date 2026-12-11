@@ -527,3 +527,8 @@ senha, `google_sub`, token, convite, assinatura e foto **nunca** saem.
 tela tomou 404 em 07 e 08/12. Reescrita e no ar em 08/12 (🔵 *"pode sim"*).
 O cruzamento é **por e-mail** (9 de 9 contas casam; por login, 7 de 9).
 Testes: `tests/teste_ponte_interno_0812.py` no MoviZap.
+
+## 🆕 10/12/2026 — o nascimento do card e o Gerar OS do chamado
+
+- **Nascimento (D21 dele):** os DOIS `_criar_uma_os` (`operacoes_router.py`, `os_router.py`) chamam `painel/nascimento_movizap.py`: `GET /api/ponte-fpsl/etapa-inicial` (o mapa problema → etapa do MoviZap, tabela `etapa_inicial`) antes de criar, e `POST /api/ponte-fpsl/nascimento` depois (com `X-Ponte-Key`). MoviZap mudo ou tipo fora do mapa → a OS nasce em 16487 e a geração NÃO para. O aviso ao cliente sai do MoviZap 5 s depois, se a etapa tem disparo ligado (teto 10/min). Validado em 10/12: o FPSL lê o mapa de verdade; nascimento real da OS 17105 (Velasco) com aviso em 5,6 s.
+- **Gerar OS do chamado (MoviZap):** o modal reaproveita as rotas da tela Operações (`/painel/api/operacoes/...`) pela ponte das telas, só para os 3 perfis de manutenção (com troca de tecnologia, com troca, no local); perfil de contrato é recusado. Autor `movizap:<nome>`. O `painel/routers/c7_os_do_chamado_1012_router.py` não tem rota: guarda o contrato (os 3 perfis e as 11 rotas usadas), travado por `tests/teste_c7_os_do_chamado_1012.py`.

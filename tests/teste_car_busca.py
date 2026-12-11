@@ -192,6 +192,24 @@ def main():
     checar("e o `como` lista os degraus", True,
            all(p in r["como"] for p in ("nome", "CNPJ", "placa", "termo", "série")))
 
+    print("\n[9b] 🚨 10/12, dele: a busca pelo NOME FANTASIA não achava nada")
+    # O nome que o operador conhece é o fantasia, e ele mora em
+    # `cadastro_empresa.fantasia`; a busca só olhava `contrato_cliente.nome`
+    # (a razão social).
+    from fpsl_weso.painel import cadastro_tabelas as cad      # noqa: E402
+    cad.criar(conn)
+    conn.execute("INSERT INTO cadastro_empresa (cnpj, razao, fantasia, criado_em, "
+                 "atualizado_em) VALUES (?, ?, ?, '2026-12-10', '2026-12-10')",
+                 (ALFA, "VELASCO LEITE PASTELARIA ME", "Pastelaria Velasco"))
+    r = b.resolver(conn, "pastelaria velasco", cache)
+    checar("fantasia acha por NOME", "nome", r["achou_por"])
+    checar("e devolve o cliente do fantasia", [ALFA], r["cnpjs"])
+    checar("o mapa de fantasias traz o do cliente",
+           "Pastelaria Velasco", b.fantasias(conn).get(ALFA))
+    sem = sqlite3.connect(":memory:")
+    checar("sem cadastro_empresa o mapa é vazio, não erro", {}, b.fantasias(sem))
+    sem.close()
+
     print("\n[10] todo retorno tem o mesmo formato")
     for q in ("2hm", "2", ALFA, "BUW8732", "2207", "356354872124749", "xxxxyyyy"):
         r = b.resolver(conn, q, cache)
