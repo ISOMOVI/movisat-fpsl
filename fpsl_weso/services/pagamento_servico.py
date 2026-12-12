@@ -226,11 +226,25 @@ def _marcar_varrido(conn) -> None:
         "VALUES (?, ?, ?)", (CHAVE_VARRIDO, _agora(), _agora()))
 
 
-def varrer(*, horas: int | None = 24) -> dict:
+def _mesmo_valor(a, b) -> bool:
+    return abs(float(a or 0) - float(b or 0)) < 0.005
+
+
+def varrer(*, horas: int | None = 24, so_estas: set | None = None) -> dict:
     """Uma rodada da varredura. 🚨 NÃO fala com o Harmonit.
 
     `horas=None` varre o cache inteiro — é o que a primeira rodada precisa, e é
     o modo do ensaio a seco. `horas=24` é o da madrugada.
+
+    🆕 11/12: `so_estas` restringe a rodada a ESSAS OS **e ignora a data de
+    corte para elas** -- é a porta do `trazer_do_pedido` (OS anterior ao corte
+    que tem pedido do técnico). Rodada restrita não carimba o "varrido em".
+
+    🆕 11/12: artefato que já existe, está na Movimentação e FORA de lote passa
+    a ter o VALOR atualizado quando a OS mudou (`valor_atualizado`, com evento).
+    🔵 Dele: a referência é o pedido + o orçamento; a OS é corrigida e o quadro
+    tem de enxergar a correção. Só o valor: ciente, comprovante, devolução e
+    justificativa não são tocados. Em lote, não -- ver `atualizar_valor_em_lote`.
 
     Devolve o resumo; os artefatos ficam em `pagamento_artefato`.
     """
@@ -239,10 +253,13 @@ def varrer(*, horas: int | None = 24) -> dict:
     # estava rodando.
     resumo = {"lidas": 0, "com_valor": 0, "novos": 0, "ja_existiam": 0,
               "sem_tecnico": 0, "tecnicos": 0, "sem_orcamento": 0,
-              "adotados": 0, "conflito": 0}
+              "adotados": 0, "conflito": 0, "valor_atualizado": 0}
     corte = None
     if horas is not None:
         corte = (datetime.now(timezone.utc) - timedelta(hours=horas)).isoformat()
+    if so_estas is not None:
+        so_estas = {int(n) for n in so_estas}
+        resumo["vistas"] = []
 
     with storage._connect() as conn:
         pagamento_tabelas.criar(conn)
@@ -260,6 +277,11 @@ def varrer(*, horas: int | None = 24) -> dict:
             # perderia toda OS antiga que ganhou valor de pagamento hoje.
             sql += " AND atualizado_em >= ?"
             params = (corte,)
+        if so_estas is not None:
+            if not so_estas:
+                return resumo
+            sql += " AND numero_os IN (%s)" % ",".join("?" * len(so_estas))
+            params = params + tuple(sorted(so_estas))
         linhas = conn.execute(sql, params).fetchall()
 
         # 🔵 D6/D7: o corte entra AQUI, e não só na tela. Artefato anterior à
@@ -269,6 +291,9 @@ def varrer(*, horas: int | None = 24) -> dict:
         corte_iso = desde(conn)
         resumo["desde"] = corte_iso
         resumo["antes_da_data"] = 0
+        trazidas = {r[0] for r in conn.execute(
+            "SELECT numero_os FROM pagamento_artefato "
+            " WHERE por_pedido IS NOT NULL").fetchall()}
 
         tecnicos_vistos = set()
         for numero, materiais, tecnicos, termo, previsao, _situacao in linhas:
@@ -278,10 +303,16 @@ def varrer(*, horas: int | None = 24) -> dict:
             # ao corte, e descartá-la sumiria com dinheiro em silêncio. Ela
             # entra, e o card já diz "sem data". 📏 Medido em 23/11: 0 das 79.
             data_iso = _iso_da_data(previsao)
-            if data_iso and data_iso < corte_iso:
+            # 🆕 11/12: a OS que entrou POR PEDIDO segue sendo olhada pela
+            # rodada normal -- senão o valor dela congelaria de novo no dia em
+            # que entrou (medido no mesmo dia: 17006 ficou com o cache velho).
+            if (data_iso and data_iso < corte_iso and so_estas is None
+                    and numero not in trazidas):
                 resumo["antes_da_data"] += 1
                 continue
             pagamento, km = _valores_do_corpo(materiais)
+            if so_estas is not None:
+                resumo["vistas"].append(numero)
             if pagamento <= 0 and km <= 0:
                 continue
             resumo["com_valor"] += 1
@@ -297,12 +328,14 @@ def varrer(*, horas: int | None = 24) -> dict:
             # técnico. Esta consulta cobre.
             if tid is None:
                 achado = conn.execute(
-                    "SELECT id FROM pagamento_artefato "
+                    "SELECT id, coluna, lote_id, valor_pagamento, valor_km "
+                    "  FROM pagamento_artefato "
                     " WHERE numero_os = ? AND tecnico_id IS NULL",
                     (numero,)).fetchone()
             else:
                 achado = conn.execute(
-                    "SELECT id FROM pagamento_artefato "
+                    "SELECT id, coluna, lote_id, valor_pagamento, valor_km "
+                    "  FROM pagamento_artefato "
                     " WHERE numero_os = ? AND tecnico_id = ?",
                     (numero, tid)).fetchone()
             if achado:
@@ -312,6 +345,27 @@ def varrer(*, horas: int | None = 24) -> dict:
                 # apagar isso. O que o `[ atualizar ]` do card faz é outra
                 # coisa, e é pedido explícito.
                 resumo["ja_existiam"] += 1
+                # 🆕 11/12: O VALOR ACOMPANHA A OS enquanto o artefato está na
+                # Movimentação e fora de lote. 📏 Medido: a OS 17220 foi
+                # corrigida no Harmonit (80 -> 100) e o quadro seguiu com 80,
+                # porque o valor só era lido no nascimento -- o pedido do
+                # técnico ficava "divergente" para sempre. Só as duas colunas
+                # de valor mudam; nada do que o operador fez é tocado.
+                a_id, a_coluna, a_lote, a_pag, a_km = achado
+                if (a_coluna == "movimentacao" and a_lote is None
+                        and not (_mesmo_valor(a_pag, pagamento)
+                                 and _mesmo_valor(a_km, km))):
+                    conn.execute(
+                        "UPDATE pagamento_artefato "
+                        "   SET valor_pagamento = ?, valor_km = ?, "
+                        "       atualizado_em = ? WHERE id = ?",
+                        (pagamento, km, _agora(), a_id))
+                    _evento(conn, artefato_id=a_id, acao="atualizar_valor",
+                            de="%.2f + %.2f" % (a_pag or 0, a_km or 0),
+                            para="%.2f + %.2f" % (pagamento, km),
+                            detalhe="a OS mudou no Harmonit (pagamento + km)",
+                            por="varredura")
+                    resumo["valor_atualizado"] += 1
                 continue
 
             # ===============================================================
@@ -398,11 +452,114 @@ def varrer(*, horas: int | None = 24) -> dict:
         # 🚨 CARIMBA AO FIM, DENTRO DA MESMA TRANSAÇÃO: rodada que estourou no
         # meio não deve dizer que olhou, e rodada que não criou nada
         # (`ja_existiam`) **olhou sim** -- é o que a tela precisa dizer.
-        _marcar_varrido(conn)
+        if so_estas is None:
+            _marcar_varrido(conn)
         resumo["varrido_em"] = varrido_em(conn)
         conn.commit()
     log.info("varredura de pagamento: %s", resumo)
     return resumo
+
+
+def trazer_do_pedido(numeros: list, *, pedido: str | None = None,
+                     por: str | None = None) -> dict:
+    """OS ANTERIOR À DATA DE CORTE que tem pedido do técnico: entra, só ela.
+
+    🔵 Dele (11/12): *"Se tiver alguma OS antes [do corte] exiba ela neste, mas
+    informe isso - e se houver pedido de técnico de OS antes da data corte,
+    consulte apenas ela - para as próximas"*.
+
+    Quem sabe do pedido é o MoviZap (o formulário de pagamento mora lá); ele
+    manda as OS e este lado: (1) faz nascer o artefato de cada uma a partir do
+    cache, sem olhar o corte; (2) marca `por_pedido` nas que são anteriores ao
+    corte -- é o que faz o quadro MOSTRAR e DIZER que é anterior.
+
+    Devolve, por OS, o que aconteceu: `no_quadro`, `sem_valor` (está no cache e
+    não tem pagamento nem km) ou `fora_do_cache`. 🚨 Não fala com o Harmonit.
+    """
+    pedidas = sorted({int(n) for n in (numeros or []) if n})
+    if not pedidas:
+        return {"ok": True, "os": {}}
+    resumo = varrer(horas=None, so_estas=set(pedidas))
+    vistas = set(resumo.get("vistas") or [])
+    saida: dict = {}
+    marca = (pedido or "pedido do técnico").strip()[:80]
+    with storage._connect() as conn:
+        pagamento_tabelas.criar(conn)
+        corte_iso = desde(conn)
+        for n in pedidas:
+            linhas = conn.execute(
+                "SELECT id, data_os, por_pedido FROM pagamento_artefato "
+                " WHERE numero_os = ?", (n,)).fetchall()
+            if not linhas:
+                saida[n] = "sem_valor" if n in vistas else "fora_do_cache"
+                continue
+            saida[n] = "no_quadro"
+            for a_id, data_os, ja in linhas:
+                d = _iso_da_data(data_os)
+                if d and d < corte_iso and not ja:
+                    conn.execute(
+                        "UPDATE pagamento_artefato SET por_pedido = ?, "
+                        "       atualizado_em = ? WHERE id = ?",
+                        (marca, _agora(), a_id))
+                    _evento(conn, artefato_id=a_id, acao="trazer_por_pedido",
+                            de=None, para=marca,
+                            detalhe="OS anterior a %s: entrou pelo pedido do "
+                                    "tecnico" % corte_iso, por=por)
+        conn.commit()
+    return {"ok": True, "os": saida, "desde": corte_iso,
+            "novos": resumo.get("novos", 0),
+            "valor_atualizado": resumo.get("valor_atualizado", 0)}
+
+
+def atualizar_valor_em_lote(numero_os: int, *, por: str | None = None) -> dict:
+    """O valor de um artefato QUE JÁ ESTÁ EM LOTE, relido do cache -- gesto
+    explícito, um artefato por vez (11/12).
+
+    🚨 Só enquanto o lote está em Preparação ou Validação: depois que o arquivo
+    do Procfy foi montado, o valor é o que foi para o arquivo e não se mexe.
+    ⚠️ A varredura NÃO faz isto sozinha de propósito: em lote o operador já
+    conferiu contra um valor, e trocar calado seria conferência falsa. Aqui
+    fica o evento com o antes e o depois, e quem chamou.
+    """
+    with storage._connect() as conn:
+        pagamento_tabelas.criar(conn)
+        linhas = conn.execute(
+            "SELECT a.id, a.coluna, a.lote_id, a.valor_pagamento, a.valor_km "
+            "  FROM pagamento_artefato a WHERE a.numero_os = ?",
+            (int(numero_os),)).fetchall()
+        if len(linhas) != 1:
+            return {"ok": False, "motivo": "esperava 1 artefato desta OS e "
+                                           "achei %d" % len(linhas)}
+        a_id, coluna, lote_id, a_pag, a_km = linhas[0]
+        if coluna not in ("movimentacao", "preparacao", "validacao"):
+            return {"ok": False, "motivo": "o artefato ja esta em %s: o valor "
+                                           "que foi para o arquivo nao muda"
+                                           % coluna}
+        cache = conn.execute(
+            "SELECT materiais_json FROM os_historico WHERE numero_os = ? "
+            "   AND excluida = 0", (int(numero_os),)).fetchone()
+        if not cache or not cache[0]:
+            return {"ok": False, "motivo": "a OS nao esta no cache"}
+        pagamento, km = _valores_do_corpo(cache[0])
+        if pagamento <= 0 and km <= 0:
+            return {"ok": False, "motivo": "a OS esta sem pagamento e sem km "
+                                           "no cache: nao zero o artefato"}
+        if _mesmo_valor(a_pag, pagamento) and _mesmo_valor(a_km, km):
+            return {"ok": True, "mudou": False, "valor_pagamento": pagamento,
+                    "valor_km": km}
+        conn.execute(
+            "UPDATE pagamento_artefato SET valor_pagamento = ?, valor_km = ?, "
+            "       atualizado_em = ? WHERE id = ?",
+            (pagamento, km, _agora(), a_id))
+        _evento(conn, artefato_id=a_id, lote_id=lote_id,
+                acao="atualizar_valor",
+                de="%.2f + %.2f" % (a_pag or 0, a_km or 0),
+                para="%.2f + %.2f" % (pagamento, km),
+                detalhe="a OS mudou no Harmonit (pagamento + km); artefato "
+                        "em %s" % coluna, por=por)
+        conn.commit()
+    return {"ok": True, "mudou": True, "de": [a_pag, a_km],
+            "para": [pagamento, km], "coluna": coluna, "lote_id": lote_id}
 
 
 def quadro() -> dict:
@@ -414,7 +571,7 @@ def quadro() -> dict:
                 "data_os", "coluna", "lote_id", "semaforo", "situacao_do_erp",
                 "etapa_nossa", "ciente_em", "justificativa", "devolvido_em",
                 "datascope_form_state", "comprovante_arquivo",
-                "valor_do_comprovante", "comprovante_dispensa")
+                "valor_do_comprovante", "comprovante_dispensa", "por_pedido")
         linhas = [dict(zip(cols, r)) for r in conn.execute(
             "SELECT %s FROM pagamento_artefato ORDER BY tecnico_id, numero_os"
             % ", ".join(cols)).fetchall()]
@@ -438,9 +595,13 @@ def quadro() -> dict:
         escondidos = 0
         a_mostrar = []
         for a in linhas:
+            d = _iso_da_data(a.get("data_os"))
+            # 🆕 11/12, dele: OS anterior ao corte que tem PEDIDO DO TÉCNICO
+            # aparece -- *"exiba ela neste, mas informe isso"*. `antes_do_corte`
+            # é o que a tela usa para informar; `por_pedido` diz qual pedido.
+            a["antes_do_corte"] = bool(d and d < corte_iso)
             if a["coluna"] == "movimentacao":
-                d = _iso_da_data(a.get("data_os"))
-                if d and d < corte_iso:
+                if a["antes_do_corte"] and not a.get("por_pedido"):
                     escondidos += 1
                     continue
             a_mostrar.append(a)

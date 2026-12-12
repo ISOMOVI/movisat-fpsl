@@ -2362,3 +2362,29 @@ async def gravar_prioridade_da_os(entrada: PrioridadeDaOS):
         "mudou": mudou,
         "fora_da_prioridade": fora or None,
     }
+
+
+# ---------------------------------------------------------------------------
+# 🆕 11/12/2026 — o pagamento do técnico e o km do ORÇAMENTO, gravados na OS.
+# 🔵 Dele: *"no ato de salvá-lo já dispara alteração do valor para a OS"*.
+# A regra toda (só linha `cobrar: false`, altera pelo id, nunca remove, tudo ou
+# nada, relê para provar, OS em lote não muda) mora em
+# `services/valores_da_os.py`; aqui é só a porta. ⚠️ Fica NESTE router, e não
+# no do pagamento, porque aquele promete não falar com o Harmonit.
+class ValoresDeServico(BaseModel):
+    numero_os: int = Field(..., ge=1)
+    pagamento: float = Field(..., ge=0, le=100000)
+    km: float = Field(..., ge=0, le=100000)
+    por: str | None = Field(default=None, max_length=80)
+    detalhe: str | None = Field(default=None, max_length=160)
+    conferir: bool = False
+
+
+@router.post("/valores-de-servico")
+async def gravar_valores_de_servico(entrada: ValoresDeServico):
+    """Devolve `ok` + `motivo`, nunca estoura: o orçamento já foi salvo do
+    outro lado e a tela precisa dizer por que a OS não mudou."""
+    from ..services import valores_da_os
+    return await valores_da_os.gravar(
+        entrada.numero_os, entrada.pagamento, entrada.km, por=entrada.por,
+        detalhe=entrada.detalhe, conferir=entrada.conferir)

@@ -59,6 +59,14 @@ class Varrer(BaseModel):
     # modo do ensaio a seco. Com 24h a primeira nasceria com 2 artefatos em vez
     # de 79, e o histórico começaria truncado.
     horas: int | None = 24
+    # 🆕 11/12, dele: *"se houver pedido de tecnico de OS antes da data corte,
+    # consulte apenas ela"*. Com `os_do_pedido` a rodada olha SÓ essas OS, sem
+    # o corte, e marca as anteriores a ele (`trazer_do_pedido`). ⚠️ Mesma rota
+    # de propósito: é a mesma varredura, com alvo -- e a contagem de rotas
+    # desta ponte não muda.
+    os_do_pedido: list[int] | None = Field(default=None, max_length=200)
+    pedido: str | None = Field(default=None, max_length=80)
+    por: str | None = None
 
 
 @router.post("/varrer")
@@ -67,6 +75,9 @@ def varrer(entrada: Varrer):
 
     🚨 Lê o cache, não o ERP: custa **zero** chamada ao Harmonit.
     """
+    if entrada.os_do_pedido is not None:
+        return pagamento_servico.trazer_do_pedido(
+            entrada.os_do_pedido, pedido=entrada.pedido, por=entrada.por)
     return pagamento_servico.varrer(horas=entrada.horas)
 
 

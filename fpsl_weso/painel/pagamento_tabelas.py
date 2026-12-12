@@ -114,6 +114,11 @@ def criar(conn) -> None:
             -- 🔵 *"avança com os que tiveram ou arquivo enviado ou
             -- justificativa escrita na tela de envio de anexo (pode não ter)"*.
             comprovante_dispensa TEXT,
+            -- 🆕 11/12, dele: OS ANTERIOR À DATA DE CORTE que tem pedido do
+            -- técnico entra no quadro, só ela, e a tela informa. Aqui fica
+            -- qual pedido a trouxe ("pedido #8258"). NULO = regra normal do
+            -- corte (anterior à data fica escondido).
+            por_pedido           TEXT,
             criado_em            TEXT NOT NULL,
             atualizado_em        TEXT NOT NULL,
             -- 🚨 O MESMO SERVIÇO NÃO ENTRA DUAS VEZES. É a trava que o
@@ -127,6 +132,12 @@ def criar(conn) -> None:
             UNIQUE(tecnico_id, numero_os)
         )
     """)
+    # 🆕 11/12: a coluna `por_pedido` em banco que já existia. ⚠️ `CREATE TABLE
+    # IF NOT EXISTS` não acrescenta coluna a tabela criada antes.
+    colunas = {r[1] for r in conn.execute(
+        "PRAGMA table_info(pagamento_artefato)").fetchall()}
+    if "por_pedido" not in colunas:
+        conn.execute("ALTER TABLE pagamento_artefato ADD COLUMN por_pedido TEXT")
     conn.execute("""
         CREATE INDEX IF NOT EXISTS pagamento_artefato_coluna_idx
             ON pagamento_artefato (coluna, tecnico_id)
