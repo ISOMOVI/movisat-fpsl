@@ -1,0 +1,585 @@
+﻿termo;seq;tipo_linha;papel;papel_detalhe;placa_original;placa_chave;vaga;veiculo;chassi;equipamento;item_servico;quantidade;valor_unit_txt;valor_unit_cent;valor_unit_original_txt;valor_mensal_txt;valor_mensal_cent;valor_mensal_anterior_txt;valor_mensal_anterior_cent;diferenca_mensal_cent;valor_total_txt;valor_total_cent;tipo_cobranca;doc_referencia;contrato_destino;os_citada;observacao;pagina
+8917;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;02;R$ 1.100,00;110000;;;;;;;R$ 2.200,00;220000;COMODATO;;;;;1
+8917;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;COMODATO;;;;;1
+8917;3;ITEM;;cobrança única;;;;;;;Adesão;02;R$ 100,00;10000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8917;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;1
+8917;5;ITEM;;mensal;;;;;;;Plano Smart;02;R$ 63,45;6345;;R$ 63,45;6345;;;;R$ 126,90;12690;MENSAL;;;;;1
+8917;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;02;R$ 5,00;500;;R$ 5,00;500;;;;R$ 10,00;1000;MENSAL;;;;;1
+8917;7;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;02;R$ 2,00;200;;R$ 2,00;200;;;;R$ 4,00;400;MENSAL;;;;;1
+8917;8;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8917;9;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8917;10;VEICULO;entra;;;;;Retroescavadeira Caterpillar 416F;;;;1;;;;R$ 70,45;7045;;;;;;;;;;sem placa nem chassi nesta linha;1
+8917;11;VEICULO;entra;;;;;Retroescavadeira Caterpillar 416F;;;;2;;;;R$ 70,45;7045;;;;;;;;;;sem placa nem chassi nesta linha;1
+8918;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;02;R$ 1.100,00;110000;;;;;;;R$ 2.200,00;220000;COMODATO;;;;;7
+8918;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;COMODATO;;;;;7
+8918;3;ITEM;;equipamento em comodato;;;;;;Câmera MV-VT400AD;Câmera MV-VT400AD;02;R$ 4.500,00;450000;;;;;;;R$ 9.000,00;900000;COMODATO;;;;;7
+8918;4;ITEM;;equipamento em comodato;;;;;;Chip de Dados 5GB;Chip de Dados 5GB;02;R$ 100,00;10000;;;;;;;R$ 200,00;20000;COMODATO;;;;;7
+8918;5;ITEM;;equipamento em comodato;;;;;;Cartão de memória 128GB;Cartão de memória 128GB;02;R$ 300,00;30000;;;;;;;R$ 600,00;60000;COMODATO;;;;;7
+8918;6;ITEM;;cobrança única;;;;;;;Adesão Rastreador 4G;02;R$ 100,00;10000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;7
+8918;7;ITEM;;cobrança única;;;;;;;Instalação Rastreador 4G;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;7
+8918;8;ITEM;;cobrança única;;;;;;;Adesão Câmera Veicular;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;7
+8918;9;ITEM;;cobrança única;;;;;;;Instalação Câmera Veicular;02;R$ 240,00;24000;;;;;;;R$ 480,00;48000;BOLETO A VISTA;;;;;7
+8918;10;ITEM;;mensal;;;;;;;Plano Smart;02;R$ 69,90;6990;;R$ 69,90;6990;;;;R$ 139,80;13980;MENSAL;;;;;7
+8918;11;ITEM;;mensal;;;;;;;Plataforma Videotelemetria - Comodato 24 meses;02;R$ 279,90;27990;;R$ 279,90;27990;;;;R$ 559,80;55980;MENSAL;;;;;7
+8918;12;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;02;R$ 5,00;500;;R$ 5,00;500;;;;R$ 10,00;1000;MENSAL;;;;;7
+8918;13;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;02;R$ 2,00;200;;R$ 2,00;200;;;;R$ 4,00;400;MENSAL;;;;;7
+8918;14;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;7
+8918;15;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;7
+8918;16;VEICULO;entra;;SHS 2F40;SHS2F40;;FIAT/MOBI LIKE, 2023/2023, BRANCA, FLEX;;;;1;;;;R$ 356,80;35680;;;;;;;;;;;7
+8918;17;VEICULO;entra;;RVX 6I71;RVX6I71;;RENAULT/KWID ZEN 2, 2022/2023, BRANCA, FLEX;;;;2;;;;R$ 356,80;35680;;;;;;;;;;;7
+8919;1;VEICULO;sai;;TLK 1D98;TLK1D98;;MOTO YAMAHA FACTOR 150 - RAFAEL BUENO ESPORADICO;;;;;;;;R$ 79,90;7990;;;;;;;8711;;;;1
+8919;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR VEICULAR 2G TELEMETRIA AVANÇADA;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8919;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8919;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 0,00;0;R$ 79,90;R$ 79,90;7990;;;;R$ 0,00;0;ISENTO CONFORME NEGOCIADO;;;;total geral com dois valores (R$ 239,70 -> R$ 0,00): usei o ultimo como cobrado;1
+8919;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 120,00;12000;;;;;;;R$ 120,00;12000;BOLETO A VISTA;;;;;1
+8920;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G – Telemetria Avançada;Rastreador 4G – Telemetria Avançada;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8920;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8920;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8920;4;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 150,00;15000;;;;;;;R$ 150,00;15000;BOLETO A VISTA;;;;;1
+8920;5;ITEM;;cobrança única;;;;;;;Instalação do Rastreador: 4G Telemetria Avançada;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8920;6;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8920;7;ITEM;;mensal;;;;;;;Plano Pro;01;R$ 80,84;8084;;R$ 80,84;8084;;;;R$ 80,84;8084;MENSAL;;;;;1
+8920;8;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 5,00;500;;R$ 5,00;500;;;;R$ 5,00;500;MENSAL;;;;;1
+8920;9;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8920;10;VEICULO;entra;;FIW 1D65;FIW1D65;;VW/GOL 1.0L MC4, 2020/2021, BRANCA, FLEX;;;;1;;;;R$ 85,84;8584;;;;;;;;;;;1
+8921;1;VEICULO;sai;;DVV 9D94;DVV9D94;;MOTO HONDA CB300 - DIEGO ROBERTO BOY ESPORADICO;;;;;;;;R$ 79,90;7990;;;;;;;8711;;;;1
+8921;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR VEICULAR 2G TELEMETRIA AVANÇADA;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8921;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8921;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 0,00;0;R$ 79,90;R$ 79,90;7990;;;;R$ 0,00;0;ISENTO CONFORME NEGOCIADO;;;;;1
+8921;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 120,00;12000;;;;;;;R$ 120,00;12000;BOLETO A VISTA;;;;;1
+8922;1;VEICULO;troca-sai;;JRG 1I98;JRG1I98;;FIAT/UNO MILLE FIRE FLEX, 2008/2008, PRETA, FLEX;;;;;;;;;;;;;;;;3008;;;par: entra RCV 0E76;1
+8922;2;VEICULO;troca-entra;;RCV 0E76;RCV0E76;;;;;;;;;;;;;;;;;;;8922;;"par: sai JRG 1I98; coluna Modelo repete a placa";1
+8922;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G Telemetria Avançada;;;;;;;;;;;;;Comodato;;;;;1
+8922;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8922;5;ITEM;;equipamento/acessório: Será Transferido;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Comodato;;;;;1
+8922;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8923;1;VEICULO;sai;;OLI 5267;OLI5267;;CITROEN/C3 90M ORIGINE, 12/13, PRATA, FLEX;;;;;;;;R$ 72,22;7222;;;;;;;2751;;;;1
+8923;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8923;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8923;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 72,22;7222;;R$ 72,22;7222;;;;R$ 216,66;21666;BOLETO A VISTA;;;;;1
+8923;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 0,00;0;R$ 299,00;;;;;;R$ 0,00;0;Valor da retirada foi realizado no termo nº 8222;;;;total geral com dois valores (R$ 299,00 -> R$ 0,00): usei o ultimo como cobrado;1
+8924;1;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');TKZ 6A06;TKZ6A06;;VW/26.260 CRM 6X2, 2024/2025, BRANCA, DIESEL;;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR 2G = R$ 999,90 CHIP DE DADOS MULTIBAND = 50,00;;;;;;;;;;;3687;;;;1
+8924;2;ITEM;;valor do ressarcimento;;;;;;;RESSARCIMENTO RASTREADOR 2G;01;R$ 999,90;99990;;;;;;;R$ 999,90;99990;;;;;;1
+8924;3;ITEM;;valor do ressarcimento;;;;;;;CHIP DE DADOS MULTIBAND;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;;;;;;1
+8925;1;VEICULO;sai;;DWN 1739;DWN1739;;CHEVROLET/ONIX 10MT JOYE, 2019/2019, PRETA, FLEX;;;;;;;;R$ 85,38;8538;;;;;;;5117;;;;1
+8925;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8925;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8925;4;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: NÃO;1
+8925;5;ITEM;;valor da rescisão;;;;;;;90 (60) DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 85,38;8538;;R$ 85,38;8538;;;;R$ 170,76;17076;BOLETO A VISTA NEGOCIAÇÃO ESPECIAL;;;;total geral com dois valores (R$ 256,14 -> R$ 170,76): usei o ultimo como cobrado;1
+8925;6;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 200,00;20000;R$ 299,00;;;;;;R$ 200,00;20000;BOLETO A VISTA NEGOCIAÇÃO ESPECIAL;;;;total geral com dois valores (R$ 299,00 -> R$ 200,00): usei o ultimo como cobrado;1
+8926;1;ITEM;;bem emprestado para teste;;;;;;Rastreador Móvel – 7.500 mAh;;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;;;;;;1
+8926;2;ITEM;;bem emprestado para teste;;;;;;Chip de Dados Multiband;;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;;;;;;1
+8926;3;VEICULO;não dá para saber;empréstimo para teste gratuito (não é contratação);MOV 001;MOV001;;Rastreador Móvel 7.500 mAh;;;;1;;;;;;;;;;;;;;;identificador depois do hifen fora do formato usual de placa;1
+8927;1;VEICULO;troca-sai;;SUQ 1I89;SUQ1I89;;RENAULT/ORO CH PRO 16, 2023/2024, BRANCA, FLEX;;;;;;;;;;;;;;;;3810;;;par: entra A DEFINIR;1
+8927;2;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8927;;par: sai SUQ 1I89;1
+8927;3;VEICULO;troca-sai;;GAV 8D04;GAV8D04;;RENAULT/KWI D INTENS 2, 2023/2024, BRANCA, FLEX;;;;;;;;;;;;;;;;3810;;;par: entra A DEFINIR;1
+8927;4;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8927;;par: sai GAV 8D04;1
+8927;5;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8927;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8927;7;ITEM;;equipamento/acessório: Não será Transferido;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8927;8;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8928;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8928;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8928;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 120,00;12000;R$ 150,00;;;;;;R$ 120,00;12000;PIX A VISTA;;;;celula com dois valores (R$ 150,00 -> R$ 120,00): usei o ultimo como vigente;1
+8928;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;01;R$ 175,00;17500;R$ 200,00;;;;;;R$ 175,00;17500;PIX A VISTA;;;;celula com dois valores (R$ 200,00 -> R$ 175,00): usei o ultimo como vigente;1
+8928;5;ITEM;;mensal;;;;;;;Plano Pro;01;R$ 86,92;8692;;R$ 86,92;8692;;;;R$ 86,92;8692;MENSAL;;;;;1
+8928;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 5,00;500;;R$ 5,00;500;;;;R$ 5,00;500;MENSAL;;;;;1
+8928;7;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8928;8;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8928;9;VEICULO;entra;;UUO 6C07;UUO6C07;;M.BENZ/ATEGO 1719 CL, 2026/2027, BRANCO, DIESEL;;;;1;;;;R$ 91,92;9192;;;;;;;;;;;1
+8929;1;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;FYI 2F06;FYI2F06;;IVECO/DAILY 35- 150CS, 21/21, AZUL, DIESEL;;;taxa de migração/adesão do upgrade;;R$ 100,00;10000;;R$ 77,11;7711;R$ 72,11;7211;500;;;;345;;;;1
+8929;2;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;FDK 4948;FDK4948;;CHEVROLET/MONTA NA LS, 12/13, BRANCA, FLEX;;;taxa de migração/adesão do upgrade;;R$ 100,00;10000;;R$ 77,11;7711;R$ 72,11;7211;500;;;;2680;;;;1
+8930;1;VEICULO;sai;;TLA 4J14;TLA4J14;;VW/SAVEIRO CS ST MB, 2024/2024, BRANCA, FLEX;;;;;;;;R$ 74,61;7461;;;;;;;3606;;;;1
+8930;2;VEICULO;sai;;GGT 1167;GGT1167;;FIAT STRADA WK CC E BRANCA 2018 FLEX;;;;;;;;R$ 74,61;7461;;;;;;;599;;;;1
+8930;3;VEICULO;sai;;;;;RENAULT KWID ZEN 1.0 12VSCE, BRANCO, 2020/2021, ALC/GASOL;93YRBB002NJ022967;;;;;;;R$ 74,61;7461;;;;;;;2288;;;coluna PLACA traz chassi;1
+8930;4;VEICULO;sai;;SWT 1F72;SWT1F72;;FIAT/MOBI LIKE 1.0, 2024/2025, BRANCO, FLEX;;;;;;;;R$ 74,61;7461;;;;;;;3555;;;;1
+8930;5;VEICULO;sai;;GDG 4E42;GDG4E42;;VW/SAVEIRO CS RB MPI, 2022/2023, BRANCA, FLEX;;;;;;;;R$ 74,61;7461;;;;;;;2781;;;;1
+8930;6;VEICULO;sai;;STA 5A69;STA5A69;;FIAT/MOBI LIKE, 2023/2024, BRANCA, FLEX;;;;;;;;R$ 74,61;7461;;;;;;;3339;;;;1
+8930;7;VEICULO;sai;;GHU 6727;GHU6727;;VW NOVASAVEIRO RB MBVS BRANCA FLEX 18/19;;;;;;;;R$ 74,61;7461;;;;;;;599;;;;1
+8930;8;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;07;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8930;9;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;07;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8930;10;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENT O;07;R$ 74,61;7461;;R$ 74,61;7461;;;;R$ 1.566,81;156681;BOLETO A VISTA;;;;;1
+8930;11;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;07;R$ 299,00;29900;;;;;;;R$ 2.093,00;209300;BOLETO A VISTA;;;;;1
+8931;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8931;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8931;3;ITEM;;equipamento em comodato;;;;;;Câmera MVJ-VT182;Câmera MVJ-VT182;01;R$ 4.500,00;450000;;;;;;;R$ 4.500,00;450000;COMODATO;;;;;1
+8931;4;ITEM;;equipamento em comodato;;;;;;Chip de Dados 5GB;Chip de Dados 5GB;01;R$ 100,00;10000;;;;;;;R$ 100,00;10000;COMODATO;;;;;1
+8931;5;ITEM;;equipamento em comodato;;;;;;Cartão de memória 128GB;Cartão de memória 128GB;01;R$ 300,00;30000;;;;;;;R$ 300,00;30000;COMODATO;;;;;1
+8931;6;ITEM;;cobrança única;;;;;;;Adesão Rastreador 4G;01;R$ 100,00;10000;;;;;;;R$ 100,00;10000;BOLETO A VISTA;;;;;1
+8931;7;ITEM;;cobrança única;;;;;;;Instalação Rastreador 4G;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8931;8;ITEM;;cobrança única;;;;;;;Adesão Câmera Veicular;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8931;9;ITEM;;cobrança única;;;;;;;Instalação Câmera Veicular;01;R$ 240,00;24000;;;;;;;R$ 240,00;24000;BOLETO A VISTA;;;;;1
+8931;10;ITEM;;mensal;;;;;;;Plano Smart;01;R$ 69,90;6990;;R$ 69,90;6990;;;;R$ 69,90;6990;MENSAL;;;;;1
+8931;11;ITEM;;mensal;;;;;;;Plataforma Videotelemetria - Comodato 24 meses;01;R$ 279,90;27990;;R$ 279,90;27990;;;;R$ 279,90;27990;MENSAL;;;;;1
+8931;12;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 5,00;500;;R$ 5,00;500;;;;R$ 5,00;500;MENSAL;;;;;1
+8931;13;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 2,00;200;;R$ 2,00;200;;;;R$ 2,00;200;MENSAL;;;;;1
+8931;14;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8931;15;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8931;16;VEICULO;entra;;TXS 2C05;TXS2C05;;FIAT/MOBI LIKE BRANCA FLEX 25/26;;;;1;;;;R$ 356,80;35680;;;;;;;;;;;1
+8932;1;VEICULO;sai;;GHH 9D61;GHH9D61;;Iveco Daily;;;;;;;;R$ 117,54;11754;;;;;;;206;;;;1
+8932;2;ITEM;;acessório na rescisão;;;;;;Rastreador 4G - Telemetria Avançada;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8932;3;ITEM;;acessório na rescisão;;;;;;Chip de Dados Multiband;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8932;4;ITEM;;acessório na rescisão;;;;;;Bloqueio veicular;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8932;5;ITEM;;acessório na rescisão;;;;;;Central 24 horas;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: SIM;1
+8932;6;ITEM;;acessório na rescisão;;;;;;Leitor RFID;;01;R$ 300,00;30000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8932;7;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 117,54;11754;;R$ 117,54;11754;;;;R$ 352,62;35262;BOLETO A VISTA;;;;;1
+8932;8;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8933;1;ITEM;;equipamento em comodato;;;;;;Rastreador 2G;Rastreador 2G;01;R$ 999,90;99990;;;;;;;R$ 999,90;99990;Comodato;;;;;1
+8933;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;Comodato;;;;;1
+8933;3;ITEM;;cobrança única;;;;;;;Adesão;01;ISENTO;;;;;;;;ISENTO;;ISENTO;;;;;1
+8933;4;ITEM;;cobrança única;;;;;;;Instalação;01;R$ 120,00;12000;;;;;;;R$ 120,00;12000;Boleto a Vista;;;;;1
+8933;5;ITEM;;mensal;;;;;;;PACOTE FULL MANAGER;01;R$ 79,90;7990;;R$ 79,90;7990;;;;R$ 79,90;7990;Mensal;;;;;1
+8933;6;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;Não Contratado;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8933;7;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;Não Contratado;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8933;8;VEICULO;entra;;UQD 4F98;UQD4F98;;HONDA/CG 160 FAN, 2026/2026, PRATA, FLEX;;;;1;;;;R$ 79,90;7990;;;;;;;;;;;1
+8934;1;ITEM;;equipamento em comodato;;;;;;Rastreador 2G;Rastreador 2G;01;R$ 999,90;99990;;;;;;;R$ 999,90;99990;COMODATO;;;;;1
+8934;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8934;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 100,00;10000;;;;;;;R$ 100,00;10000;BOLETO A VISTA;;;;;1
+8934;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 2G;01;R$ 0,00;0;R$ 200,00;;;;;;R$ 0,00;0;TRANSFERIDO DO CONTRATO 3497;;;;celula com dois valores (R$ 200,00 -> R$ 0,00): usei o ultimo como vigente;1
+8934;5;ITEM;;mensal;;;;;;;Plano Smart;01;R$ 72,91;7291;R$ 79,90;R$ 72,91;7291;;;;R$ 72,91;7291;MENSAL;;;;celula com dois valores (R$ 79,90 -> R$ 72,91): usei o ultimo como vigente;1
+8934;6;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 2,00;200;;R$ 2,00;200;;;;R$ 2,00;200;MENSAL;;;;;1
+8934;7;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8934;8;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8934;9;VEICULO;entra;transferência de titularidade: entra no novo titular;DAY 5A39;DAY5A39;;I/PEUGEOT EXP ERT BUSINPK, 2019/2020, FANTASIA, DIESEL;;;;1;;;;R$ 74,91;7491;;;;;;;;;;;1
+8935;1;VEICULO;troca-sai;;SCR 9E95;SCR9E95;;FIAT/TORO VOLC AT9 4X4, 2023/2023, BRANCA, DIESEL;;;;;;;;;;;;;;;;3043;;;par: entra UJG 8C85;1
+8935;2;VEICULO;troca-entra;;UJG 8C85;UJG8C85;;FIAT/TORO 1.3T FLEX;;;;;;;;;;;;;;;;;8935;;par: sai SCR 9E95;1
+8935;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8935;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8935;5;ITEM;;equipamento/acessório: Não Contratado;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8935;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8936;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;02;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8936;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;COMODATO;;;;;1
+8936;3;ITEM;;cobrança única;;;;;;;Adesão;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;1
+8936;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;1
+8936;5;ITEM;;mensal;;;;;;;Plano Full Manager;02;R$ 98,35;9835;;R$ 98,35;9835;;;;R$ 196,70;19670;MENSAL;;;;;1
+8936;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;02;R$ 5,00;500;;R$ 5,00;500;;;;R$ 10,00;1000;MENSAL;;;;;1
+8936;7;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;02;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;CORTESIA;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8936;8;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8936;9;ITEM;;mensal;;;;;;;Central 24 horas;02;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8936;10;VEICULO;entra;;FGI 9C62;FGI9C62;;FORD/CARGO 1723, 2012/2013, BRANCA;;;;1;;;;R$ 103,35;10335;;;;;;;;;;;1
+8936;11;VEICULO;entra;;CTP 5A49;CTP5A49;;SCANIA/R 440 A6X4, 2018/2019, BRANCA;;;;2;;;;R$ 103,35;10335;;;;;;;;;;;1
+8937;1;VEICULO;mantido;"estava na rescisão; o ADITAMENTO diz que permanece ativo";DMD 0324;DMD0324;;GM/MONTANA, 2004/2004, BEGE, FLEX;;;;;;;;;;;;;;;;8771;;17077;;1
+8937;2;VEICULO;sai;rescindido (confirmado pelo aditamento);GZP 8D54;GZP8D54;;FIAT/PALIO ELX, 2001/2002, CINZA, GASOLINA;;;;;;;;R$ 103,35;10335;;;;;;;8771;;17078;;1
+8937;3;VEICULO;mantido;"estava na rescisão; o ADITAMENTO diz que permanece ativo";KLM 3196;KLM3196;;VW 13.180, AMARELA, 2005/2005, DIESEL;;;;;;;;;;;;;;;;8771;;17079;;1
+8937;4;VEICULO;sai;rescindido (confirmado pelo aditamento);BYC 2826;BYC2826;;M. BENZ L 1113, VERMELHA, 1978/1978, DIESEL;;;;;;;;R$ 103,35;10335;;;;;;;8771;;17080;;1
+8937;5;VEICULO;mantido;"estava na rescisão; o ADITAMENTO diz que permanece ativo";BUS 0168;BUS0168;;.BENZ L 1516, VERMELHA, 1984/1984, DIESEL;;;;;;;;;;;;;;;;8771;;17081;;1
+8937;6;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;05;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8937;7;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;05;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8937;8;ITEM;;acessório na rescisão;;;;;;BLOQUEIO VEICULAR;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8937;9;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;05;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;1
+8937;10;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;05;R$ 103,35;10335;;R$ 103,35;10335;;;;R$ 1.550,25;155025;BOLETO A VISTA;;;;ISENTO pelo aditamento (cláusula 2ª);2
+8937;11;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;05;R$ 299,00;29900;;;;;;;R$ 1.495,00;149500;BOLETO A VISTA;;;;ISENTO pelo aditamento (cláusula 2ª);2
+8938;1;VEICULO;sai;;SUK 0C12;SUK0C12;;GWM/ORA 03 SKIN BEV48, 2023/2024, BRANCO, ELETRICO;;;;;;;;R$ 83,95;8395;;;;;;;7103;;;;1
+8938;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8938;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8938;4;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;1
+8938;5;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 83,95;8395;;R$ 83,95;8395;;;;R$ 251,85;25185;BOLETO A VISTA;;;;;1
+8938;6;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8939;1;ITEM;;equipamento em comodato;;;;;;Rastreador 2G – Telemetria Avançada;Rastreador 2G – Telemetria Avançada;01;R$ 999,90;99990;;;;;;;R$ 999,90;99990;COMODATO;;;;;1
+8939;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8939;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8939;4;ITEM;;equipamento em comodato;;;;;;Leitor RFID;Leitor RFID;01;R$ 250,00;25000;;;;;;;R$ 250,00;25000;COMODATO;;;;;1
+8939;5;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 150,00;15000;;;;;;;R$ 150,00;15000;BOLETO A VISTA;;;;;1
+8939;6;ITEM;;cobrança única;;;;;;;Instalação do Rastreador;01;R$ 250,00;25000;;;;;;;R$ 250,00;25000;BOLETO A VISTA;;;;;1
+8939;7;ITEM;;cobrança única;;;;;;;Instalação de acessório: Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8939;8;ITEM;;cobrança única;;;;;;;Instalação de acessório: Leitor I-Button;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8939;9;ITEM;;mensal;;;;;;;Plano Pro;01;R$ 90,96;9096;;R$ 90,96;9096;;;;R$ 90,96;9096;MENSAL;;;;;1
+8939;10;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8939;11;VEICULO;entra;;FHN 2J77;FHN2J77;;VW/GOL 1.0 GIV, 2012/2013, PRETA, FLEX;;;;1;;;;R$ 90,96;9096;;;;;;;;;;;1
+8940;1;ITEM;;equipamento em comodato;;;;;;Rastreador 2G – Telemetria Avançada;Rastreador 2G – Telemetria Avançada;01;R$ 999,90;99990;;;;;;;R$ 999,90;99990;COMODATO;;;;;1
+8940;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8940;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8940;4;ITEM;;equipamento em comodato;;;;;;Leitor RFID;Leitor RFID;01;R$ 250,00;25000;;;;;;;R$ 250,00;25000;COMODATO;;;;;1
+8940;5;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 150,00;15000;;;;;;;R$ 150,00;15000;BOLETO A VISTA;;;;;1
+8940;6;ITEM;;cobrança única;;;;;;;Instalação do Rastreador;01;R$ 250,00;25000;;;;;;;R$ 250,00;25000;BOLETO A VISTA;;;;;1
+8940;7;ITEM;;cobrança única;;;;;;;Instalação de acessório: Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8940;8;ITEM;;cobrança única;;;;;;;Instalação de acessório: Leitor I-Button;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8940;9;ITEM;;mensal;;;;;;;Plano Pro;01;R$ 89,90;8990;;R$ 89,90;8990;;;;R$ 89,90;8990;MENSAL;;;;;1
+8940;10;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8940;11;VEICULO;entra;;OQJ 8A17;OQJ8A17;;VW/NOVO GOL 1.6 CITY, 2013/2014, PRATA, FLEX;;;;1;;;;R$ 89,90;8990;;;;;;;;;;;1
+8941;1;VEICULO;sai;;;;;TRATOR TL 580;HCCZTL80LNCJ52418;;;;;;;R$ 70,58;7058;;;;;;;2869;;;coluna PLACA traz chassi;1
+8941;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8941;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8941;4;ITEM;;acessório na rescisão;;;;;;BLOQUEIO VEICULAR;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8941;5;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;1
+8941;6;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 70,58;7058;;R$ 70,58;7058;;;;R$ 211,14;21114;BOLETO A VISTA;;;;;1
+8941;7;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8942;1;VEICULO;sai;transferência de titularidade: sai do antigo titular;DAY 5A39;DAY5A39;;I/PEUGEOT EXP ERT BUSINPK, 2019/2020, FANTASIA, DIESEL;;;;;;;;;;;;;;;;3497;8934;;;1
+8943;1;VEICULO;troca-sai;;RKD 6G55;RKD6G55;;IVECO/TECTO R 11-190, 2022/2022, BRANCA, DIESEL;;;;;;;;;;;;;;;;3700;;;par: entra A DEFINIR;1
+8943;2;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8943;;par: sai RKD 6G55;1
+8943;3;VEICULO;troca-sai;;RKD 9E86;RKD9E86;;VW/9.170 DRC 4X2, 2022/2023, BRANCA, DIESEL;;;;;;;;;;;;;;;;3700;;;par: entra A DEFINIR;1
+8943;4;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8943;;par: sai RKD 9E86;1
+8943;5;VEICULO;troca-sai;;RIT 3D04;RIT3D04;;IVECO/TECTO R 11-190, 2020/2021, BRANCA, DIESEL;;;;;;;;;;;;;;;;3700;;;par: entra A DEFINIR;1
+8943;6;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8943;;par: sai RIT 3D04;1
+8943;7;VEICULO;troca-sai;;RKF 9A93;RKF9A93;;VW/9.170 DRC 4X2, 2022/2023, BRANCA, DIESEL;;;;;;;;;;;;;;;;3700;;;par: entra A DEFINIR;1
+8943;8;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8943;;par: sai RKF 9A93;1
+8943;9;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 4G Telemetria Avançada;;;;;;;;;;;;;Comodato;;;;;1
+8943;10;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8943;11;ITEM;;equipamento/acessório: Não Contratado;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8943;12;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8943;13;ITEM;;equipamento/acessório: Será Transferido;;;;;;Leitor RFID;;;;;;;;;;;;;Comodato;;;;;1
+8944;1;VEICULO;troca-sai;;GHC 1344;GHC1344;;I MINI COOPER S LARANJA 2016 / 2017, GASOLINA;;;;;;;;;;;;;;;;982;;;par: entra A DEFINIR;1
+8944;2;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8944;;par: sai GHC 1344;1
+8944;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8944;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8944;5;ITEM;;equipamento/acessório: Não Contratado;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8944;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8945;1;VEICULO;sai;;FZU 5D16;FZU5D16;;FIAT/FIORINO ENDURANCE, 2021/2021, BRANCA, FLEX;;;;;;;;R$ 117,54;11754;;;;;;;8646;;;;1
+8945;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 4G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8945;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8945;4;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;1
+8945;5;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 117,54;11754;;R$ 117,54;11754;;;;R$ 352,62;35262;BOLETO A VISTA;;;;;1
+8945;6;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8946;1;VEICULO;sai;;GES 2G35;GES2G35;;HR/HYUNDAI, 2021/ 2022, BRANCO, DIESEL;;;;;;;;R$ 81,05;8105;;;;;;;5188;;;;1
+8946;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G TELEMETRIA AVANÇADA;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8946;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8946;4;ITEM;;acessório na rescisão;;;;;;BLOQUEIO VEICULAR;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8946;5;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;1
+8946;6;ITEM;;acessório na rescisão;;;;;;LEITOR RFID;;01;R$ 250,00;25000;;;;;;;;;AQUISIÇÃO;;;;será devolvido: NÃO;1
+8946;7;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 81,05;8105;;R$ 81,05;8105;;;;R$ 243,15;24315;BOLETO A VISTA;;;;;1
+8946;8;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8947;1;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');FZU 5D16;FZU5D16;;FIAT/FIORINO ENDURANCE, 2021/2021, BRANCA, FLEX;;RASTREADOR 4G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 1.100,00 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;3640;;;;1
+8947;2;ITEM;;valor do ressarcimento;;;;;;;RASTREADOR 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;;;;;;1
+8947;3;ITEM;;valor do ressarcimento;;;;;;;CHIP DE DADOS MULTIBAND;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;;;;;;1
+8948;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;Comodato;;;;;1
+8948;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;Comodato;;;;;1
+8948;3;ITEM;;cobrança única;;;;;;;Adesão;01;ISENTO;;;;;;;;ISENTO;;ISENTO;;;;;1
+8948;4;ITEM;;cobrança única;;;;;;;Instalação;01;R$ 120,00;12000;;;;;;;R$ 120,00;12000;Boleto a Vista;;;;;1
+8948;5;ITEM;;mensal;;;;;;;PACOTE FULL MANAGER;01;R$ 79,90;7990;;R$ 79,90;7990;;;;R$ 79,90;7990;Mensal;;;;;1
+8948;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 5,00;500;;R$ 5,00;500;;;;R$ 5,00;500;Mensal;;;;;1
+8948;7;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;Não Contratado;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8948;8;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;Não Contratado;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8948;9;VEICULO;entra;;UFZ 2B61;UFZ2B61;;Yamaha/YBR150 Factor DX, Prata, Flex, 2025/2025;;;;1;;;;R$ 84,90;8490;;;;;;;;;;;1
+8949;1;VEICULO;troca-sai;;EYU 1B67;EYU1B67;;TOYOTA/CORO LLA XEI20FLEX, 2011/2012, PRATA, FLEX;;;;;;;;;;;;;;;;3289;;;par: entra FWC 5G60;1
+8949;2;VEICULO;troca-entra;;FWC 5G60;FWC5G60;;I/LR EVOQUE PRESTIGE 2.2 MARROM DIESEL 2014/20 15;;;;;;;;;;;;;;;;;8949;;par: sai EYU 1B67;1
+8949;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8949;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8949;5;ITEM;;equipamento/acessório: Será Transferido;;;;;;Plano Smart;;;;;;;;;;;;;Mensal;;;;;1
+8949;6;ITEM;;equipamento/acessório: Não será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Não Contratado;;;;;1
+8949;7;ITEM;;equipamento/acessório: Não será Transferido;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8950;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G – Telemetria Avançada;Rastreador 4G – Telemetria Avançada;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8950;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8950;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8950;4;ITEM;;equipamento em comodato;;;;;;Leitor RFID;Leitor RFID;01;R$ 250,00;25000;;;;;;;R$ 250,00;25000;COMODATO;;;;;1
+8950;5;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8950;6;ITEM;;cobrança única;;;;;;;Instalação do Rastreador: 4G – Telemetria Avançada;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8950;7;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Leitor RFID;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8950;8;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8950;9;ITEM;;mensal;;;;;;;Plano Full Manager;01;R$ 80,63;8063;R$ 99,90;R$ 80,63;8063;;;;R$ 80,63;8063;MENSAL;;;;celula com dois valores (R$ 99,90 -> R$ 80,63): usei o ultimo como vigente;1
+8950;10;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8950;11;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8950;12;ITEM;;mensal;;;;;;;Adicional Mensal: Bloqueio Veicular;01;R$ 0,00;0;R$ 20,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 20,00 -> R$ 0,00): usei o ultimo como vigente;1
+8950;13;ITEM;;mensal;;;;;;;Adicional Mensal: Leitro RFID;01;R$ 15,00;1500;;R$ 15,00;1500;;;;R$ 15,00;1500;Mensal;;;;;1
+8950;14;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8950;15;ITEM;;não contratado;;;;;;;Cartão RFID;-;NÃO CONTRATADO;;;;;;;;NÃO CONTRATADO;;NÃO CONTRATADO;;;;;1
+8950;16;VEICULO;entra;;;;SIM;;;;;1;;;;R$ 95,63;9563;;;;;;;;;;"vaga (sem veiculo informado); o PDF traz 10 linhas em branco da grade do modelo, a quantidade dos itens e 1";1
+8951;1;VEICULO;sai;;UQD 4F98;UQD4F98;;HONDA/CG 160 FAN, 2026/2026, PRATA, FLEX;;;;;;;;R$ 79,90;7990;;;;;;;8933;;;;1
+8951;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8951;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8951;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 0,00;0;R$ 79,90;R$ 79,90;7990;;;;R$ 0,00;0;ISENTO CONFORME NEGOCIADO;;;;;1
+8951;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 120,00;12000;;;;;;;R$ 120,00;12000;BOLETO A VISTA;;;;;1
+8952;1;VEICULO;sai;;TJN 0B09;TJN0B09;;FABIANO ALPHA ROTA NORTE;;;;;;;;R$ 79,90;7990;;;;;;;8711;;;;1
+8952;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8952;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8952;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 0,00;0;R$ 79,90;R$ 79,90;7990;;;;R$ 0,00;0;ISENTO CONFORME NEGOCIADO;;;;;1
+8952;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 120,00;12000;;;;;;;R$ 120,00;12000;BOLETO A VISTA;;;;;1
+8953;1;ITEM;;bem emprestado para teste;;;;;;RASTREADOR 4G;;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;;;;;;1
+8953;2;ITEM;;bem emprestado para teste;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;;;;;;1
+8953;3;VEICULO;não dá para saber;empréstimo para teste gratuito (não é contratação);FKZ 666;FKZ666;;HYUNDAI / IX35 B 2015 / 2016 BRANCA FLEX;;;;1;;;;;;;;;;;;;;;identificador depois do hifen fora do formato usual de placa;1
+8954;1;VEICULO;sai;;EYU 1B67;EYU1B67;;TOYOTA/COROLLA XEI20FLEX, 2011/2012, PRATA, FLEX;;;;;;;;R$ 71,61;7161;;;;;;;3289;;;;1
+8954;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8954;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8954;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 71,61;7161;;R$ 71,61;7161;;;;R$ 214,83;21483;BOLETO A VISTA;;;;;1
+8954;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8955;1;ITEM;;equipamento em comodato;;;;;;Rastreador 2G;Rastreador 2G;01;R$ 999,90;99990;;;;;;;R$ 999,90;99990;COMODATO;;;;;1
+8955;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8955;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 100,00;10000;;;;;;;R$ 100,00;10000;BOLETO A VISTA;;;;;1
+8955;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8955;5;ITEM;;mensal;;;;;;;Plano Smart;01;R$ 57,90;5790;;R$ 57,90;5790;;;;R$ 57,90;5790;MENSAL;;;;;1
+8955;6;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 2,00;200;;R$ 2,00;200;;;;R$ 2,00;200;MENSAL;;;;;1
+8955;7;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8955;8;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8955;9;VEICULO;entra;;UVO 8E01;UVO8E01;;VW/POLO TRACK;;;;1;;;;R$ 59,90;5990;;;;;;;;;;;1
+8956;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 999,90;99990;;;;;;;R$ 999,90;99990;COMODATO;;;;;1
+8956;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8956;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8956;4;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8956;5;ITEM;;cobrança única;;;;;;;Instalação do Rastreador;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8956;6;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8956;7;ITEM;;mensal;;;;;;;Plano Full Manager;01;R$ 61,76;6176;;R$ 61,76;6176;;;;R$ 61,76;6176;MENSAL;;;;;1
+8956;8;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 2,00;200;;R$ 2,00;200;;;;R$ 2,00;200;MENSAL;;;;;1
+8956;9;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 5,00;500;;R$ 5,00;500;;;;R$ 5,00;500;MENSAL;;;;;1
+8956;10;ITEM;;mensal;;;;;;;Adicional Mensal: Bloqueio Veicular;01;R$ 20,00;2000;;R$ 20,00;2000;;;;R$ 20,00;2000;MENSAL;;;;;1
+8956;11;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8956;12;VEICULO;entra;;RUJ 8D32;RUJ8D32;;HYUNDAI/HB20 10M VISION, 2022/2022, PRETA, FLEX;;;;1;;;;R$ 88,76;8876;;;;;;;;;;;1
+8957;1;VEICULO;troca-sai;;FWD 8H96;FWD8H96;;CHEV/ONIX 10TAT LT1, 2022/2023, PRATA, FLEX;;;;;;;;;;;;;;;;7013;;;par: entra UQV 4E18;1
+8957;2;VEICULO;troca-entra;;UQV 4E18;UQV4E18;;CHEV/ONIX 10TAT HB ALC, 2026/2027, BRANCA, ALCOOL;;;;;;;;;;;;;;;;;8957;;par: sai FWD 8H96;1
+8957;3;VEICULO;troca-sai;;GFU 6J12;GFU6J12;;CHEV/ONIX PLUS 10TAT LT1, 2021/2022, BRANCA, FLEX;;;;;;;;;;;;;;;;7079;;;par: entra URM 4B02;1
+8957;4;VEICULO;troca-entra;;URM 4B02;URM4B02;;CHEV/ONIX PLUS TA NB ALC, 2026/2027, BRANCA, ALCOOL;;;;;;;;;;;;;;;;;8957;;par: sai GFU 6J12;1
+8957;5;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8957;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8957;7;ITEM;;equipamento/acessório: Não Contratado;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8957;8;ITEM;;equipamento/acessório: Não Contratado;;;;;;Central 24 horas;;;;;;;;;;;;;Não Contratado;;;;;1
+8958;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8958;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8958;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 100,00;10000;;;;;;;R$ 100,00;10000;BOLETO A VISTA;;;;;1
+8958;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador: Rastreador 4G;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8958;5;ITEM;;mensal;;;;;;;Plano Smart;01;R$ 69,90;6990;R$ 79,90;R$ 69,90;6990;;;;R$ 69,90;6990;MENSAL;;;;celula com dois valores (R$ 79,90 -> R$ 69,90): usei o ultimo como vigente;1
+8958;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;Negociação Especial;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8958;7;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;Negociação Especial;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8958;8;ITEM;;;;;;;;;Central 24 horas;-;-;;;;;;;;-;;NÃO CONTRATADO CONTRATADO;;;;;1
+8958;9;ITEM;;;;;;;;;Bloqueio Veicular;-;-;;;;;;;;-;;NÃO CONTRATADO CONTRATADO;;;;;1
+8958;10;VEICULO;entra;;URM 9A08;URM9A08;;FIAT/ARGO DRIVE 1.0, Prata, Flex, 2026/2027;9BD358ATNVYKH6766;;;1;;;;R$ 69,90;6990;;;;;;;;;;Documento do veículo encaminhado dia 23/11/2026 - Chassi: 9BD358ATNVYKH6766;1
+8959;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8959;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8959;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8959;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8959;5;ITEM;;mensal;;;;;;;Plano Full Manager;01;R$ 117,54;11754;;R$ 117,54;11754;;;;R$ 117,54;11754;MENSAL;;;;;1
+8959;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8959;7;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8959;8;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8959;9;ITEM;;não contratado;;;;;;;Bloqueio Veicular;-;-;;;;;;;;-;;NÃO CONTRATADO;;;;;1
+8959;10;VEICULO;entra;;FDS 3A16;FDS3A16;;VW/GOL 1.0L MC4, BRANCA, FLEX, 2021/2022;;;;1;;;;R$ 117,54;11754;;;;;;;;;;;1
+8960;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8960;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8960;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 150,00;15000;;;;;;;R$ 150,00;15000;BOLETO A VISTA;;;;;1
+8960;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8960;5;ITEM;;mensal;;;;;;;Plano Pro;01;R$ 76,18;7618;;R$ 76,18;7618;;;;R$ 76,18;7618;MENSAL;;;;;1
+8960;6;ITEM;;mensal;;;;;;;Adicional Mensal: Modulo Manutenção;01;R$ 0,00;0;R$ 20,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 20,00 -> R$ 0,00): usei o ultimo como vigente;1
+8960;7;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8960;8;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8960;9;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8960;10;ITEM;;não contratado;;;;;;;Bloqueio Veicular;-;-;;;;;;;;-;;NÃO CONTRATADO;;;;;1
+8960;11;VEICULO;entra;;URI 2B29;URI2B29;;IVECO/DAILY 35-180CS-AUT, BRANCA, DIESEL, 2026/2027;;;;1;;;;R$ 76,18;7618;;;;;;;;;;;1
+8961;1;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;TLD 6G68;TLD6G68;;ACCELO 1017/31 2025/2025 BRANCA DIESEL;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;2;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;GCA 3A82;GCA3A82;;ACCELO 1017 CE;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;3127;;;;1
+8961;3;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;GFA 2I18;GFA2I18;;CARGO 816;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;4;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;EMU 0I04;EMU0I04;;M. BENZ | 314 CDIS TREET C;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;2709;;;;1
+8961;5;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;FQO 2G08;FQO2G08;;M. BENZ | 314 CDI STREET;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;2253;;;;1
+8961;6;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;DMM 6659;DMM6659;;MB BENZ 313CDISTREET F;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;7;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;FWK 7414;FWK7414;;M.BENZ 313 CDI STREET F;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;8;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;FSX 0C68;FSX0C68;;Master 2.3 dCi Chassi 16V Diesel;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;9;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;EYG 8469;EYG8469;;HR 2.5 TCI Diesel (RS/RD);;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;10;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;IPA 4892;IPA4892;;F-1000 Super 3.6;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;11;VEICULO;altera-valor;upgrade: placa já existente muda de tecnologia/valor;FBT 4495;FBT4495;;MERCEDES- BENZ;;;taxa de migração/adesão do upgrade;;R$ 0,00;0;R$ 120,00;R$ 87,56;8756;não consta no PDF;;;;;;46;;;;1
+8961;12;ITEM;;equipamento/acessório: Será instalado;;;;;;Rastreador 4G;;11;R$ 1.100,00;110000;;;;;;;;;Comodato;;;;;2
+8961;13;ITEM;;equipamento/acessório: Será retirado;;;;;;Rastreador 2G;;11;R$ 799.90;79990;;;;;;;;;Comodato;;;;;2
+8961;14;ITEM;;equipamento/acessório: Será instalado;;;;;;Chip de Dados Multioperadora;;11;R$ 50,00;5000;;;;;;;;;Comodato;;;;;2
+8961;15;ITEM;;equipamento/acessório: Será mantido;;;;;;Central 24 horas;;11;R$ 0,00;0;;;;;;;;;Contratado;;;;;2
+8962;1;VEICULO;troca-sai;;TLV 9I62;TLV9I62;;VW/POLO TRACK MA, BRANCA, 2025/2025, FLEX;;;;;;;;;;;;;;;;7096;;;par: entra A DEFINIR;1
+8962;2;VEICULO;troca-entra;;A DEFINIR;;SIM;;;;;;;;;;;;;;;;;;8962;;par: sai TLV 9I62;1
+8962;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G Telemetria Avançada;;;;;;;;;;;;;Comodato;;;;;1
+8962;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8962;5;ITEM;;equipamento/acessório: Não Contratado;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8962;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8962;7;ITEM;;equipamento/acessório: Será Transferido;;;;;;Ident. Condutor (Button ou RFDI);;;;;;;;;;;;;Aquisição;;;;;1
+8963;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8963;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8963;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 150,00;15000;;;;;;;R$ 150,00;15000;BOLETO A VISTA;;;;;1
+8963;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8963;5;ITEM;;mensal;;;;;;;Plano Pro;01;R$ 76,18;7618;;R$ 76,18;7618;;;;R$ 76,18;7618;MENSAL;;;;;1
+8963;6;ITEM;;mensal;;;;;;;Adicional Mensal: Modulo Manutenção;01;R$ 0,00;0;R$ 20,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 20,00 -> R$ 0,00): usei o ultimo como vigente;1
+8963;7;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8963;8;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;MENSAL;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8963;9;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8963;10;ITEM;;não contratado;;;;;;;Bloqueio Veicular;-;-;;;;;;;;-;;NÃO CONTRATADO;;;;;1
+8963;11;VEICULO;entra;;UQB 1A99;UQB1A99;;IVECO/DAILY 35-180CS-AUT, BRANCA, DIESEL, 2026/2027;;;;1;;;;R$ 76,18;7618;;;;;;;;;;;1
+8964;1;VEICULO;sai;;GAO 2C49;GAO2C49;;I/FIAT PALIO ATTRACT 1.0, 2015/2016, BRANCA, FLEX;;;;;;;;R$ 71,61;7161;;;;;;;3215;;;;1
+8964;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8964;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8964;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 71,61;7161;;R$ 71,61;7161;;;;R$ 214,83;21483;BOLETO A VISTA;;;;;1
+8964;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8965;1;VEICULO;sai;;BYQ 9A92;BYQ9A92;;FIAT/TORO FREEDOM AT6, 2019/2020, CINZA, FLEX;;;;;;;;;;;;;;;;3740;;;;1
+8965;2;VEICULO;sai;;STF 2J57;STF2J57;;I/M.BENZ 417 SPRINTER M, 2024/2025, BRANCA, DIESEL;;;;;;;;;;;;;;;;3740;;;;1
+8965;3;VEICULO;sai;;GGR 2C47;GGR2C47;;VW/GOL 1.0L MC4, 2021/2022, BRANCA, FLEX;;;;;;;;;;;;;;;;3740;;;;1
+8965;4;VEICULO;sai;;DAE 1D29;DAE1D29;;FIAT/TORO ENDURANCE MT5, 2020/2021, BRANCA, FLEX;;;;;;;;;;;;;;;;3740;;;;1
+8965;5;VEICULO;sai;;EEC 1E73;EEC1E73;;VW/GOL 1.0L MC4, 2021/2022, BRANCA, FLEX;;;;;;;;;;;;;;;;3740;;;;1
+8965;6;VEICULO;sai;;FXT 5E41;FXT5E41;;VW/GOL MPI, 2022/2023, BRANCA, FLEX;;;;;;;;;;;;;;;;3740;;;;1
+8965;7;VEICULO;sai;;TJX 8A66;TJX8A66;;FIAT/STRADA FREEDOM CS13, 2025/2025, BRANCA, FLEX;;;;;;;;;;;;;;;;8068;;;;1
+8965;8;VEICULO;sai;;FHD 1I49;FHD1I49;;VW/24.280 CRM 6X2, 2012/2012, BRANCA, DIESEL;;;;;;;;;;;;;;;;8130;;;;1
+8965;9;VEICULO;sai;;SSZ 1A85;SSZ1A85;;IVECO/DAILY 35CS, 2024/2024, BRANCA, DIESEL;;;;;;;;;;;;;;;;8153;;;;1
+8965;10;VEICULO;sai;;TKH 7E20;TKH7E20;;RENAULT/MASTER MINIBUSL3, 2024/2025, BRANCA, DIESEL;;;;;;;;;;;;;;;;8153;;;;1
+8965;11;VEICULO;sai;;FFM 9F10;FFM9F10;;VW/24.280 CRM 6X2, 2014/2015, BRANCA, DIESEL;;;;;;;;;;;;;;;;8153;;;;1
+8965;12;VEICULO;sai;;FTE 3A52;FTE3A52;;RENAULT/MASTER NIKS 16 P, 2014/2014, BRANCA, DIESEL;;;;;;;;;;;;;;;;8153;;;;1
+8965;13;VEICULO;sai;;BYP 8794;BYP8794;;FIAT STRADA HD WK CE E BRANCA FLEX 2019/2020;;;;;;;;;;;;;;;;8441;;;;1
+8965;14;VEICULO;sai;;FKZ 4086;FKZ4086;;I/M.BENZ 415 CDI SPRINTER M BRANCA DIESEL 2013;;;;;;;;;;;;;;;;8451;;;;1
+8965;15;VEICULO;sai;;FFQ 1405;FFQ1405;;RENAULT/LOGAN;;;;;;;;;;;;;;;;8469;;;;1
+8965;16;VEICULO;sai;;UDI 2C30;UDI2C30;;HYUNDAI/HB20 10M LIMITED, 2025/2026, BRANCA, FLEX 2019/2020;;;;;;;;;;;;;;;;8474;;;Corrigido após a assinatura do cliente, pois estava constando a placa BYP 8794 incorretamente - Ajustado dia 08/12/2026 por Claudia;1
+8965;17;VEICULO;sai;;UDS 1B66;UDS1B66;;HYUNDAI/HB20S 10M LIMITE BRANCA FLEX 25/26;;;;;;;;;;;;;;;;8548;;;;1
+8965;18;ITEM;;acessório na rescisão;;;;;;RASTREADOR 4G TELEMETRIA AVANÇADA;;17;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;2
+8965;19;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;17;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;2
+8965;20;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;17;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;2
+8965;21;ITEM;;acessório na rescisão;;;;;;LEITOR RFID;;17;R$ 250,00;25000;;;;;;;;;COMODATO;;;;será devolvido: SIM;2
+8965;22;ITEM;;acessório na rescisão;;;;;;MODULO DE VOZ;;03;R$ 225,00;22500;;;;;;;;;COMODATO;;;;será devolvido: SIM;2
+8965;23;ITEM;;valor da rescisão;;;;;;;30 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;14;R$ 119,90;11990;;R$ 119,90;11990;;;;R$ 1.678,60;167860;BOLETO A VISTA;;;;;2
+8965;24;ITEM;;valor da rescisão;;;;;;;30 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;03;R$ 132,90;13290;;R$ 132,90;13290;;;;R$ 398,70;39870;BOLETO A VISTA;;;;;2
+8965;25;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;17;R$ 299,00;29900;;;;;;;R$ 5.083,00;508300;BOLETO A VISTA;;;;;2
+8965;26;ITEM;;valor da rescisão;;;;;;;MULTA CONTRATUAL DOS 14 MESES RESTANTES;01;R$ 14.541,10;1454110;;;;;;;R$ 14.541,10;1454110;BOLETO A VISTA;;;;;2
+8966;1;ITEM;;equipamento em comodato;;;;;;Rastreador 2G;Rastreador 2G;02;R$ 1.100,00;110000;;;;;;;R$ 2.200,00;220000;COMODATO;;;;;6
+8966;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;COMODATO;;;;;6
+8966;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;6
+8966;4;ITEM;;cobrança única;;;;;;;Adesão;02;R$ 0,00;0;R$ 150,00;;;;;;R$ 0,00;0;BOLETO A VISTA;;;;celula com dois valores (R$ 150,00 -> R$ 0,00): usei o ultimo como vigente;6
+8966;5;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 2G;02;R$ 0,00;0;R$ 200,00;;;;;;R$ 0,00;0;BOLETO A VISTA;;;;celula com dois valores (R$ 200,00 -> R$ 0,00): usei o ultimo como vigente;6
+8966;6;ITEM;;cobrança única;;;;;;;Insatalação Bloqueio Veicular;01;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;BOLETO A VISTA;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;6
+8966;7;ITEM;;mensal;;;;;;;Plano Pro;02;R$ 76,18;7618;;R$ 76,18;7618;;;;R$ 152,36;15236;MENSAL;;;;;6
+8966;8;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;02;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;Negociação especial aprovada pela gerencia;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;6
+8966;9;ITEM;;mensal;;;;;;;Adicional Mensal: Bloqueio Veicular;01;R$ 0,00;0;R$ 20,00;R$ 0,00;0;;;;R$ 0,00;0;;;;;celula com dois valores (R$ 20,00 -> R$ 0,00): usei o ultimo como vigente;6
+8966;10;ITEM;;mensal;;;;;;;Central 24 horas;02;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;6
+8966;11;VEICULO;entra;;FSL 6432;FSL6432;;M.BENZ/ATEGO 1719, 14/14, PRATA, DIESEL;;;;1;;;;R$ 76,18;7618;;;;;;;;;;;6
+8966;12;VEICULO;entra;;STD 8E65;STD8E65;;IVECO/TECTOR 9- 190, 2023/2024, BRANCA, DIESEL;;;;2;;;;R$ 76,18;7618;;;;;;;;;;;6
+8967;1;VEICULO;troca-sai;;ETB 7325;ETB7325;;FIAT UNO;;;;;;;;;;;;;;;;98;;;par: entra TLH 9G31;1
+8967;2;VEICULO;troca-entra;;TLH 9G31;TLH9G31;;BYD/DOLPHIN MINI GS5EV, 2026/2027, BRANCA, ELETRICO;;;;;;;;;;;;;;;;;8967;;par: sai ETB 7325;1
+8967;3;VEICULO;troca-sai;;ENZ 4177;ENZ4177;;FIAT UNO ATTRACTIVE 1.0 BRANCA 2019/2019 FLEX;;;;;;;;;;;;;;;;467;;;par: entra URN 4C61;1
+8967;4;VEICULO;troca-entra;;URN 4C61;URN4C61;;BYD/DOLPHIN MINI GS5EV, 2026/2027, BRANCA, ELETRICO;;;;;;;;;;;;;;;;;8967;;par: sai ENZ 4177;1
+8967;5;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8967;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8967;7;ITEM;;equipamento/acessório: Não Contratado;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8967;8;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8968;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;02;R$ 1.100,00;110000;;;;;;;R$ 2.200,00;220000;COMODATO;;;;;1
+8968;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;COMODATO;;;;;1
+8968;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;COMODATO;;;;;1
+8968;4;ITEM;;cobrança única;;;;;;;Adesão;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;1
+8968;5;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;1
+8968;6;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Bloqueio Veicular;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;BOLETO A VISTA;;;;;1
+8968;7;ITEM;;mensal;;;;;;;Plano Full Manager;02;R$ 68,96;6896;;R$ 68,96;6896;;;;R$ 137,92;13792;MENSAL;;;;;1
+8968;8;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;02;R$ 5,00;500;;R$ 5,00;500;;;;R$ 10,00;1000;MENSAL;;;;;1
+8968;9;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;02;R$ 2,00;200;;R$ 2,00;200;;;;R$ 4,00;400;MENSAL;;;;;1
+8968;10;ITEM;;mensal;;;;;;;Adicional Mensal: Bloqueio Veicular;02;R$ 20,00;2000;;R$ 20,00;2000;;;;R$ 40,00;4000;MENSAL;;;;;1
+8968;11;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8968;12;VEICULO;entra;;UQR 9C89;UQR9C89;;VW/EXPRESS DRF 4x2, 2026/2027, BRANCA, DIESEL;;;;1;;;;R$ 95,96;9596;;;;;;;;;;;1
+8968;13;VEICULO;entra;;UOT 8C02;UOT8C02;;VW/EXPRESS DRF 4x2, 2026/2027, BRANCA, DIESEL;;;;2;;;;R$ 95,96;9596;;;;;;;;;;;1
+8969;1;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');EWT 4D80;EWT4D80;;BASE SP;;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;8711;;;;1
+8969;2;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');EWT 4D80 (RD);EWT4D80(RD);;BASE SP (RD);;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;8711;;;;1
+8969;3;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');OPU 4F64;OPU4F64;;BASE SP;;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;8711;;;;1
+8969;4;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');OPU 4F64 (RD);OPU4F64(RD);;BASE SP (RD);;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;8711;;;;1
+8969;5;ITEM;;valor do ressarcimento;;;;;;;RASTREADOR 2G;04;R$ 999,90;99990;;;;;;;R$ 3.999,60;399960;;;;;;1
+8969;6;ITEM;;valor do ressarcimento;;;;;;;CHIP DE DADOS MULTIBAND;04;R$ 50,00;5000;;;;;;;R$ 200,00;20000;;;;;;1
+8970;1;VEICULO;sai;;OPU 4F64;OPU4F64;;BASE SP;;;;;;;;R$ 79,90;7990;;;;;;;8711;;;;1
+8970;2;VEICULO;sai;;OPU 4F64 (RD);OPU4F64(RD);;BASE SP (RD);;;;;;;;R$ 79,90;7990;;;;;;;8711;;;;1
+8970;3;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;02;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8970;4;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;02;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8970;5;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;02;R$ 0,00;0;R$ 79,90;R$ 79,90;7990;;;;R$ 0,00;0;ISENTO CONFORME NEGOCIADO;;;;;1
+8970;6;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;02;R$ 120,00;12000;;;;;;;R$ 240,00;24000;BOLETO A VISTA;;;;;1
+8971;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8971;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8971;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8971;4;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8971;5;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8971;6;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Bloqueio Veicular;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8971;7;ITEM;;mensal;;;;;;;Plano Full Manager;01;R$ 103,41;10341;;R$ 103,41;10341;;;;R$ 103,41;10341;MENSAL;;;;;1
+8971;8;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8971;9;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8971;10;ITEM;;mensal;;;;;;;Adicional Mensal: Bloqueio Veicular;01;R$ 0,00;0;R$ 20,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 20,00 -> R$ 0,00): usei o ultimo como vigente;1
+8971;11;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8971;12;VEICULO;entra;;COY 4E41;COY4E41;;VW/19.320 CNC TT, 2008/2008, BRANCA, DIESEL;;;;1;;;;R$ 103,41;10341;;;;;;;;;;"celula com dois veiculos: 'VOLVO/VM 290 6X2 R, 2026/2026, BRANCA, DIESEL - VBH 0H00' e 'VW/19.320 CNC TT, 2008/2008, BRANCA, DIESEL - COY 4E41'; usei o ULTIMO como vigente (o texto nao mostra qual esta riscado); celula com dois veiculos (VBH 0H00 / COY 4E41); usei o ultimo";1
+8972;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G – Telemetria Avançada;Rastreador 4G – Telemetria Avançada;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO ENVIADO ATRAVÉS DO TERMO 3723;;;;;1
+8972;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO ENVIADO ATRAVÉS DO TERMO 3723;;;;;1
+8972;3;ITEM;;equipamento em comodato;;;;;;Leitor RFID;Leitor RFID;01;R$ 250,00;25000;;;;;;;R$ 250,00;25000;COMODATO ENVIADO ATRAVÉS DO TERMO 3723;;;;;1
+8972;4;ITEM;;cobrança única;;;;;;;Cartão RFID;01;R$ 30,00;3000;;;;;;;R$ 150,00;15000;BOLETO A VISTA ENVIADO ATRAVÉS DO TERMO 3723;;;;;1
+8972;5;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8972;6;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8972;7;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Leitor RFID;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;BOLETO A VISTA;;;;;1
+8972;8;ITEM;;mensal;;;;;;;Plano Full Manager;01;R$ 90,30;9030;;R$ 90,30;9030;;;;R$ 90,30;9030;MENSAL;;;;;1
+8972;9;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 0,00;0;R$ 5,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 5,00 -> R$ 0,00): usei o ultimo como vigente;1
+8972;10;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8972;11;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8972;12;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8972;13;VEICULO;entra;;IRX 7H22;IRX7H22;;M.BENZ/710, 2011/2011, BRANCA, DIESEL;;;;1;;;;R$ 90,30;9030;;;;;;;;;;;1
+8973;1;ITEM;;equipamento em comodato;;;;;;Rastreador 2G;Rastreador 2G;05;R$ 999,90;99990;;;;;;;R$ 4.999,50;499950;COMODATO;;;;;1
+8973;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;05;R$ 50,00;5000;;;;;;;R$ 250,00;25000;COMODATO;;;;;1
+8973;3;ITEM;;equipamento em comodato;;;;;;Bloqueio Veicular;Bloqueio Veicular;05;R$ 50,00;5000;;;;;;;R$ 250,00;25000;COMODATO;;;;;1
+8973;4;ITEM;;cobrança única;;;;;;;Adesão;05;R$ 200,00;20000;;;;;;;R$ 1.000,00;100000;BOLETO A VISTA;;;;;1
+8973;5;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 2G;05;R$ 0,00;0;R$ 200,00;;;;;;R$ 0,00;0;Transferido dos termos nº 378, 417, 1060, 2101 e 3036.;;;;celula com dois valores (R$ 200,00 -> R$ 0,00): usei o ultimo como vigente;1
+8973;6;ITEM;;cobrança única;;;;;;;Instalaçao de acessório: Bloqueio Veicular;05;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;Transferido dos termos nº 378, 417, 1060, 2101 e 3036.;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;1
+8973;7;ITEM;;mensal;;;;;;;Plano Full Manager;05;R$ 85,29;8529;;R$ 85,29;8529;;;;R$ 426,45;42645;MENSAL;;;;;1
+8973;8;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;05;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8973;9;ITEM;;mensal;;;;;;;Adicional Mensal: Bloqueio Veicular;05;R$ 0,00;0;R$ 20,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 20,00 -> R$ 0,00): usei o ultimo como vigente;1
+8973;10;ITEM;;mensal;;;;;;;Central 24 horas;05;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8973;11;VEICULO;entra;transferência de titularidade: entra no novo titular;AMK 1256;AMK1256;;FIAT / DUCATO CARGO, 2004/2004, BRANCA, DIESEL;;;;1;;;;R$ 85,29;8529;;;;;;;;;;;1
+8973;12;VEICULO;entra;transferência de titularidade: entra no novo titular;PUD 7B86;PUD7B86;;FIAT/FIORINO 1.4 FLEX, 2014, BRANCA;;;;2;;;;R$ 85,29;8529;;;;;;;;;;;1
+8973;13;VEICULO;entra;transferência de titularidade: entra no novo titular;EJV 8347;EJV8347;;FIAT FIORINO, 2012/2012, BRANCA, FLEX;;;;3;;;;R$ 85,29;8529;;;;;;;;;;;1
+8973;14;VEICULO;entra;transferência de titularidade: entra no novo titular;DVS 5295;DVS5295;;FIAT FIORINO, 2009/2010, BRANCA, FLEX;;;;4;;;;R$ 85,29;8529;;;;;;;;;;;1
+8973;15;VEICULO;entra;transferência de titularidade: entra no novo titular;DNT 9341;DNT9341;;FIAT FIORINO, 2008/2008, BRANCA, FLEX;;;;5;;;;R$ 85,29;8529;;;;;;;;;;;1
+8974;1;VEICULO;sai;;QPX 0554;QPX0554;;HONDA/CG 160, 2022/2022, PRETA, GASOLINA;;;;;;;;R$ 60,86;6086;;;;;;;3166;;;;1
+8974;2;VEICULO;sai;;RNC 5H49;RNC5H49;;VW/NOVA SAVEIRO RB MBVS, 2021/2022, BRANCA, FLEX;;;;;;;;R$ 60,86;6086;;;;;;;3166;;;;1
+8974;3;VEICULO;sai;;RVX 2J68;RVX2J68;;VW/SAVEIRO CS RB MPI, 2022/2023, BRANCA, FLEX;;;;;;;;R$ 60,86;6086;;;;;;;3166;;;;1
+8974;4;ITEM;;acessório na rescisão;;;;;;RASTREADOR;;03;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8974;5;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS;;03;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8974;6;ITEM;;valor da rescisão;;;;;;;30 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;03;R$ 60,86;6086;;R$ 60,86;6086;;;;R$ 182,58;18258;BOLETO A VISTA;;;;;1
+8974;7;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;03;R$ 299,00;29900;;;;;;;R$ 897,00;89700;BOLETO A VISTA;;;;;1
+8975;1;VEICULO;sai;;TMF 6D93;TMF6D93;;VW/POLO TRACK MA, 2025/2025, BRANCA, FLEX;;;;;;;;R$ 69,90;6990;;;;;;;7244;;;;1
+8975;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8975;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8975;4;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;1
+8975;5;ITEM;;valor da rescisão;;;;;;;30 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 69,90;6990;;R$ 69,90;6990;;;;R$ 69,90;6990;BOLETO A VISTA;;;;;1
+8975;6;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8975;7;ITEM;;valor da rescisão;;;;;;;MULTA CONTRATUAL;#;;;;;;;;;;;BOLETO A VISTA;;;;;1
+8976;1;VEICULO;sai;;QPF 0F09;QPF0F09;;VW/VOYAGE 1.6L MB5, 2018/2019, PRATA, FLEX;;;;;;;;R$ 72,22;7222;;;;;;;3274;;;;1
+8976;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8976;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8976;4;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 72,22;7222;;R$ 72,22;7222;;;;R$ 216,66;21666;MENSAL;;;;;1
+8976;5;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1
+8977;1;VEICULO;troca-sai;;SUN 1B61;SUN1B61;;FIAT/FIORINO ENDURANCE, 2023/2024, BRANCA, FLEX;;;;;;;;;;;;;;;;3544;;;par: entra URA 1B42;1
+8977;2;VEICULO;troca-entra;;URA 1B42;URA1B42;;VW/DELIVERY 11.180, 2026/2027, BRANCA, DIESEL;;;;;;;;;;;;;;;;;8977;;par: sai SUN 1B61;1
+8977;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8977;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8977;5;ITEM;;equipamento/acessório: Será Transferido;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Comodato;;;;;1
+8977;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8978;1;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');QPX 0554;QPX0554;;HONDA/CG 160, 2022/2022, PRETA, GASOLINA;;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;3166;;;;1
+8978;2;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');RNC 5H49;RNC5H49;;VW/NOVA SAVEIRO RB MBVS, 2021/2022, BRANCA, FLEX;;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;3166;;;;1
+8978;3;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');RVX 2J68;RVX2J68;;VW/SAVEIRO CS RB MPI, 2022/2023, BRANCA, FLEX;;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;3166;;;placa sem hifen separador no original;1
+8978;4;ITEM;;valor do ressarcimento;;;;;;;RESSARCIMENTO RASTREADOR 2G;03;R$ 999,90;99990;;;;;;;R$ 2.999,70;299970;;;;;;1
+8978;5;ITEM;;valor do ressarcimento;;;;;;;CHIP DE DSDOS MULTIBAND;03;R$ 50,00;5000;;;;;;;R$ 150,00;15000;;;;;;1
+8979;1;VEICULO;sai;ressarcimento de equipamento (termo se chama 'ressarcimento e rescisão de veículos');ESR 8G52;ESR8G52;;JEEP/COMMANDER LIM TD380, 2021/2022, BRANCA, DIESEL;;RASTREADOR 2G CHIP DE DADOS MULTIBAND;;01;RASTREADOR = R$ 999,90 R$ 750,09 CHIP DE DADOS MULTIBAND = R$ 50,00;;;;;;;;;;;3084;;;;1
+8979;2;ITEM;;valor do ressarcimento;;;;;;;RASTREADOR 2G;01;R$ 750,09;75009;R$ 999,90;;;;;;R$ 750,09;75009;;;;;;1
+8979;3;ITEM;;valor do ressarcimento;;;;;;;CHIP DE DADOS MULTIBAND;01;R$ 0.00;0;R$ 50,00;;;;;;R$ 0,00;0;;;;;;1
+8980;1;VEICULO;sai;transferência de titularidade: sai do antigo titular;AMK 1256;AMK1256;;FIAT / DUCATO CARGO, 2004/2004, BRANCA, DIESEL;;;;;;;;;;;;;;;;3036;8973;;;1
+8980;2;VEICULO;sai;transferência de titularidade: sai do antigo titular;PUD 7B86;PUD7B86;;FIAT/FIORINO 1.4 FLEX, 2014, BRANCA;;;;;;;;;;;;;;;;2101;8973;;;1
+8980;3;VEICULO;sai;transferência de titularidade: sai do antigo titular;EJV 8347;EJV8347;;FIAT FIORINO, 2012/2012, BRANCA, FLEX;;;;;;;;;;;;;;;;1060;8973;;;1
+8980;4;VEICULO;sai;transferência de titularidade: sai do antigo titular;DVS 5295;DVS5295;;FIAT FIORINO, 2009/2010, BRANCA, FLEX;;;;;;;;;;;;;;;;417;8973;;;1
+8980;5;VEICULO;sai;transferência de titularidade: sai do antigo titular;DNT 9341;DNT9341;;FIAT FIORINO, 2008/2008, BRANCA, FLEX;;;;;;;;;;;;;;;;378;8973;;;1
+8980;6;ITEM;;equipamento/acessório: Será Transferido para o Contrato 8973;;;;;;Plano Full Manager;;;;;;;;;;;;;Contratado;;;;;1
+8980;7;ITEM;;equipamento/acessório: Será Transferido para o Contrato 8973;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8980;8;ITEM;;equipamento/acessório: Será Transferido para o Contrato 8973;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8980;9;ITEM;;equipamento/acessório: Será Transferido para o Contrato 8973;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Comodato;;;;;1
+8980;10;ITEM;;equipamento/acessório: Será Transferido para o Contrato 8973;;;;;;Central 24 Horas;;;;;;;;;;;;;Contratado;;;;;1
+8981;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;01;R$ 1.100,00;110000;;;;;;;R$ 1.100,00;110000;COMODATO;;;;;1
+8981;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;01;R$ 50,00;5000;;;;;;;R$ 50,00;5000;COMODATO;;;;;1
+8981;3;ITEM;;cobrança única;;;;;;;Adesão;01;R$ 150,00;15000;;;;;;;R$ 150,00;15000;BOLETO A VISTA;;;;;1
+8981;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;01;R$ 200,00;20000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;1
+8981;5;ITEM;;mensal;;;;;;;Plano Pro Cortesia: Modulo de Manutenção;01;R$ 74,30;7430;;R$ 74,30;7430;;;;R$ 74,30;7430;MENSAL;;;;;1
+8981;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;01;R$ 5,00;500;;R$ 5,00;500;;;;R$ 5,00;500;MENSAL;;;;;1
+8981;7;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;01;R$ 0,00;0;R$ 2,00;R$ 0,00;0;;;;R$ 0,00;0;NEGOCIAÇÃO ESPECIAL;;;;celula com dois valores (R$ 2,00 -> R$ 0,00): usei o ultimo como vigente;1
+8981;8;ITEM;;mensal;;;;;;;Central 24 horas;01;R$ 0,00;0;R$ 10,00;R$ 0,00;0;;;;R$ 0,00;0;CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;1
+8981;9;VEICULO;entra;;LUS 1J43;LUS1J43;;;;;;1;;;;R$ 79,30;7930;;;;;;;;;;celula so com placa (sem descricao do veiculo);1
+8982;1;VEICULO;troca-sai;;DRP 3E88;DRP3E88;;FIAT/STRADA ENDURANCE CS, 2020/2021, BRANCA, FLEX;;;;;;;;;;;;;;;;8077;;;par: entra TZM 6D54;1
+8982;2;VEICULO;troca-entra;;TZM 6D54;TZM6D54;;FIAT/STRADA ENDURAN CS13, 2026/2026;;;;;;;;;;;;;;;;;8982;;par: sai DRP 3E88;1
+8982;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 4G;;;;;;;;;;;;;Comodato;;;;;1
+8982;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8982;5;ITEM;;equipamento/acessório: Será Transferido;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Comodato;;;;;1
+8982;6;ITEM;;equipamento/acessório: Será Transferido;;;;;;Central 24 horas;;;;;;;;;;;;;Contratado;;;;;1
+8983;1;ITEM;;equipamento em comodato;;;;;;Rastreador 4G;Rastreador 4G;02;R$ 1.100,00;110000;;;;;;;R$ 2.200,00;220000;COMODATO;;;;;6
+8983;2;ITEM;;equipamento em comodato;;;;;;Chip de Dados Multiband;Chip de Dados Multiband;02;R$ 50,00;5000;;;;;;;R$ 100,00;10000;COMODATO;;;;;6
+8983;3;ITEM;;cobrança única;;;;;;;Adesão;02;R$ 100,00;10000;;;;;;;R$ 200,00;20000;BOLETO A VISTA;;;;;6
+8983;4;ITEM;;cobrança única;;;;;;;Instalação do Rastreador 4G;02;R$ 200,00;20000;;;;;;;R$ 400,00;40000;BOLETO A VISTA;;;;;6
+8983;5;ITEM;;mensal;;;;;;;Plano Smart;02;R$ 59,90;5990;;R$ 59,90;5990;;;;R$ 119,80;11980;MENSAL;;;;;6
+8983;6;ITEM;;mensal;;;;;;;Adicional Mensal: Sinal 4G;02;R$ 5,00;500;;R$ 5,00;500;;;;R$ 10,00;1000;MENSAL;;;;;6
+8983;7;ITEM;;mensal;;;;;;;Adicional Mensal: Chip de Dados Multiband;02;R$ 2,00;200;;R$ 2,00;200;;;;R$ 4,00;400;MENSAL;;;;;6
+8983;8;ITEM;;não contratado;;;;;;;Bloqueio Veicular;#;R$ 0,00;0;R$ 50,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 50,00 -> R$ 0,00): usei o ultimo como vigente;6
+8983;9;ITEM;;não contratado;;;;;;;Central 24 horas;#;R$ 0,00;0;R$ 10,00;;;;;;R$ 0,00;0;NÃO CONTRATADO;;;;celula com dois valores (R$ 10,00 -> R$ 0,00): usei o ultimo como vigente;6
+8983;10;VEICULO;entra;;CBS 6D26;CBS6D26;;M.BENZ/L 608 D, 1982/1983, AMARELA, DIESEL;;;;1;;;;R$ 66,90;6690;;;;;;;;;;;6
+8983;11;VEICULO;entra;;BWQ 5F14;BWQ5F14;;M.BENZ/L 1513, 1973/1973, MARROM, DIESEL;;;;2;;;;R$ 66,90;6690;;;;;;;;;;;6
+8984;1;VEICULO;troca-sai;;RYR 4H85;RYR4H85;;VW/POLO TRACK MA, 2023/2024, BRANCA, FLEX;;;;;;;;;;;;;;;;3104;;;par: entra SXB 1J90;1
+8984;2;VEICULO;troca-entra;;SXB 1J90;SXB1J90;;NISSAN/KICKS ACTIVE CVT, 2024/2024, BRANCA, FLEX;;;;;;;;;;;;;;;;;8984;;par: sai RYR 4H85;1
+8984;3;ITEM;;equipamento/acessório: Será Transferido;;;;;;Rastreador 2G;;;;;;;;;;;;;Comodato;;;;;1
+8984;4;ITEM;;equipamento/acessório: Será Transferido;;;;;;Chip de Dados Multiband;;;;;;;;;;;;;Comodato;;;;;1
+8984;5;ITEM;;equipamento/acessório: Não Contratado;;;;;;Bloqueio Veicular;;;;;;;;;;;;;Não Contratado;;;;;1
+8984;6;ITEM;;equipamento/acessório: Não Contratado;;;;;;Central 24 horas;;;;;;;;;;;;;Não Contratado;;;;;1
+8985;1;VEICULO;sai;;GHA 0188;GHA0188;;M BENZATEGO 1719 BRANCA2018, DIESEL;;;;;;;;R$ 74,61;7461;;;;;;;981;;;;1
+8985;2;ITEM;;acessório na rescisão;;;;;;RASTREADOR 2G;;01;R$ 999,90;99990;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8985;3;ITEM;;acessório na rescisão;;;;;;CHIP DE DADOS MULTIBAND;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8985;4;ITEM;;acessório na rescisão;;;;;;BLOQUEIO VEICULAR;;01;R$ 50,00;5000;;;;;;;;;COMODATO;;;;será devolvido: SIM;1
+8985;5;ITEM;;acessório na rescisão;;;;;;CENTRAL 24 HORAS;;01;R$ 10,00;1000;;;;;;;;;DESATIVAR NO SISTEMA;;;;será devolvido: DESATIVAR NO SISTEMA;1
+8985;6;ITEM;;acessório na rescisão;;;;;;LEITOR I-BUTTON;;01;R$ 150,00;15000;;;;;;;;;AQUISIÇÃO;;;;será devolvido: NÃO;1
+8985;7;ITEM;;valor da rescisão;;;;;;;90 DIAS DE AVISO PRÉVIO DE CANCELAMENTO;01;R$ 74,61;7461;;R$ 74,61;7461;;;;R$ 223,83;22383;BOLETO A VISTA;;;;;1
+8985;8;ITEM;;valor da rescisão;;;;;;;TAXA DE RETIRADA;01;R$ 299,00;29900;;;;;;;R$ 299,00;29900;BOLETO A VISTA;;;;;1

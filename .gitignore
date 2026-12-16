@@ -1,0 +1,25 @@
+# ---- segredos (NUNCA versionar) ----
+.chave
+.env
+.env.*
+*.pem
+*.key
+
+# ---- ambiente ----
+venv/
+__pycache__/
+*.pyc
+node_modules/
+.pytest_cache/
+
+# ---- dados e runtime (dado de cliente fica no backup, nao no git) ----
+dados/
+entrada/
+*.db
+*.sqlite
+*.sqlite3
+*.xls
+*.xlsx
+
+# ---- copias de seguranca de edicao ----
+*.bak_*

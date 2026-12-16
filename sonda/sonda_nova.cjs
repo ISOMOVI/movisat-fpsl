@@ -1,0 +1,30 @@
+// Sonda da NOVA OS (so tela, nao salva): o campo do tecnico e do agendamento aparece na OS em branco? E o campo do PDF no Gerar do termo?
+const { chromium } = require('/home/claude/imagohub/concorrentes/node_modules/playwright');
+const fs = require('fs');
+const BASE = process.env.BASE || 'http://127.0.0.1:8008', SAIDA = '/dev/shm/sonda_os2';
+(async () => {
+  fs.mkdirSync(SAIDA, { recursive: true });
+  const token = fs.readFileSync('/dev/shm/sonda_ope.token', 'utf8').trim();
+  const nav = await chromium.launch();
+  const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript((t) => localStorage.setItem('movizap.token', t), token);
+  const p = await ctx.newPage(); const erros = []; const gravou = [];
+  p.on('pageerror', (e) => erros.push(String(e).slice(0, 200)));
+  p.on('request', (r) => { if (r.method() !== 'GET' && r.url().includes('/api/fpsl-interno/')) gravou.push(r.method() + ' ' + r.url().split('/api/fpsl-interno/')[1]); });
+  await p.route('**/api/eu/jornada', (r) => r.abort());
+  await p.goto(BASE + '/operacional/os', { waitUntil: 'load' }); await p.waitForTimeout(2500);
+  await p.locator('.tela__cabecalho button', { hasText: 'Nova OS' }).click(); await p.waitForTimeout(1200);
+  console.log('seções da Nova OS:', JSON.stringify(await p.locator('.os__sec-nome').allInnerTexts()));
+  const f = p.locator('.os__sec--tecnicos form.os__novo');
+  console.log('campos do agendamento à vista:', JSON.stringify(await f.locator('label').allInnerTexts().then((x) => x.map((y) => y.split('\n')[0]))));
+  await f.locator('select').selectOption({ index: 1 }); await f.locator('input[type="datetime-local"]').fill('2026-12-22T09:30');
+  await f.locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  console.log('linha do técnico:', (await p.locator('.os__sec--tecnicos tbody tr').first().innerText()).replace(/\s+/g, ' '));
+  console.log('topo:', (await p.locator('.os__topo').innerText()).replace(/\s+/g, ' '));
+  await p.locator('.os__sec--tecnicos').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${SAIDA}/60_nova_os_tecnico.png` });
+  await p.locator('.ope__aba', { hasText: 'Gerar do termo' }).click(); await p.waitForTimeout(1200);
+  console.log('Gerar do termo: tipo já escolhido =', await p.locator('#opPerfil').inputValue(), '| campo do PDF visível =', await p.locator('.op__drop').isVisible(), '| texto =', await p.locator('.op__drop').innerText(), '| dica =', await p.locator('.op__dica').innerText());
+  await p.screenshot({ path: `${SAIDA}/61_termo_campo_pdf.png` });
+  console.log('gravações feitas pela sonda (tem de ser nenhuma):', JSON.stringify(gravou), '| erros:', JSON.stringify(erros));
+  await nav.close();
+})().catch((e) => { console.error('SONDA FALHOU', String(e).slice(0, 400)); process.exit(1); });

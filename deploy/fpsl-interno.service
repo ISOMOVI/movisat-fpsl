@@ -1,0 +1,12 @@
+[Unit]
+Description=FPSL interno (novo) - isolado do FPSL atual
+After=network.target
+
+[Service]
+WorkingDirectory=/home/claude/fpsl_interno
+ExecStart=/home/claude/fpsl_interno/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8016 --workers 1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
