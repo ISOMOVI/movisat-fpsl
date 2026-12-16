@@ -87,3 +87,22 @@ concedível aqui: passam o owner do FPSL e a ponte do MoviZap, que confere a tel
 2. Conciliar os tipos das planilhas com os grupos do Harmonit (decisão dele:
    depois).
 3. Ligar o espelho diário e, quando ele decidir, o envio das compras ao Harmonit.
+
+---
+
+## 🚨 15/12/2026 — o Inventário e Compras SAÍRAM daqui (ler antes de usar este documento)
+
+🔵 Dele, 15/12: *"o catálogo deve ser movido para esse grupo do estoque ... cadastre os itens no inventário e use o mesmo
+código"* · *"toda base de estoque sai daqui"* (do Inventário do MoviZap).
+
+- **`EST_1.3` Inventário** e **`EST_1.2` Compras** não leem mais este estoque: moram no MoviZap (Postgres), migrações 150 e
+  151 de lá. O item do estoque é o produto do catálogo (mesmo código); o saldo, os movimentos, a contagem e a compra estão em
+  `estoque_item*`, `estoque_contagem` e `estoque_compra` do MoviZap. Doc dono: `movizap_painel/docs/03_Registro_Telas.md`
+  (fim) e `02_Modelo_Dados.md`.
+- As tabelas `estoque_*` DESTE banco (SQLite) continuam vazias e as rotas `/painel/api/estoque/...` continuam no ar, só
+  usadas por `EST_1.1` Resumo, `EST_1.4` Base tecnológica e `EST_1.5` Relatórios — que ele mandou trazer para a base nova
+  (15/12: *"sim"*). Quando as três migrarem, este módulo fica sem uso e a decisão de desligá-lo é dele.
+- O que continua valendo daqui: a medição do que o Harmonit dá (locais, produtos, rastreadores, chips; **não há saldo por
+  local**) e a regra de que "Rotativo" e "Reutilizáveis" são ESTADOS do aparelho.
+- A seção "O que falta" acima está superada: a carga inicial foi feita no MoviZap com saldo 1 provisório por item (dele:
+  *"todos eles podem nascer com a quantidade 1 para termos validação na tela"*); as planilhas de saldo entram por lá.
