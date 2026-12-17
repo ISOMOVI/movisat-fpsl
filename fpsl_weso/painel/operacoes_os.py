@@ -116,6 +116,10 @@ class MontarInput(BaseModel):
     # FIN (17215) nasceu sozinha em 08/12. Só vale com o termo já gerado antes
     # (o `/os/gerar` recusa o resto): senão seria OP sem FIN, o defeito ao contrário.
     so_operacionais: bool = False
+    # 🆕 16/12: rescisão com aviso prévio -- "imediata" (aviso PAGO, retirada já) ou
+    # "cumprindo" (retirada depois do prazo). Lido do termo no `/extrair`; a pessoa
+    # escolhe na prévia quando a leitura não reconhece. Ver `modo_do_aviso`.
+    aviso_modo: str | None = None
 
 
 # ── Conversões ───────────────────────────────────────────────────────────────
@@ -204,6 +208,47 @@ def nome_para_vinculo(descricao: str) -> str:
     return AVISO_PREVIO_CANONICO if eh_aviso_previo(descricao) else descricao
 
 
+# ── 🆕 16/12: aviso PAGO × aviso CUMPRIDO ───────────────────────────────────
+# 🔵 Dele, 16/12 (termo 8985, OS 17241): a linha "N DIAS DE AVISO PRÉVIO DE
+# CANCELAMENTO" está na tabela nos DOIS casos; quem distingue é a OPÇÃO escrita
+# acima da tabela. 📏 Medido nas 22 rescisões 8917-8985: 20 "retirada imediata"
+# (o aviso é pago e a retirada é já), 1 "cumprindo o aviso prévio" (8976), 1 sem
+# aviso. A regra de 09/12 empurrava a previsão nas duas, e a 17241 nasceu para
+# 15/03/2027 num termo de retirada imediata.
+AVISO_MODOS = ("imediata", "cumprindo")
+
+
+def modo_do_aviso(texto) -> str | None:
+    """`imediata`, `cumprindo`, ou None quando o texto não diz (ou diz os dois).
+    🚨 None NÃO é padrão: a prévia pergunta e a geração recusa sem a resposta."""
+    t = _sem_acento(texto)
+    cumprindo = bool(re.search(r"CUMPRINDO (O )?AVISO PREVIO", t))
+    imediata = bool(re.search(r"RETIRADA IMEDIATA", t)
+                    or re.search(r"PAGAMENTO REFERENTE A [^.]{0,20}DIAS DE AVISO PREVIO", t))
+    if cumprindo == imediata:
+        return None
+    return "cumprindo" if cumprindo else "imediata"
+
+
+def modo_valido(modo, tipo_id) -> str | None:
+    """O modo só vale na RESCISÃO e só se for um dos dois."""
+    if tipo_id == cfg.PERFIS["rescisao"]["tipo_id"] and modo in AVISO_MODOS:
+        return modo
+    return None
+
+
+def falta_escolher_o_aviso(operacoes: list[dict], resolvidos: list[dict], modo) -> bool:
+    """Há OP de rescisão, o termo traz aviso prévio e ninguém disse se é pago ou cumprido."""
+    if modo in AVISO_MODOS or not dias_concedidos_do_aviso(resolvidos):
+        return False
+    tipo = cfg.PERFIS["rescisao"]["tipo_id"]
+    return any(op.get("tipo_id") == tipo and not op.get("eh_financeira") for op in operacoes)
+
+
+PEDIDO_DO_AVISO = ("Este termo traz aviso prévio e não deu para ler se ele é PAGO (retirada "
+                   "imediata) ou CUMPRIDO (retirada depois do prazo). Escolha na prévia antes de gerar.")
+
+
 def prazo_do_aviso(descricao: str) -> str:
     """Os prazos escritos na linha, na ordem: '(90) 30' -> '90/30'."""
     numeros = re.findall(r"\d+", _sem_acento(descricao).split(AVISO_PREVIO_SUFIXO)[0])
@@ -236,14 +281,16 @@ def previsao_da_rescisao(dias: int, hoje: date | None = None) -> str:
 
 
 def aplicar_previsao_da_rescisao(operacoes: list[dict], resolvidos: list[dict],
-                                 hoje: date | None = None) -> list[dict]:
+                                 hoje: date | None = None, modo: str | None = None) -> list[dict]:
     """🆕 09/12 (P3): põe `data_previsao` na OP de RESCISÃO (tipo do perfil
     `rescisao`) quando o termo traz aviso prévio. A financeira não leva; sem
     aviso no termo nada muda (a OS segue nascendo com a data de criação, que é
     o que o Harmonit põe sozinho). Chamado pela montagem que a prévia e a
     gravação dividem: a prévia mostra a data que será gravada."""
+    # 🆕 16/12: SÓ o aviso CUMPRIDO empurra a data. Aviso pago (retirada imediata) e
+    # modo não informado nascem com a data de criação.
     dias = dias_concedidos_do_aviso(resolvidos)
-    if not dias:
+    if not dias or modo != "cumprindo":
         return operacoes
     tipo = cfg.PERFIS["rescisao"]["tipo_id"]
     data = previsao_da_rescisao(dias, hoje)
@@ -253,7 +300,8 @@ def aplicar_previsao_da_rescisao(operacoes: list[dict], resolvidos: list[dict],
     return operacoes
 
 
-def contexto_do_termo(resolvidos: list[dict]) -> str:
+def contexto_do_termo(resolvidos: list[dict], modo: str | None = None,
+                      hoje: date | None = None) -> str:
     """As linhas do termo que o técnico e o financeiro precisam LER, e que não
     cabem em material: hoje, o prazo do aviso prévio.
 
@@ -270,6 +318,14 @@ def contexto_do_termo(resolvidos: list[dict]) -> str:
         valor = float(item.get("valor_unitario") or 0)
         texto = f"Aviso prévio: {prazo} dias conforme termo" if prazo \
             else "Aviso prévio conforme termo"
+        # 🆕 16/12: na rescisão a OS diz QUAL é o caso (ver `modo_do_aviso`).
+        dias = dias_concedidos_do_aviso([item])
+        if modo == "imediata":
+            texto = (f"Aviso prévio: {prazo} dias, pago (retirada imediata)" if prazo
+                     else "Aviso prévio pago (retirada imediata)")
+        elif modo == "cumprindo" and dias:
+            ate = datetime.fromisoformat(previsao_da_rescisao(dias, hoje)).strftime("%d/%m/%Y")
+            texto = f"Aviso prévio: {prazo} dias, cumprindo (retirada a partir de {ate})"
         if valor > 0:
             texto += f" — R$ {valor:,.2f}".replace(",", "X").replace(
                 ".", ",").replace("X", ".")
@@ -277,7 +333,8 @@ def contexto_do_termo(resolvidos: list[dict]) -> str:
     return "\n".join(linhas)
 
 
-def contexto_da_os(contexto_da_tela: str | None, resolvidos: list[dict]) -> str:
+def contexto_da_os(contexto_da_tela: str | None, resolvidos: list[dict],
+                   modo: str | None = None) -> str:
     """O que vai acima do traço: o que a tela mandou, mais o que o termo diz.
 
     ⚠️ A tela NUNCA mandou `solucao_tecnica` -- o campo existe no `MontarInput`
@@ -286,7 +343,7 @@ def contexto_da_os(contexto_da_tela: str | None, resolvidos: list[dict]) -> str:
     apague o que o termo diz.
     """
     partes = [p for p in ((contexto_da_tela or "").strip(),
-                          contexto_do_termo(resolvidos)) if p]
+                          contexto_do_termo(resolvidos, modo)) if p]
     return "\n".join(partes)
 
 

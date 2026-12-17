@@ -749,6 +749,7 @@ async function lerTermo() {
        outro e trocar de perfil. Voltar uma etapa NAO e. */
     linhasPlacas = [];
     lote = null;
+    avisoEscolhido = null;   /* termo novo: a escolha era do anterior */
 
     /* 🚨 A RETOMADA SE FECHA AQUI. Se o termo que acabou de subir e o mesmo do
        lote pendente, reusa o lote em vez de abrir outro -- e e isso que faz o
@@ -1733,6 +1734,31 @@ function mostrarPlacasCriadas(linhas) {
    e ela e a ultima coisa que a pessoa ve antes de escrever em dois sistemas. */
 let modelosDePara = [];
 let previa = null;
+/* 🆕 16/12: o que a pessoa escolheu para o aviso prévio da rescisão ('imediata' | 'cumprindo'). */
+let avisoEscolhido = null;
+
+function escolherAviso(modo) {
+  avisoEscolhido = modo;
+  conferirOS();
+}
+
+/* Só aparece em rescisão cujo termo traz aviso prévio. Mostra o que vale e deixa trocar. */
+function blocoDoAviso(a) {
+  if (!a || !a.dias) return '';
+  const botao = (modo, rotulo) =>
+    `<button type="button" class="btn ${a.modo === modo ? 'btn-primary' : 'btn-ghost'}" ` +
+    `onclick="escolherAviso('${modo}')">${rotulo}</button>`;
+  const quando = a.modo === 'cumprindo' && a.retirada_em
+    ? ` A retirada nasce prevista para ${escapeHtml(a.retirada_em.slice(0, 10).split('-').reverse().join('/'))}.`
+    : (a.modo === 'imediata' ? ' A retirada nasce com a data de hoje.' : '');
+  const origem = a.falta_escolher
+    ? '<strong>Não deu para ler no termo se o aviso é pago ou cumprido.</strong> Escolha para gerar:'
+    : (avisoEscolhido ? 'Escolhido aqui:' : 'Lido do termo:');
+  return `<div class="${a.falta_escolher ? 'msg msg-erro' : 'aviso-info'}" style="display:block">` +
+    `Aviso prévio de <strong>${escapeHtml(String(a.dias))} dias</strong>. ${origem} ` +
+    botao('imediata', 'Pago — retirada imediata') + ' ' +
+    botao('cumprindo', 'Cumprindo — retirada depois do prazo') + quando + `</div>`;
+}
 let apoioCarregado = false;
 /* O que a rodada produziu, para o resumo do fim. Fica aqui, com o resto do
    estado da etapa 4, e não junto das funções lá embaixo: `gerarOS` escreve
@@ -1933,6 +1959,8 @@ function corpoOS(confirmar) {
       valor_unitario: i.valor_unitario,
       comodato_ou_aquisicao: i.comodato_ou_aquisicao,
     })),
+    /* 🆕 16/12: aviso prévio pago × cumprido. A escolha feita na prévia vence a leitura. */
+    aviso_modo: avisoEscolhido || (extraido && extraido.aviso_modo) || null,
     confirmar: !!confirmar,
     confirmar_duplicado: !!(document.getElementById('confirmaDuplicado') || {}).checked,
     so_operacionais: !!(document.getElementById('soOperacionais') || {}).checked,
@@ -2024,6 +2052,7 @@ function desenharPrevia(d) {
       `a OS sairia sem eles, e ninguém veria. Vincule antes de gerar:<ul>` +
       d.pendentes.map((p) => `<li>${escapeHtml(p)}</li>`).join('') + `</ul></div>`;
   }
+  html += blocoDoAviso(d.aviso);
   if (gerais.length) {
     html += `<div class="aviso-info"><ul>` +
       gerais.map((a) => `<li>${escapeHtml(a)}</li>`).join('') + `</ul></div>`;
@@ -2065,7 +2094,9 @@ function desenharPrevia(d) {
   /* Só o BLOQUEIO fala. Quantas OS vao sair esta no botao, que e onde a mao
      esta indo. */
   document.getElementById('osInfo').innerHTML = d.pode_gerar ? ''
-    : '<strong>Bloqueado</strong> — resolva os vínculos pendentes.';
+    : ((d.aviso && d.aviso.falta_escolher)
+        ? '<strong>Bloqueado</strong> — escolha se o aviso prévio é pago ou cumprido.'
+        : '<strong>Bloqueado</strong> — resolva os vínculos pendentes.');
   desenharDuplicado(d.ja_gerado);
   liberarGerar();
   const quantas = (d.operacoes || []).length;

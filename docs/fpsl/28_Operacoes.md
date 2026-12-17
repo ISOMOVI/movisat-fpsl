@@ -2351,3 +2351,15 @@ estado relendo antes de escrever: quem chegar depois encontra `Estoque` e não e
 A E1 cobre também OS de retirada que não nasceram na aba.
 
 Teste: `tests/teste_retirada_weso_0912.py` (9; duplo na borda da WESO).
+
+## Aviso prévio PAGO × CUMPRIDO na rescisão (16/12/2026)
+
+🔵 Dele, 16/12, a partir do termo 8985 (a Karla viu a OS 17241 com retirada prevista para 15/03/2027 num termo de retirada imediata): *"proponha regra de distinção"* → *"ajuste então"*.
+
+- **Causa:** a regra de 09/12 (P3) empurrava a previsão sempre que o termo trazia a linha "N DIAS DE AVISO PRÉVIO DE CANCELAMENTO". A linha está na tabela nos DOIS casos; quem distingue é a OPÇÃO escrita acima da tabela. Medido nas 22 rescisões 8917–8985: 20 "retirada imediata" (aviso pago), 1 "cumprindo o aviso prévio" (8976), 1 sem aviso.
+- **Regra:** `operacoes_os.modo_do_aviso` lê a opção (`imediata` | `cumprindo` | None) do `texto_bruto` no `/extrair`. Só `cumprindo` empurra a previsão (geração + dias − 1, a regra de 09/12). `imediata` nasce com a data de criação. Sem modo (frase não reconhecida, ou as duas no texto), a prévia mostra os dois botões e bloqueia; o `/os/gerar` recusa com 422.
+- **Texto na OS:** "Aviso prévio: 90 dias, pago (retirada imediata)" ou "Aviso prévio: 90 dias, cumprindo (retirada a partir de dd/mm/aaaa)". Fora da rescisão o texto de sempre não muda.
+- **A tela** (`frontend/operacoes.html`, `blocoDoAviso`): mostra o modo lido do termo e deixa trocar; a escolha vai no corpo como `aviso_modo`.
+- **Teste:** `tests/teste_aviso_pago_ou_cumprido_1612.py` (16, reprovam no código anterior), com as frases dos termos reais.
+- **Corrigido à mão no Harmonit, com releitura:** OS 17241 — previsão 15/03/2027 → 16/12/2026 11:15:58 e a linha da solução técnica. A 17226 (termo 8976, cumprindo) estava certa e não foi tocada. Das 59 OS de rescisão geradas pela aba desde 30/09, só essas duas tinham previsão empurrada.
+- **Não visto:** a prévia nova não foi aberta no navegador com um termo de verdade (a próxima rescisão é a prova). `teste_operacoes_f4` (1) e `teste_operacoes_f6` (2) têm falhas que não tocam esta mudança (situação em que o ressarcimento nasce, títulos de tela, `escapeHtml` no histórico); não foram conferidas no código anterior.

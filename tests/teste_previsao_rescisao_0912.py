@@ -47,7 +47,7 @@ def _ops():
 
 def test_so_a_op_de_rescisao_ganha_a_data():
     ops = _ops()
-    oos.aplicar_previsao_da_rescisao(ops, [AVISO_30], hoje=date(2026, 12, 9))
+    oos.aplicar_previsao_da_rescisao(ops, [AVISO_30], hoje=date(2026, 12, 9), modo="cumprindo")
     assert ops[0]["data_previsao"] == "2027-01-07T08:00:00"
     assert "data_previsao" not in ops[1], "a financeira não leva previsão"
     assert "data_previsao" not in ops[2], "outro tipo não leva previsão"

@@ -311,6 +311,8 @@ async def extrair(pedido: Request,
         "documento": doc,
         "documento_no_termo": bool(doc),
         "nome_no_termo": campos.get("cliente_nome_sugerido"),
+        # 🆕 16/12: aviso prévio PAGO (retirada imediata) × CUMPRIDO, lido da opção do termo.
+        "aviso_modo": oos.modo_do_aviso(campos.get("texto_bruto")),
         "itens": itens,
         # 🆕 O que a leitura conferiu: quantos o termo declara, quantos eu li,
         # e o que foi descartado. Descartar é silencioso na tela, mas CONTADO
@@ -1345,7 +1347,13 @@ def _montar_tudo(body: "oos.MontarInput", pre: dict) -> list[dict]:
     # 🆕 09/12 (P3): a OP de rescisão com aviso leva a data de previsão
     # (geração + dias concedidos − 1). Aqui, e não só na gravação: a prévia
     # mostra a mesma data que será gravada.
-    return oos.aplicar_previsao_da_rescisao(operacoes, pre["resolvidos"])
+    # 🆕 16/12: só o aviso CUMPRIDO empurra; o pago (retirada imediata) nasce com a data de criação.
+    return oos.aplicar_previsao_da_rescisao(operacoes, pre["resolvidos"],
+                                            modo=_modo_do_aviso(body, pre))
+
+
+def _modo_do_aviso(body: "oos.MontarInput", pre: dict) -> str | None:
+    return oos.modo_valido(body.aviso_modo, pre["perfil"].get("tipo_id"))
 
 
 async def _estado_das_placas(body: "oos.MontarInput", ctx: dict) -> list[dict]:
@@ -1462,6 +1470,8 @@ async def previa_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
     # 🆕 09/12: o serviço do cabeçalho que a geração vai RECUSAR aparece já na
     # prévia, com o mesmo texto -- a operadora corrige antes de clicar em gerar.
     recusa = cfg.recusa_de_servico(body.perfil, body.produto_servico_id)
+    falta_aviso = oos.falta_escolher_o_aviso(operacoes, pre["resolvidos"],
+                                             _modo_do_aviso(body, pre))
     return {
         "perfil": body.perfil, "label": pre["perfil"]["label"],
         "operacoes": operacoes,
@@ -1481,9 +1491,16 @@ async def previa_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
         # 🔵 09/12 (P4): a Solução Técnica NÃO leva mais os passos do
         # checklist -- o checklist vive no card (MoviZap). Fica contexto + OBS.
         "solucao_tecnica_preview": oos.formatar_solucao_tecnica(
-            oos.contexto_da_os(body.solucao_tecnica, pre["resolvidos"]),
+            oos.contexto_da_os(body.solucao_tecnica, pre["resolvidos"],
+                               _modo_do_aviso(body, pre)),
             body.observacao, ""),
-        "pode_gerar": not pre["pendentes"] and not recusa,
+        # 🆕 16/12: aviso pago × cumprido. `falta_escolher` BLOQUEIA, como o vínculo pendente.
+        "aviso": {"dias": oos.dias_concedidos_do_aviso(pre["resolvidos"]),
+                  "modo": _modo_do_aviso(body, pre),
+                  "falta_escolher": falta_aviso,
+                  "retirada_em": next((o["data_previsao"] for o in operacoes
+                                       if o.get("data_previsao")), None)},
+        "pode_gerar": not pre["pendentes"] and not recusa and not falta_aviso,
         # 🆕 23/09 (N1): o que este termo já gerou noutro lote. Com `trava`,
         # a tela exige a confirmação e o `/os/gerar` recusa sem ela.
         "ja_gerado": await _ja_gerado(body, pre["perfil"]),
@@ -1600,6 +1617,10 @@ async def gerar_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
     recusa = cfg.recusa_de_servico(body.perfil, body.produto_servico_id)
     if recusa:
         raise HTTPException(422, recusa)
+    # 🆕 16/12: rescisão com aviso prévio sem dizer se é pago ou cumprido NÃO GERA.
+    if oos.falta_escolher_o_aviso(_montar_tudo(body, pre), pre["resolvidos"],
+                                  _modo_do_aviso(body, pre)):
+        raise HTTPException(422, oos.PEDIDO_DO_AVISO)
     # ⚠️ PENDENTE BLOQUEIA. Item do termo sem vínculo sairia da OS em silêncio,
     # e OS incompleta ninguém percebe até a cobrança não bater.
     if pre["pendentes"]:
@@ -1635,7 +1656,8 @@ async def gerar_os(body: oos.MontarInput, _=Depends(requer_aba("operacoes"))):
 async def _gravar_as_os(body: "oos.MontarInput", pre: dict) -> dict:
     """A gravação de fato. Só é chamada por `gerar_os`, depois das travas."""
     operacoes = _montar_tudo(body, pre)
-    contexto_base = oos.contexto_da_os(body.solucao_tecnica, pre["resolvidos"])
+    contexto_base = oos.contexto_da_os(body.solucao_tecnica, pre["resolvidos"],
+                                       _modo_do_aviso(body, pre))
     obs_base = body.observacao
     numero_na_desc = bool(pre["perfil"].get("numero_na_descricao"))
 
