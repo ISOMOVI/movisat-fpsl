@@ -131,3 +131,7 @@ Sempre `deploy/backup.py` antes de gravar em lote.
 
 - **Chips e modelos sem código (B13):** cruzamento com o Harmonit chip a chip e série a série (`~/fpsl_interno/deploy/cruzar_com_harmonit.py`, roda com o venv do FPSL atual → `entrada/cruzamento_harmonit.json` → `clonar_bases.py` aplica). Resultado: 1.878/1.878 rastreadores e 1.845/1.878 chips com código ("Genérica" = Eseye só onde o Harmonit não respondeu). Sobram 30 veículos sem chip na planilha e 3 chips VIVO que o Harmonit não conhece. 🚨 O cruzamento é RETRATO: depois de carga nova da planilha da WESO, rodar de novo.
 - **Os 34 itens de contrato sem código (B14):** 19 já existiam no catálogo com o mesmo nome (ligados pelo nome na clonagem) e 15 criados (S-172 a S-186, origem `contrato_vinculo`); 104/104 vínculos com código. Scripts `deploy/itens_de_contrato.py` e `criar_itens_de_contrato.py`.
+
+## 17/12/2026
+
+- **Itens novos do catálogo (decisão dele de 14/12, executada em 17/12):** os três itens já existiam desde a carga do Estoque de 15/12: `P-111 XT40_TM` (origem 600267), `P-114 RASTREADOR TELEMETRIA AVANÇADA` (origem 50700, inativo no catálogo) e `P-123 BLOQUEIO VEICULAR` (origem 45689, inativo no catálogo). `S-037 CENTRAL 24 HORAS` passou a cobrança **mensal** no catálogo do MoviZap (só a cobrança mudou). Bases reclonadas: 330 produtos, 104 de 104 vínculos e 24 de 24 modelos com código. Backup antes: `~/backups/fpsl_interno/fpsl_interno_20261217_0909.db`.
